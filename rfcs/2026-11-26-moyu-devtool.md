@@ -177,7 +177,7 @@ crates/devtool/
   - `@momoyu-ink/cli-win32-x64`、`@momoyu-ink/cli-linux-x64`、`@momoyu-ink/cli-linux-arm64`、`@momoyu-ink/cli-darwin-x64`、`@momoyu-ink/cli-darwin-arm64`。
 - **独立版本与发布轨道**：仓库采用三轨独立版本与 tag 触发机制（由 `scripts/release/bump.mjs` 交互式 bump 并确认）：
   - 引擎本体：`v*`
-  - 开发工具：`devtool-v*`（同步 `crates/devtool/Cargo.toml` 与 `packages/cli/package.json`，由 `.github/workflows/devtool-release.yml` 交叉编译 5 平台产物，发布 GitHub Release `--latest=false` 并通过 npm Trusted Publishing OIDC 发布主包与 5 个平台包）
+  - 开发工具：`devtool-v*`（同步 `crates/devtool/Cargo.toml` 与 `packages/cli/package.json`，由 `.github/workflows/devtool-release.yml` 交叉编译 5 平台产物，发布 GitHub Release `--latest=false`、通过 npm Trusted Publishing OIDC 发布主包与 5 个平台包，并将独立压缩包与 `release.json` / `versions.json`（schema v2）上传至 R2 CDN 的 `devtool/` 前缀）
   - React SDK：`kit-v*`（由 `.github/workflows/kit-release.yml` 通过 npm Trusted Publishing 发布 `@momoyu-ink/kit`）
 
 ## 6. CLI 行为契约

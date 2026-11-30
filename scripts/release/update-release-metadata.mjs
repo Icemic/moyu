@@ -14,6 +14,8 @@
  *     --artifacts-dir <path>         # directory containing build artifact subdirs
  *     --output-dir <path>            # where to write release.json & versions.json
  *     [--cdn-base-url <url>]         # e.g. "https://cdn.momoyu.ink" (no trailing /)
+ *     [--url-prefix <prefix>]        # R2 path prefix, default "releases" (e.g. "devtool")
+ *     [--preserve-filename]          # keep original archive filename (.zip / .tar.gz / .tar.zst)
  *     [--existing-versions <path>]   # path to previous versions.json (optional)
  *
  * No external dependencies – only Node.js built-ins.
@@ -60,6 +62,8 @@ const CHANNEL = args['channel'];
 const TAG = args['tag'];
 const ARTIFACTS_DIR = resolve(args['artifacts-dir']);
 const CDN_BASE = args['cdn-base-url'] ? args['cdn-base-url'].replace(/\/+$/, '') : null;
+const URL_PREFIX = (args['url-prefix'] || 'releases').replace(/^\/+|\/+$/g, '');
+const PRESERVE_FILENAME = Boolean(args['preserve-filename']);
 const OUTPUT_DIR = resolve(args['output-dir']);
 const EXISTING_VERSIONS = args['existing-versions'] ? resolve(args['existing-versions']) : null;
 
@@ -104,23 +108,26 @@ function discoverArtifacts(dir) {
     if (!entry.isDirectory()) continue;
     const subdir = join(dir, entry.name);
     for (const file of readdirSync(subdir)) {
-      if (!file.endsWith('.tar.zst')) continue;
+      const isSupportedArchive = PRESERVE_FILENAME
+        ? file.endsWith('.zip') || file.endsWith('.tar.gz') || file.endsWith('.tar.zst')
+        : file.endsWith('.tar.zst');
+      if (!isSupportedArchive) continue;
       const filePath = join(subdir, file);
 
       // Parse platform-arch from the artifact directory name.
-      // Directory name format: {platform}-{arch}-{version}
-      // e.g. "linux-amd64-0.8.0", "web-universal-dev"
+      // Default mode expects: {platform}-{arch}-{version} (e.g. "linux-amd64-0.8.0")
+      // Preserve-filename mode expects: {platform}-{arch} (or {platform}-{arch}-...)
       const dirName = entry.name;
       const parts = dirName.split('-');
-      if (parts.length < 3) {
+      const minParts = PRESERVE_FILENAME ? 2 : 3;
+      if (parts.length < minParts) {
         console.warn(`Skipping unrecognised artifact directory: ${dirName}`);
         continue;
       }
       const platform = parts[0];
       const arch = parts[1];
       const assetKey = `${platform}-${arch}`;
-      // Fixed filename for R2 (no version suffix)
-      const filename = `${assetKey}.tar.zst`;
+      const filename = PRESERVE_FILENAME ? file : `${assetKey}.tar.zst`;
 
       results.push({ platform, arch, assetKey, filePath, filename });
     }
@@ -149,7 +156,7 @@ function main() {
     const size = statSync(art.filePath).size;
     const asset = { filename: art.filename, sha256: hash, size };
     if (CDN_BASE) {
-      asset.url = `${CDN_BASE}/releases/${TAG}/${art.filename}`;
+      asset.url = `${CDN_BASE}/${URL_PREFIX}/${TAG}/${art.filename}`;
     }
     assets[art.assetKey] = asset;
     console.log(`  ${art.assetKey}: ${art.filename} (${size} bytes, sha256=${hash.slice(0, 12)}...)`);

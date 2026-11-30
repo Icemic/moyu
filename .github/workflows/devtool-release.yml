@@ -11,6 +11,11 @@ on:
         required: false
         default: false
         type: boolean
+      deploy_cdn:
+        description: 'Upload standalone archives and versions.json to R2 CDN'
+        required: false
+        default: false
+        type: boolean
 
 env:
   CARGO_TERM_COLOR: always
@@ -67,21 +72,31 @@ jobs:
         include:
           - os: ubuntu-latest
             npm_key: linux-x64
+            platform: linux
+            arch: amd64
             bin_name: moyu-devtool
           - os: ubuntu-24.04-arm
             npm_key: linux-arm64
+            platform: linux
+            arch: aarch64
             target: aarch64-unknown-linux-gnu
             bin_name: moyu-devtool
           - os: macos-15
             npm_key: darwin-arm64
+            platform: macos
+            arch: aarch64
             target: aarch64-apple-darwin
             bin_name: moyu-devtool
           - os: macos-15
             npm_key: darwin-x64
+            platform: macos
+            arch: amd64
             target: x86_64-apple-darwin
             bin_name: moyu-devtool
           - os: windows-latest
             npm_key: win32-x64
+            platform: windows
+            arch: amd64
             bin_name: moyu-devtool.exe
 
     runs-on: ${{ matrix.os }}
@@ -114,9 +129,11 @@ jobs:
           mkdir -p "devtool-bin/${{ matrix.npm_key }}" standalone
           cp "$BUILD_DIR/${{ matrix.bin_name }}" "devtool-bin/${{ matrix.npm_key }}/${{ matrix.bin_name }}"
           if [[ "${{ runner.os }}" == "Windows" ]]; then
-            7z a "standalone/moyu-devtool-${{ matrix.npm_key }}.zip" "./devtool-bin/${{ matrix.npm_key }}/${{ matrix.bin_name }}"
+            7z a "standalone/moyu-devtool-${{ matrix.platform }}-${{ matrix.arch }}.zip" "./devtool-bin/${{ matrix.npm_key }}/${{ matrix.bin_name }}"
+          elif [[ "${{ runner.os }}" == "macOS" ]]; then
+            (cd "devtool-bin/${{ matrix.npm_key }}" && zip -q "../../standalone/moyu-devtool-${{ matrix.platform }}-${{ matrix.arch }}.zip" "${{ matrix.bin_name }}")
           else
-            tar -C "devtool-bin/${{ matrix.npm_key }}" -cf - "${{ matrix.bin_name }}" | zstd -o "standalone/moyu-devtool-${{ matrix.npm_key }}.tar.zst"
+            tar -C "devtool-bin/${{ matrix.npm_key }}" -czf "standalone/moyu-devtool-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz" "${{ matrix.bin_name }}"
           fi
 
       - name: Upload raw binary for npm staging
@@ -130,7 +147,7 @@ jobs:
       - name: Upload standalone archive
         uses: actions/upload-artifact@v7
         with:
-          name: devtool-standalone-${{ matrix.npm_key }}
+          name: devtool-standalone-${{ matrix.platform }}-${{ matrix.arch }}
           path: standalone/*
           if-no-files-found: error
           retention-days: 30
@@ -217,3 +234,119 @@ jobs:
             (cd "$dir" && npm publish --provenance --access public $DIST_TAG_FLAG)
           done
           (cd npm-stage/cli && npm publish --provenance --access public $DIST_TAG_FLAG)
+
+  deploy-cdn:
+    name: Deploy Devtool to CDN (R2)
+    needs: [verify-version, build-devtool]
+    if: needs.verify-version.outputs.is_tag == 'true' || inputs.deploy_cdn == true
+    runs-on: ubuntu-latest
+    environment: production
+    # Ensure only one deploy-cdn job runs at a time to prevent versions.json race conditions
+    concurrency:
+      group: deploy-cdn-devtool
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Set release metadata variables
+        id: meta
+        shell: bash
+        run: |
+          VERSION="${{ needs.verify-version.outputs.version }}"
+          if [[ "${{ needs.verify-version.outputs.is_prerelease }}" == "true" ]]; then
+            echo "channel=prerelease" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+          fi
+          echo "display_version=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "r2_tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download standalone archives
+        uses: actions/download-artifact@v7
+        with:
+          pattern: devtool-standalone-*
+          path: standalone-raw
+
+      - name: Normalize standalone directory layout
+        shell: bash
+        run: |
+          mkdir -p standalone-artifacts
+          for dir in standalone-raw/devtool-standalone-*; do
+            key="${dir#standalone-raw/devtool-standalone-}"
+            mkdir -p "standalone-artifacts/$key"
+            cp "$dir"/* "standalone-artifacts/$key/"
+          done
+
+      - name: Download existing versions.json from R2
+        continue-on-error: true
+        run: |
+          aws s3 cp \
+            "s3://${{ secrets.R2_BUCKET_NAME }}/devtool/versions.json" \
+            ./existing-versions.json
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_ENDPOINT_URL: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+
+      - name: Generate release metadata
+        run: |
+          EXTRA_ARGS=""
+          if [ -f ./existing-versions.json ]; then
+            EXTRA_ARGS="--existing-versions ./existing-versions.json"
+          fi
+
+          node scripts/release/update-release-metadata.mjs \
+            --version "${{ steps.meta.outputs.display_version }}" \
+            --channel "${{ steps.meta.outputs.channel }}" \
+            --tag "${{ steps.meta.outputs.r2_tag }}" \
+            --artifacts-dir "./standalone-artifacts" \
+            --cdn-base-url "${{ secrets.CDN_PUBLIC_URL || 'https://cdn.example.com' }}" \
+            --url-prefix "devtool" \
+            --preserve-filename \
+            --output-dir "./metadata" \
+            $EXTRA_ARGS
+
+      - name: Upload standalone archives to R2
+        run: |
+          R2_TAG="${{ steps.meta.outputs.r2_tag }}"
+          BUCKET="${{ secrets.R2_BUCKET_NAME }}"
+
+          for file in standalone-artifacts/*/*; do
+            if [ -f "$file" ]; then
+              filename=$(basename "$file")
+              echo "Uploading $file -> devtool/${R2_TAG}/${filename}"
+              aws s3 cp "$file" "s3://${BUCKET}/devtool/${R2_TAG}/${filename}"
+            fi
+          done
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_ENDPOINT_URL: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+
+      - name: Upload release.json to R2
+        run: |
+          R2_TAG="${{ steps.meta.outputs.r2_tag }}"
+          BUCKET="${{ secrets.R2_BUCKET_NAME }}"
+          aws s3 cp ./metadata/release.json "s3://${BUCKET}/devtool/${R2_TAG}/release.json" --cache-control "no-cache, max-age=0"
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_ENDPOINT_URL: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+
+      - name: Upload versions.json to R2
+        run: |
+          BUCKET="${{ secrets.R2_BUCKET_NAME }}"
+          aws s3 cp ./metadata/versions.json "s3://${BUCKET}/devtool/versions.json" --cache-control "no-cache, max-age=0"
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_ENDPOINT_URL: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
