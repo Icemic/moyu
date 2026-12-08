@@ -4182,7 +4182,7 @@ dependencies = [
 
 [[package]]
 name = "moyu"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "cfg_aliases",
@@ -4213,7 +4213,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_app"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "cfg_aliases",
@@ -4234,7 +4234,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_audio"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4255,7 +4255,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_core"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4284,7 +4284,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_debugger"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "base64 0.23.1",
  "cfg_aliases",
@@ -4340,7 +4340,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_gamepad"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "cfg_aliases",
@@ -4356,7 +4356,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_image"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "fast_image_resize",
  "image-webp",
@@ -4371,7 +4371,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_live2d"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4391,11 +4391,11 @@ dependencies = [
 
 [[package]]
 name = "moyu_live2d_abi"
-version = "0.22.1"
+version = "0.22.2"
 
 [[package]]
 name = "moyu_macros"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -4405,7 +4405,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_nodes"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4430,7 +4430,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_ops"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "cfg_aliases",
@@ -4447,7 +4447,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_pal"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "android-activity",
  "android_logger",
@@ -4489,7 +4489,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_resource"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4502,7 +4502,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_runtime"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "ehttp",
@@ -4518,7 +4518,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_scenario"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -4536,7 +4536,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_spine"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4556,11 +4556,11 @@ dependencies = [
 
 [[package]]
 name = "moyu_spine_abi"
-version = "0.22.1"
+version = "0.22.2"
 
 [[package]]
 name = "moyu_steam"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "cfg_aliases",
@@ -4573,7 +4573,7 @@ dependencies = [
 
 [[package]]
 name = "moyu_video"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -6342,7 +6342,7 @@ checksum = "5974e397833d890f2f74963408e0d4a6cd8eda2f6a445ae06750291b5d7a997e"
 
 [[package]]
 name = "run-wasm"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "devserver_lib",
  "pico-args",

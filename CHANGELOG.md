@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-08
+
+### Added
+
+1. Add unified Rust CLI and GUI toolchain.
+
 ### Fixed
 
-1. Add missing text style options in TextProps
+1. Add missing text style options in TextProps.
+2. Update huozi to 0.28 with tons of performance improvements.
+3. Update quickjs-rusty to 0.15.
+4. Update other deps to latest.
 
 ## [0.22.1] - 2026-11-23
 
