@@ -38,14 +38,14 @@ cfg_aliases = "0.2.1"
 cpal = "0.18"
 csscolorparser = {version = "0.9", features = ["serde"]}
 dashmap = "6.1.0"
-dirs = "6.0"
+dirs = "7.0"
 fast-glob = "1.0"
 futures-util = "0.3"
 glam = {version = "0.34", features = ["bytemuck"]}
-huozi = "0.27"
+huozi = "0.28"
 libloading = "0.9"
 log = "0.4"
-quickjs-rusty = {version = "0.14", features = ["truncate-float-to-int"]}
+quickjs-rusty = {version = "0.15", features = ["truncate-float-to-int"]}
 serde = {version = "1.0", features = ["derive"]}
 serde_json = "1.0"
 sixu = "0.15.0"

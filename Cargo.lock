@@ -1680,9 +1680,9 @@ dependencies = [
 
 [[package]]
 name = "dirs"
-version = "6.0.0"
+version = "7.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3e8aa94d75141228480295a7d0e7feb620b1a5ad9f12bc40be62411e38cce4e"
+checksum = "8d57d423b3c82e89b9a24ca3091fee61f456a26edbd28d26c65906f4bc1dcd8f"
 dependencies = [
  "dirs-sys 0.5.0",
 ]
@@ -3121,9 +3121,9 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "huozi"
-version = "0.27.0"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d12a53f20d081933e6eb61550050450e840fb0750cdc3de6fca997722b5319d1"
+checksum = "a1db708335a0b3628ee926da1bfc6e1a00f67c422ce48da7747ed22b3ea971c7"
 dependencies = [
  "ab_glyph_rasterizer",
  "anyhow",
@@ -3795,9 +3795,9 @@ dependencies = [
 
 [[package]]
 name = "libquickjs-ng-sys"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ff602f27b4336428a16f9f7d373d7436139afedf31ec9be02829d639f02a954"
+checksum = "9c81e864c33a1d1543f2f651d7622de0e8fb9b8e0c50b808eee606c056dd02e2"
 dependencies = [
  "bindgen",
  "cc",
@@ -4212,7 +4212,7 @@ dependencies = [
  "clap",
  "cliclack",
  "console",
- "dirs 6.0.0",
+ "dirs 7.0.0",
  "fast-glob",
  "flate2",
  "futures-util",
@@ -4355,7 +4355,7 @@ dependencies = [
  "console_error_panic_hook",
  "console_log",
  "csscolorparser",
- "dirs 6.0.0",
+ "dirs 7.0.0",
  "ehttp",
  "env_logger",
  "fast-glob",
@@ -4729,7 +4729,7 @@ version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-complex",
  "num-integer",
  "num-iter",
@@ -4742,6 +4742,16 @@ name = "num-bigint"
 version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
+name = "num-bigint"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
 dependencies = [
  "num-integer",
  "num-traits",
@@ -4815,7 +4825,7 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-integer",
  "num-traits",
 ]
@@ -5871,15 +5881,15 @@ dependencies = [
 
 [[package]]
 name = "quickjs-rusty"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8cd88196dae7de37fc926b75908897bced83aea86452f9f898683baeda3c3136"
+checksum = "f64380e1b5c3e0c25874349b116b7731416c7ddfb28b6395a182c3d1b94654a2"
 dependencies = [
  "anyhow",
  "chrono",
  "libquickjs-ng-sys",
  "log",
- "num-bigint",
+ "num-bigint 0.5.1",
  "num-traits",
  "serde",
  "thiserror 2.0.21",
@@ -7416,9 +7426,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tiqian"
-version = "0.9.0"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b65b2a7ff0d3b4dfdf2b46ca27ff9fdef59b4eda59502b7b9bf29ff9a0ca0f0"
+checksum = "52547496cfbe1fadb57787990dd011f04fbd22a92f6a18dfdc53f236c5b4e0f1"
 dependencies = [
  "hashbrown 0.17.2",
  "icu_properties",
