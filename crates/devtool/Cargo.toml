@@ -25,8 +25,8 @@ dirs = {workspace = true}
 fast-glob = {workspace = true}
 flate2 = "1"
 futures-util = {workspace = true}
-gpui = {package = "gpui-pre", version = "0.3.14", optional = true}
-gpui_platform = {package = "gpui-pre-platform", version = "0.3.14", features = [
+gpui = {package = "gpui-pre", version = "=0.3.14", optional = true}
+gpui_platform = {package = "gpui-pre-platform", version = "=0.3.14", features = [
     "font-kit",
     "wayland",
     "x11",
