@@ -264,6 +264,22 @@ impl Node for Editable {
         "editable"
     }
 
+    fn debug_content(&self) -> Option<String> {
+        let content = moyu_core::utils::debug::summarize_text(&self.value);
+
+        (!content.is_empty()).then_some(content)
+    }
+
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        Some(serde_json::json!({
+            "value": self.value,
+            "disabled": self.disabled,
+            "readOnly": self.read_only,
+            "composing": self.composition.is_some(),
+            "composition": self.composition,
+        }))
+    }
+
     fn update_properties(&mut self, props: &mut JSValue) {
         let props: EditableProps = match from_js(props) {
             Ok(props) => props,

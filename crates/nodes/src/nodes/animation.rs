@@ -108,6 +108,29 @@ impl Node for Animation {
         "animation"
     }
 
+    fn debug_content(&self) -> Option<String> {
+        self.src.clone()
+    }
+
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        let format = match self.format {
+            AnimationFormat::APNG => "apng",
+            AnimationFormat::WEBP => "webp",
+            AnimationFormat::JXL => "jxl",
+        };
+
+        Some(serde_json::json!({
+            "src": self.src,
+            "format": format,
+            "playing": self.frame_deadline.is_some(),
+            "pixelRatio": serde_json::Value::from(f64::from(self.pixel_ratio)),
+            "frameSize": self.decoder.as_ref().map(|decoder| serde_json::json!({
+                "width": decoder.width(),
+                "height": decoder.height(),
+            })),
+        }))
+    }
+
     fn update_properties(&mut self, props: &mut JSValue) {
         let props: AnimationProps = from_js(props).unwrap();
 

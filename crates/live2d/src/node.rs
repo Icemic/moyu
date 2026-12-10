@@ -185,6 +185,25 @@ impl Node for Live2dNode {
         "live2d"
     }
 
+    fn debug_content(&self) -> Option<String> {
+        self.src.clone()
+    }
+
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        Some(serde_json::json!({
+            "src": self.src,
+            // A model id other than zero means the plugin has the model loaded.
+            "loaded": self.job.model() != 0,
+            "physics": self.physics,
+            "pose": self.pose,
+            "blink": self.blink,
+            "breath": self.breath,
+            "look": self.look,
+            "idle": self.idle,
+            "hitTest": self.hit_test,
+        }))
+    }
+
     fn update_properties(&mut self, props: &mut JSValue) {
         let props: Live2dProps = from_js(props).unwrap();
 

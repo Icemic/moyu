@@ -4324,6 +4324,7 @@ dependencies = [
  "moyu_pal",
  "moyu_resource",
  "serde",
+ "serde_json",
  "ts-rs",
  "wgpu",
 ]
@@ -4361,6 +4362,7 @@ dependencies = [
  "moyu_resource",
  "moyu_video",
  "serde",
+ "serde_json",
  "ts-rs",
  "unicode-segmentation",
  "weak-table",
@@ -4489,6 +4491,7 @@ dependencies = [
  "moyu_resource",
  "moyu_spine_abi",
  "serde",
+ "serde_json",
  "ts-rs",
  "wgpu",
 ]

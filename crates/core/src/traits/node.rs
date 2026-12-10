@@ -113,6 +113,27 @@ pub trait Node: NodeBaseTrait + Debug + Send + Sync {
     fn as_command(&mut self) -> Option<&mut dyn Command> {
         None
     }
+
+    /// One-line summary of what this node shows, for node listings.
+    ///
+    /// Plain text: text content, asset path, current value. Implementations should
+    /// collapse whitespace and leave truncation to the display site; keeping this cheap
+    /// matters because a tree listing calls it for every node in the subtree. Returning
+    /// `None` means "nothing to show", which is different from an empty string.
+    ///
+    /// See `moyu_core::utils::debug::summarize_text` for the shared formatting rules.
+    fn debug_content(&self) -> Option<String> {
+        None
+    }
+
+    /// Facts only this node type knows, as a JSON object.
+    ///
+    /// Keys are free-form so a node type can report its own state without teaching the
+    /// debug bridge about it. Called under a read lock on whichever thread answers the
+    /// request, so it must not load assets, submit GPU work, or block.
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        None
+    }
 }
 
 pub trait NodeBaseTrait: Any {

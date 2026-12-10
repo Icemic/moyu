@@ -178,6 +178,45 @@ impl Node for Sprite {
         "sprite"
     }
 
+    fn debug_content(&self) -> Option<String> {
+        self.src.clone()
+    }
+
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        // A pending source or texture means the load is still in flight; a failed load
+        // leaves no texture behind, so it lands in "idle" and is reported in the log.
+        let loading = self.next_texture_id.load().is_some() || self.next_src.is_some();
+        let load_state = if loading {
+            "loading"
+        } else if self.texture_id.load().is_some() {
+            "loaded"
+        } else {
+            "idle"
+        };
+        let (width, height) = self.base().intrinsic_size();
+
+        let mut state = serde_json::json!({
+            "src": self.src,
+            "loadState": load_state,
+            "intrinsicSize": {
+                "width": serde_json::Value::from(f64::from(width)),
+                "height": serde_json::Value::from(f64::from(height)),
+            },
+            "mode": self.mode,
+        });
+
+        if matches!(self.mode, SpriteMode::Nineslice) {
+            state["nineSlice"] = serde_json::json!({
+                "mode": self.nine_slice_mode,
+                "bounds": self.bounds,
+                "targetWidth": self.target_width,
+                "targetHeight": self.target_height,
+            });
+        }
+
+        Some(state)
+    }
+
     fn update_properties(&mut self, props: &mut JSValue) {
         let props: SpriteProps = from_js(props).unwrap();
 

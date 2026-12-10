@@ -129,6 +129,42 @@ impl Node for Video {
         "video"
     }
 
+    fn debug_content(&self) -> Option<String> {
+        self.src.clone()
+    }
+
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        let player = self.player.lock();
+        let state = match player.state() {
+            PlaybackState::Idle => "idle",
+            PlaybackState::Loading => "loading",
+            PlaybackState::Playing => "playing",
+            PlaybackState::Paused => "paused",
+            PlaybackState::Stopped => "stopped",
+            PlaybackState::Ended => "ended",
+            PlaybackState::Error => "error",
+        };
+        let position_ms = player.audio_clock_us() as f64 / 1000.0;
+        let duration_ms = player.duration().map(|seconds| seconds * 1000.0);
+        let size = player.video_size();
+        drop(player);
+
+        Some(serde_json::json!({
+            "src": self.src,
+            "state": state,
+            "looping": self.looping,
+            "autoPlay": self.auto_play,
+            "volume": serde_json::Value::from(self.volume),
+            "muted": self.muted,
+            "positionMs": serde_json::Value::from(position_ms),
+            "durationMs": duration_ms.map(serde_json::Value::from),
+            "size": size.map(|(width, height)| serde_json::json!({
+                "width": width,
+                "height": height,
+            })),
+        }))
+    }
+
     fn update_properties(&mut self, props: &mut JSValue) {
         let props: VideoProps = from_js(props).unwrap();
 

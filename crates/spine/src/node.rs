@@ -212,6 +212,24 @@ impl Node for SpineNode {
         "spine"
     }
 
+    fn debug_content(&self) -> Option<String> {
+        self.src.clone()
+    }
+
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        Some(serde_json::json!({
+            "src": self.src,
+            "atlas": self.atlas,
+            "skin": self.skin,
+            // A model id other than zero means the plugin has the skeleton loaded.
+            "loaded": self.job.model() != 0,
+            "paused": self.paused,
+            "timeScale": serde_json::Value::from(f64::from(self.time_scale)),
+            "physics": self.physics,
+            "hitArea": self.hit_area,
+        }))
+    }
+
     fn update_properties(&mut self, props: &mut JSValue) {
         let props: SpineProps = from_js(props).unwrap();
 

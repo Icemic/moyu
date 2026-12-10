@@ -340,6 +340,37 @@ impl Node for Text {
         "text"
     }
 
+    fn debug_content(&self) -> Option<String> {
+        let content = moyu_core::utils::debug::summarize_text(&self.text);
+
+        (!content.is_empty()).then_some(content)
+    }
+
+    fn debug_state(&self) -> Option<serde_json::Value> {
+        let mode = match self.print_mode {
+            TextPrintMode::Instant => "instant",
+            TextPrintMode::Typewriter => "typewriter",
+            TextPrintMode::Printer => "printer",
+        };
+        // Only a limited box can be overflowed; unlimited text always fits.
+        let overflow = self
+            .layout_style
+            .box_height
+            .is_some_and(|height| f64::from(self.total_height) > height);
+
+        Some(serde_json::json!({
+            "text": moyu_core::utils::debug::summarize_text(&self.text),
+            "totalSize": { "width": self.total_width, "height": self.total_height },
+            "printing": {
+                "mode": mode,
+                "active": self.print_start_time.is_some(),
+                "rangeIndex": self.current_range_index,
+                "rangeCount": self.glyph_ranges.len(),
+            },
+            "overflow": overflow,
+        }))
+    }
+
     fn update_properties(&mut self, props: &mut JSValue) {
         let props: TextProps = match from_js(props) {
             Ok(props) => props,

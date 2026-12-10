@@ -35,6 +35,13 @@ pub struct NodeDetails {
     /// Last property object received from JS; absent when none was recorded.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub props: Option<serde_json::Value>,
+    /// [`Node::debug_content`], or a summary taken from the recorded properties when
+    /// the node type does not describe itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+    /// [`Node::debug_state`], for node types that report their own facts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<serde_json::Value>,
     pub derived: Derived,
 }
 
@@ -103,6 +110,10 @@ pub(super) fn details(node: &dyn Node, props: Option<serde_json::Value>) -> Node
     NodeDetails {
         id: *base.id(),
         node_type: node.node_type(),
+        content: node
+            .debug_content()
+            .or_else(|| props.as_ref().and_then(recorded_content)),
+        state: node.debug_state(),
         props,
         derived: Derived {
             visible: base.visible(),
@@ -119,6 +130,19 @@ pub(super) fn details(node: &dyn Node, props: Option<serde_json::Value>) -> Node
             bounds: bounds(base.content_bounds()),
         },
     }
+}
+
+/// Take a summary out of the recorded properties.
+///
+/// Node types that do not implement [`Node::debug_content`] still get a readable line:
+/// the properties JavaScript handed them carry what the node shows.
+fn recorded_content(props: &serde_json::Value) -> Option<String> {
+    let text = ["text", "src", "value"]
+        .iter()
+        .find_map(|key| props.get(*key).and_then(serde_json::Value::as_str))?;
+    let text = moyu_core::utils::debug::summarize_text(text);
+
+    (!text.is_empty()).then_some(text)
 }
 
 /// Find a node in the map. Returns `None` for an id that is not there, which happens
