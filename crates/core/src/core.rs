@@ -27,7 +27,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::base::*;
-use crate::state::{MOUSE_IDENTIFIER, PointerState};
+use crate::state::{MOUSE_IDENTIFIER, PointerSnapshot, PointerState};
 use crate::{nodes::Container, traits::*};
 
 pub use self::global::*;
@@ -472,6 +472,39 @@ impl Core {
     /// get current surface size
     pub fn stage_size(&self) -> SurfaceSize {
         *self.stage_size.read()
+    }
+
+    /// Whether rendering is paused.
+    pub fn is_paused(&self) -> bool {
+        self.is_paused.load(Ordering::Relaxed)
+    }
+
+    /// What pointers are doing right now, as node ids only.
+    ///
+    /// Pointer state lives on the engine thread, so a caller on another thread reads a
+    /// snapshot of it rather than a live view.
+    pub fn pointer_snapshot(&self) -> PointerSnapshot {
+        let hover_node_id = self.pointer_map.get(&MOUSE_IDENTIFIER).and_then(|state| {
+            state
+                .current_target
+                .as_ref()
+                .map(|target| *target.node.read().base().id())
+        });
+
+        let mut pressed_node_ids = Vec::new();
+
+        for state in self.pointer_map.iter() {
+            pressed_node_ids.extend(state.touch_down_id);
+            pressed_node_ids.extend(state.mouse_downs.iter().flatten().map(|press| press.node_id));
+        }
+
+        pressed_node_ids.sort_unstable();
+        pressed_node_ids.dedup();
+
+        PointerSnapshot {
+            hover_node_id,
+            pressed_node_ids,
+        }
     }
 
     pub fn get_window_state(&self) -> WindowState {

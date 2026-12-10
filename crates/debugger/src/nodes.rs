@@ -767,6 +767,20 @@ pub(super) fn find(node_id: u32) -> Option<NodeLock> {
     try_get_core()?.node_map().get(&node_id).map(|node| node.clone())
 }
 
+/// The stage rectangle of a node, as `(x, y, width, height)`.
+///
+/// `None` for a node that does not exist or has no bounds yet, which is what a node
+/// looks like before its first frame.
+pub(super) fn stage_rect_of(node_id: u32) -> Option<(f32, f32, f32, f32)> {
+    let node = find(node_id)?;
+    let node = node.read();
+    let bounds = node.base().global_content_bounds();
+
+    (!bounds.is_empty()).then(|| {
+        (bounds.min_x(), bounds.min_y(), bounds.width(), bounds.height())
+    })
+}
+
 /// Point in stage coordinates at the center of a node, used to target synthetic input.
 ///
 /// Bounds are computed while rendering, so a node without visible content has none;

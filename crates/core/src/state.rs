@@ -81,3 +81,18 @@ pub(crate) enum DeviceType {
 }
 
 pub(crate) const MOUSE_IDENTIFIER: i32 = -1;
+
+/// What pointers are currently doing, as node ids only.
+///
+/// Input resolution happens on the engine thread, so this is a snapshot of it rather
+/// than live state. Nothing here names a node type: clients read those separately.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PointerSnapshot {
+    /// Node the mouse is over, if any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hover_node_id: Option<u32>,
+    /// Nodes a button or a touch is currently held on.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pressed_node_ids: Vec<u32>,
+}

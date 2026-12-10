@@ -154,6 +154,12 @@ pub struct ScreenshotRequest {
     pub max_height: Option<u32>,
     /// Defaults to true, so a scaled capture keeps the stage proportions.
     pub keep_aspect_ratio: Option<bool>,
+    /// Capture only this node's stage bounds.
+    pub clip_to_node_id: Option<u32>,
+    /// Outline these nodes' stage bounds in the image.
+    pub highlight_node_ids: Option<Vec<u32>>,
+    /// Outline color as `#RGB`, `#RRGGBB` or `#RRGGBBAA`; defaults to `#FF2D55`.
+    pub highlight_color: Option<String>,
 }
 
 /// `engine:mouse` request payload.

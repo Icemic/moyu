@@ -181,4 +181,158 @@ impl Snapshot {
 
         Ok(())
     }
+
+    /// Convert the data in place to compact RGBA8, so pixel addressing is uniform.
+    fn compact_rgba8(&mut self) -> std::io::Result<()> {
+        if matches!(self.format, SnapshotFormat::Rgba16f) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "RGBA16F format is not supported for pixel operations",
+            ));
+        }
+
+        if self.width == 0 || self.height == 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "Snapshot has no pixels",
+            ));
+        }
+
+        let row_bytes = (self.width * 4) as usize;
+
+        if (self.stride as usize) < row_bytes
+            || self.data.len() < self.stride as usize * self.height as usize
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "Snapshot data does not match its dimensions",
+            ));
+        }
+
+        if self.stride as usize == row_bytes && matches!(self.format, SnapshotFormat::Rgba8) {
+            return Ok(());
+        }
+
+        let swap_red_blue = matches!(self.format, SnapshotFormat::Bgra8);
+        let mut compact = Vec::with_capacity(row_bytes * self.height as usize);
+
+        for row in 0..self.height as usize {
+            let start = row * self.stride as usize;
+            let mut line = self.data[start..start + row_bytes].to_vec();
+
+            if swap_red_blue {
+                for pixel in line.chunks_exact_mut(4) {
+                    pixel.swap(0, 2);
+                }
+            }
+
+            compact.extend_from_slice(&line);
+        }
+
+        self.data = compact;
+        self.stride = row_bytes as u32;
+        self.format = SnapshotFormat::Rgba8;
+
+        Ok(())
+    }
+
+    /// Keep only the given rectangle, in pixels.
+    ///
+    /// The rectangle is clamped to the image; a rectangle entirely outside it leaves the
+    /// snapshot unchanged.
+    pub fn crop(&mut self, x: u32, y: u32, width: u32, height: u32) -> std::io::Result<()> {
+        self.compact_rgba8()?;
+
+        let x = x.min(self.width - 1);
+        let y = y.min(self.height - 1);
+        let width = width.min(self.width - x);
+        let height = height.min(self.height - y);
+
+        if width == 0 || height == 0 {
+            return Ok(());
+        }
+
+        if x == 0 && y == 0 && width == self.width && height == self.height {
+            return Ok(());
+        }
+
+        let row_bytes = (width * 4) as usize;
+        let mut data = Vec::with_capacity(row_bytes * height as usize);
+
+        for row in 0..height as usize {
+            let start = ((y as usize + row) * self.width as usize + x as usize) * 4;
+            data.extend_from_slice(&self.data[start..start + row_bytes]);
+        }
+
+        self.width = width;
+        self.height = height;
+        self.data = data;
+        self.stride = row_bytes as u32;
+
+        Ok(())
+    }
+
+    /// Draw a rectangular outline, in pixels.
+    ///
+    /// The rectangle is clamped to the image, and the outline gets thinner on edges
+    /// that leave it, so a box partly outside the frame still marks what is visible.
+    pub fn stroke_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+        color: [u8; 4],
+        thickness: u32,
+    ) -> std::io::Result<()> {
+        self.compact_rgba8()?;
+
+        if width < 1.0 || height < 1.0 || thickness == 0 {
+            return Ok(());
+        }
+
+        let left = x.max(0.0).round() as u32;
+        let top = y.max(0.0).round() as u32;
+        let right = (((x + width).max(0.0)).round() as u32).min(self.width);
+        let bottom = (((y + height).max(0.0)).round() as u32).min(self.height);
+
+        if left >= right || top >= bottom {
+            return Ok(());
+        }
+
+        for offset in 0..thickness {
+            let left_column = left + offset;
+            let right_column = right.saturating_sub(offset + 1);
+            let top_row = top + offset;
+            let bottom_row = bottom.saturating_sub(offset + 1);
+
+            if left_column > right_column || top_row > bottom_row {
+                break;
+            }
+
+            for column in left_column..=right_column {
+                self.set_pixel(column, top_row, color);
+                self.set_pixel(column, bottom_row, color);
+            }
+
+            for row in top_row..=bottom_row {
+                self.set_pixel(left_column, row, color);
+                self.set_pixel(right_column, row, color);
+            }
+        }
+
+        Ok(())
+    }
+
+    fn set_pixel(&mut self, x: u32, y: u32, color: [u8; 4]) {
+        if x >= self.width || y >= self.height {
+            return;
+        }
+
+        let index = ((y * self.width + x) * 4) as usize;
+
+        if index + 4 <= self.data.len() {
+            self.data[index..index + 4].copy_from_slice(&color);
+        }
+    }
 }

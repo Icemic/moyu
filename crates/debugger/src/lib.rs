@@ -264,15 +264,31 @@ async fn screenshot_answer(
     };
 
     let request = serde_json::from_value::<ScreenshotRequest>(request).unwrap_or_default();
+    let highlight_color = match request.highlight_color.as_deref() {
+        Some(text) => match screenshot::parse_color(text) {
+            Some(color) => color,
+            None => {
+                return error(
+                    kind,
+                    Some(request_id),
+                    session,
+                    "invalid_request",
+                    format!("Unreadable highlightColor: {text}; use #RGB, #RRGGBB or #RRGGBBAA"),
+                );
+            }
+        },
+        None => screenshot::DEFAULT_HIGHLIGHT_COLOR,
+    };
+    let options = screenshot::Options {
+        max_width: request.max_width,
+        max_height: request.max_height,
+        keep_aspect_ratio: request.keep_aspect_ratio.unwrap_or(true),
+        clip_to_node_id: request.clip_to_node_id,
+        highlight_node_ids: request.highlight_node_ids.unwrap_or_default(),
+        highlight_color,
+    };
 
-    let capture = match screenshot::capture(
-        session,
-        request.max_width,
-        request.max_height,
-        request.keep_aspect_ratio.unwrap_or(true),
-    )
-    .await
-    {
+    let capture = match screenshot::capture(session, &options).await {
         Ok(capture) => capture,
         Err(reason) => return error(kind, Some(request_id), session, "internal", reason),
     };

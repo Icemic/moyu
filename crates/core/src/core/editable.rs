@@ -132,7 +132,8 @@ impl EditableManager {
         self.update_active_ime_cursor_area();
     }
 
-    fn active_target(&self) -> Option<u32> {
+    /// Node that currently has input focus, if any.
+    pub fn active_target(&self) -> Option<u32> {
         self.state.lock().active_target
     }
 

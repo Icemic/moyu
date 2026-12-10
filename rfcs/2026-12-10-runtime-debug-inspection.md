@@ -462,7 +462,7 @@ MCP 工具（`crates/devtool/src/service/mcp.rs`）：
 
 协议默认值（`include` 为空）与 MCP 默认值（`include` 为 `["content","state"]`）不同是**刻意**的：协议要兼容旧客户端，MCP 要面向 agent 好用。两者都必须在工具描述与文档里写明，避免出现“引擎默认与 MCP 默认不一致且无人知道”的重复问题。
 
-工具定义目前分散在 `is_known_tool` / `call_tool` / `tool_definitions` 三处（`mcp.rs:186` / `209` / `516`），本文要求改为表驱动，新增工具只改一处。
+工具清单以 `tool_definitions` 为唯一来源：`tools/call` 的“是不是已知工具”直接由它派生，因此结构上不可能再出现第二份清单。处理逻辑仍留在 `call_tool` 的 match 里——各工具的参数与结果形态差异很大，收成函数指针表只是把同样的代码挪个位置，不会减少维护点。
 
 命令行暂不新增子命令（见非目标）。
 
@@ -512,6 +512,7 @@ MCP 工具（`crates/devtool/src/service/mcp.rs`）：
 | D10 | 截图的裁剪与描边落在 `Snapshot` 上（先裁剪、再缩放、后画框），描边宽度按输出像素恒定；只支持 `Rgba8` / `Bgra8`。 | 2026-12-10 |
 | D11 | 协议默认值面向兼容（`include` 为空），MCP 默认值面向 agent（`include` 为 `content` + `state`），差异必须在工具描述与文档中写明。 | 2026-12-10 |
 | D12 | 写属性、暂停、单步仍不在范围内；事件监听器与组件名需要 kit 侧改动，另议。 | 2026-12-10 |
+| D13 | MCP 工具清单以 `tool_definitions` 为唯一来源，已知工具判断由它派生；处理逻辑保留在 `call_tool` 的 match 中，不引入函数指针表。 | 2026-12-10 |
 
 ## 替代方案
 

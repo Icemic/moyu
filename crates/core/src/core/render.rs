@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use anyhow::Result;
 use log::error;
@@ -37,6 +37,12 @@ pub struct ExternalGraphicsContext {
     pub device: Device,
     pub queue: Queue,
 }
+
+/// Frames presented since the process started.
+///
+/// Graphics instances come and go with the surface, so the counter lives outside them:
+/// a client waiting for a new frame must never see it go backwards.
+static PRESENTED_FRAMES: AtomicU64 = AtomicU64::new(0);
 
 pub struct Graphics {
     pub(crate) window_system: Arc<dyn WindowSystem>,
@@ -426,23 +432,35 @@ impl Graphics {
         self.need_reconfigure.store(true, Ordering::Relaxed);
     }
 
+    /// Frames presented since the process started.
+    ///
+    /// Monotonic, and advanced only when a frame actually reaches the output. Clients
+    /// use it to tell whether rendering is still moving and to wait for a new frame.
+    pub fn frame(&self) -> u64 {
+        PRESENTED_FRAMES.load(Ordering::Relaxed)
+    }
+
+    /// Frame rate the update loop has been running at, over the last meter interval.
+    pub fn fps(&self) -> f32 {
+        self.fps_meter.get_fps()
+    }
+
     /// force clear render queue in case of unexpected error (for example, memory leak).
     pub fn clear_queue(&self) {
         self.queue.submit(vec![]);
     }
 
     pub fn update(&self) -> Result<()> {
-        // fps
-        if moyu_pal::config::get_engine_config().show_fps {
-            if self.fps_meter.tick() {
-                let fps = self.fps_meter.get_fps();
+        // The meter runs whether or not the title shows it, so the debug bridge can
+        // report the rate; only the title update is gated on the setting.
+        if self.fps_meter.tick() && moyu_pal::config::get_engine_config().show_fps {
+            let fps = self.fps_meter.get_fps();
 
-                if let Err(error) = self
-                    .window_system
-                    .set_title(&format!("fps(rendering): {:.1}", fps))
-                {
-                    log::debug!("failed to update the FPS title: {error}");
-                }
+            if let Err(error) = self
+                .window_system
+                .set_title(&format!("fps(rendering): {:.1}", fps))
+            {
+                log::debug!("failed to update the FPS title: {error}");
             }
         }
 
@@ -917,6 +935,8 @@ impl Graphics {
 
                     state.clear_frame_resources();
                     frame_target.take().unwrap().present(&queue);
+
+                    PRESENTED_FRAMES.fetch_add(1, Ordering::Relaxed);
 
                     self.texture_pool.borrow_mut().cleanup(timestamp);
 

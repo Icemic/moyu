@@ -193,22 +193,13 @@ async fn handle_request(req: Value, state: &Arc<McpState>, out_tx: &mpsc::Unboun
 }
 
 fn is_known_tool(name: &str) -> bool {
-    matches!(
-        name,
-        "debug_start"
-            | "debug_stop"
-            | "debug_state"
-            | "debug_eval"
-            | "debug_logs"
-            | "debug_tree"
-            | "debug_props"
-            | "debug_screenshot"
-            | "debug_mouse"
-            | "debug_touch"
-            | "debug_key"
-            | "debug_hittest"
-            | "debug_find"
-    )
+    // Derived from the definitions themselves, so a tool can never be listed without
+    // being callable, or callable without being listed.
+    tool_definitions().as_array().is_some_and(|tools| {
+        tools
+            .iter()
+            .any(|tool| tool.get("name").and_then(|v| v.as_str()) == Some(name))
+    })
 }
 
 async fn call_tool(name: &str, args: Value, state: &Arc<McpState>) -> anyhow::Result<Value> {
@@ -426,6 +417,16 @@ async fn call_tool(name: &str, args: Value, state: &Arc<McpState>) -> anyhow::Re
             }
             if let Some(h) = args.get("maxHeight").and_then(|v| v.as_u64()) {
                 payload.insert("maxHeight".to_string(), json!(h));
+            }
+            if let Some(id) = args.get("clipToNodeId").and_then(|v| v.as_u64()) {
+                payload.insert("clipToNodeId".to_string(), json!(id));
+            }
+            if let Some(ids) = args.get("highlightNodeIds").and_then(|v| v.as_array()) {
+                let ids: Vec<u64> = ids.iter().filter_map(|v| v.as_u64()).collect();
+                payload.insert("highlightNodeIds".to_string(), json!(ids));
+            }
+            if let Some(color) = args.get("highlightColor").and_then(|v| v.as_str()) {
+                payload.insert("highlightColor".to_string(), json!(color));
             }
             let res = state
                 .request("engine:screenshot", Some(Value::Object(payload)))
@@ -857,12 +858,19 @@ fn tool_definitions() -> Value {
         {
             "name": "debug_screenshot",
             "title": "Capture the stage",
-            "description": "Capture the next rendered frame. Returns the image itself, so it shows what the game currently looks like; use maxWidth and maxHeight to scale a large stage down.",
+            "description": "Capture the next rendered frame. Returns the image itself, so it shows what the game currently looks like; use maxWidth and maxHeight to scale a large stage down. Use highlightNodeIds to outline nodes and clipToNodeId to frame one node, which is how a node id becomes something visible.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "maxWidth": { "type": "number", "description": "Largest width to return; needs maxHeight as well" },
-                    "maxHeight": { "type": "number", "description": "Largest height to return; needs maxWidth as well" }
+                    "maxHeight": { "type": "number", "description": "Largest height to return; needs maxWidth as well" },
+                    "clipToNodeId": { "type": "number", "description": "Capture only this node's bounds, then apply maxWidth and maxHeight to the result" },
+                    "highlightNodeIds": {
+                        "type": "array",
+                        "items": { "type": "number" },
+                        "description": "Outline these nodes' bounds in the image"
+                    },
+                    "highlightColor": { "type": "string", "description": "Outline color as #RGB, #RRGGBB or #RRGGBBAA; defaults to #FF2D55" }
                 }
             }
         },
