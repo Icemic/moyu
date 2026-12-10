@@ -24,6 +24,23 @@ pub(super) fn get(node_id: u32) -> Option<Value> {
     PROPS.lock().unwrap().as_ref()?.get(&node_id).cloned()
 }
 
+/// Summary of what a node was told to show.
+///
+/// Node types that do not implement `Node::debug_content` still get a readable line,
+/// since the properties JavaScript handed them carry what the node displays. The value
+/// is read and dropped under the lock so that listing many nodes does not clone a
+/// property object per node.
+pub(super) fn summary(node_id: u32) -> Option<String> {
+    let guard = PROPS.lock().unwrap();
+    let props = guard.as_ref()?.get(&node_id)?;
+    let text = ["text", "src", "value"]
+        .iter()
+        .find_map(|key| props.get(*key).and_then(Value::as_str))?;
+    let text = moyu_core::utils::debug::summarize_text(text);
+
+    (!text.is_empty()).then_some(text)
+}
+
 /// Drop entries whose node no longer exists.
 ///
 /// Nodes are destroyed without telling anyone, so records are pruned whenever a client

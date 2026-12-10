@@ -9,7 +9,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{Mutex, mpsc};
 
 use crate::config::DEFAULT_ATTACH_PORT;
-use crate::model::debug::NodeSummary;
+use crate::model::debug::{NodeExtras, NodeMatch, NodeSummary};
 use crate::service::debug::{
     DEFAULT_CONNECT_TIMEOUT_MS, DebugSession, SessionOptions, start_debug_session,
 };
@@ -18,6 +18,11 @@ use crate::service::project::find_project_root;
 const SUPPORTED_VERSIONS: &[&str] = &["2026-07-28", "2025-06-18", "2025-03-26", "2024-11-05"];
 const START_READY_TIMEOUT_MS: u64 = 60_000;
 const READY_TIMEOUT_MS: u64 = 30_000;
+/// Field groups `debug_tree` asks for by default.
+///
+/// The protocol default is none, so that a client written before these groups existed
+/// gets the same answer as before; an agent inspecting a tree wants them.
+const DEFAULT_TREE_INCLUDE: &[&str] = &["content", "state"];
 
 struct McpState {
     session: Mutex<Option<DebugSession>>,
@@ -201,6 +206,8 @@ fn is_known_tool(name: &str) -> bool {
             | "debug_mouse"
             | "debug_touch"
             | "debug_key"
+            | "debug_hittest"
+            | "debug_find"
     )
 }
 
@@ -387,6 +394,8 @@ async fn call_tool(name: &str, args: Value, state: &Arc<McpState>) -> anyhow::Re
             if let Some(depth) = args.get("depth").and_then(|v| v.as_u64()) {
                 payload.insert("depth".to_string(), json!(depth));
             }
+            let include = include_argument(&args);
+            payload.insert("include".to_string(), json!(include));
             let res = state
                 .request("engine:tree", Some(Value::Object(payload)))
                 .await?;
@@ -395,8 +404,9 @@ async fn call_tool(name: &str, args: Value, state: &Arc<McpState>) -> anyhow::Re
                     .cloned()
                     .ok_or_else(|| anyhow::anyhow!("Missing node in engine:tree response"))?,
             )?;
+            let show_path = include.iter().any(|name| name == "path");
             let mut lines = Vec::new();
-            collect_node_lines(&node, 0, &mut lines);
+            collect_node_lines(&node, 0, show_path, &mut lines);
             Ok(text_result(&lines.join("\n")))
         }
         "debug_props" => {
@@ -443,6 +453,83 @@ async fn call_tool(name: &str, args: Value, state: &Arc<McpState>) -> anyhow::Re
             let res = state.request("engine:key", Some(args)).await?;
             Ok(text_result(&serde_json::to_string_pretty(&res)?))
         }
+        "debug_hittest" => {
+            let mut payload = serde_json::Map::new();
+            if let Some(x) = args.get("x").and_then(|v| v.as_f64()) {
+                payload.insert("x".to_string(), json!(x));
+            }
+            if let Some(y) = args.get("y").and_then(|v| v.as_f64()) {
+                payload.insert("y".to_string(), json!(y));
+            }
+            if let Some(id) = args.get("nodeId").and_then(|v| v.as_u64()) {
+                payload.insert("nodeId".to_string(), json!(id));
+            }
+            let res = state
+                .request("engine:hittest", Some(Value::Object(payload)))
+                .await?;
+
+            Ok(text_result(&describe_hittest(&res)))
+        }
+        "debug_find" => {
+            let mut payload = serde_json::Map::new();
+            for key in ["nodeType", "labelContains", "contentContains"] {
+                if let Some(value) = args.get(key).and_then(|v| v.as_str()) {
+                    payload.insert(key.to_string(), json!(value));
+                }
+            }
+            for key in ["visible", "hittable"] {
+                if let Some(value) = args.get(key).and_then(|v| v.as_bool()) {
+                    payload.insert(key.to_string(), json!(value));
+                }
+            }
+            if let Some(rect) = args.get("stageBounds") {
+                payload.insert("stageBounds".to_string(), rect.clone());
+            }
+            if let Some(limit) = args.get("limit").and_then(|v| v.as_u64()) {
+                payload.insert("limit".to_string(), json!(limit));
+            }
+            let include = include_argument(&args);
+            payload.insert("include".to_string(), json!(include));
+
+            let res = state
+                .request("engine:find", Some(Value::Object(payload)))
+                .await?;
+            let nodes: Vec<NodeMatch> = res
+                .get("nodes")
+                .and_then(|v| v.as_array())
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| match serde_json::from_value(item.clone()) {
+                            Ok(node) => Some(node),
+                            Err(err) => {
+                                eprintln!("warn: dropping unreadable node match: {err}");
+                                None
+                            }
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let truncated = res
+                .get("truncated")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let show_path = include.iter().any(|name| name == "path");
+
+            let mut lines = Vec::new();
+            collect_match_lines(&nodes, show_path, &mut lines);
+
+            if lines.is_empty() {
+                lines.push("No node matched.".to_string());
+            } else if truncated {
+                lines.push(format!(
+                    "(stopped after {} nodes; raise limit or narrow the conditions for more)",
+                    nodes.len()
+                ));
+            }
+
+            Ok(text_result(&lines.join("\n")))
+        }
         _ => anyhow::bail!("Unknown tool: {name}"),
     }
 }
@@ -452,27 +539,192 @@ pub fn format_hms_ms(ts_ms: u64) -> String {
     dt.format("%H:%M:%S%.3f").to_string()
 }
 
-pub fn collect_node_lines(node: &NodeSummary, indent: usize, out: &mut Vec<String>) {
-    let label = if node.label.is_empty() {
-        String::new()
-    } else {
-        format!(
-            " {}",
-            serde_json::to_string(&node.label).unwrap_or_default()
-        )
-    };
-    let hidden = if node.visible { "" } else { " (hidden)" };
-    out.push(format!(
-        "{}#{} {}{}{}",
-        "  ".repeat(indent),
-        node.id,
-        node.node_type,
-        label,
-        hidden
-    ));
-    for child in &node.children {
-        collect_node_lines(child, indent + 1, out);
+/// Read the `include` argument of a listing tool, defaulting to content and state.
+fn include_argument(args: &Value) -> Vec<String> {
+    args.get("include")
+        .and_then(|v| v.as_array())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(ToString::to_string))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_else(|| {
+            DEFAULT_TREE_INCLUDE
+                .iter()
+                .map(|name| (*name).to_string())
+                .collect()
+        })
+}
+
+/// Describe what a hit-test probe reached.
+fn describe_hittest(res: &Value) -> String {
+    let point = res.get("point");
+    let mut lines = vec![format!(
+        "point: {} {}",
+        point.and_then(|p| p.get("x")).and_then(|v| v.as_f64()).unwrap_or(0.0),
+        point.and_then(|p| p.get("y")).and_then(|v| v.as_f64()).unwrap_or(0.0),
+    )];
+
+    match res.get("targetNodeId").and_then(|v| v.as_u64()) {
+        Some(0) | None => lines.push("target: none (only the root node matched)".to_string()),
+        Some(id) => lines.push(format!("target: #{id}")),
     }
+
+    let bubble: Vec<String> = res
+        .get("bubbleNodeIds")
+        .and_then(|v| v.as_array())
+        .map(|ids| {
+            ids.iter()
+                .filter_map(|v| v.as_u64())
+                .map(|id| format!("#{id}"))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    if !bubble.is_empty() {
+        lines.push(format!("bubble: {}", bubble.join(" <- ")));
+    }
+
+    if let Some(local) = res.get("localPoint") {
+        lines.push(format!(
+            "local point: {} {}",
+            local.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            local.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0),
+        ));
+    }
+
+    if let Some(cursor) = res.get("cursor").and_then(|v| v.as_str()) {
+        lines.push(format!("cursor: {cursor}"));
+    }
+
+    if let Some(covered) = res.get("coveredBy").and_then(|v| v.as_u64()) {
+        lines.push(format!(
+            "the requested node is covered: #{covered} takes the hit"
+        ));
+    }
+
+    if res.get("emptyBounds").and_then(|v| v.as_bool()) == Some(true) {
+        lines.push(
+            "the requested node has no bounds, so it can never be hit".to_string(),
+        );
+    }
+
+    if let Some(target) = res.get("targetNodeId").and_then(|v| v.as_u64())
+        && target != 0
+    {
+        lines.push(format!("use debug_props with nodeId {target} to identify it"));
+    }
+
+    lines.join("\n")
+}
+
+pub fn collect_node_lines(
+    node: &NodeSummary,
+    indent: usize,
+    show_path: bool,
+    out: &mut Vec<String>,
+) {
+    push_node_line(
+        &NodeRow {
+            id: node.id,
+            node_type: &node.node_type,
+            label: &node.label,
+            visible: node.visible,
+            extras: &node.extras,
+        },
+        indent,
+        show_path,
+        out,
+    );
+
+    for child in &node.children {
+        collect_node_lines(child, indent + 1, show_path, out);
+    }
+}
+
+/// List `find` matches as flat lines.
+pub fn collect_match_lines(nodes: &[NodeMatch], show_path: bool, out: &mut Vec<String>) {
+    for node in nodes {
+        push_node_line(
+            &NodeRow {
+                id: node.id,
+                node_type: &node.node_type,
+                label: &node.label,
+                visible: node.visible,
+                extras: &node.extras,
+            },
+            0,
+            show_path,
+            out,
+        );
+    }
+}
+
+/// The fields one listing line needs, shared by tree nodes and `find` matches.
+struct NodeRow<'a> {
+    id: u32,
+    node_type: &'a str,
+    label: &'a str,
+    visible: bool,
+    extras: &'a NodeExtras,
+}
+
+fn push_node_line(row: &NodeRow<'_>, indent: usize, show_path: bool, out: &mut Vec<String>) {
+    let mut line = format!("{}#{} {}", "  ".repeat(indent), row.id, row.node_type);
+
+    if !row.label.is_empty() {
+        line.push(' ');
+        line.push_str(&serde_json::to_string(row.label).unwrap_or_default());
+    }
+
+    if let Some(content) = &row.extras.content {
+        line.push_str(" content=");
+        line.push_str(&quoted_summary(content));
+    }
+
+    if let Some(size) = row.extras.size {
+        line.push_str(&format!(" {:.0}×{:.0}", size.width, size.height));
+    }
+
+    if show_path && let Some(path) = &row.extras.path {
+        line.push_str(&format!(" path={path}"));
+    }
+
+    if let Some(effective) = &row.extras.effective {
+        if !effective.visible {
+            line.push_str(&match row.extras.hidden_by {
+                Some(id) if id == row.id => " (hidden)".to_string(),
+                Some(id) => format!(" (hidden by #{id})"),
+                None => " (hidden)".to_string(),
+            });
+        }
+
+        if !effective.interactive {
+            line.push_str(&match row.extras.interactive_by {
+                Some(id) if id == row.id => " (not interactive)".to_string(),
+                Some(id) => format!(" (interactive off by #{id})"),
+                None => " (not interactive)".to_string(),
+            });
+        }
+    } else if !row.visible {
+        line.push_str(" (hidden)");
+    }
+
+    out.push(line);
+}
+
+/// Quote one node summary for a listing, shortening long ones.
+fn quoted_summary(text: &str) -> String {
+    const LIMIT: usize = 40;
+
+    let mut shortened: String = text.chars().take(LIMIT).collect();
+
+    if text.chars().count() > LIMIT {
+        shortened.push('…');
+    }
+
+    serde_json::to_string(&shortened).unwrap_or_default()
 }
 
 fn text_result(text: &str) -> Value {
@@ -572,12 +824,21 @@ fn tool_definitions() -> Value {
         {
             "name": "debug_tree",
             "title": "Read the node tree",
-            "description": "List nodes and their children, starting from the root unless a nodeId is given. Each line shows the node id, its type, and its label; use debug_props to inspect one node.",
+            "description": "List nodes and their children, starting from the root unless a nodeId is given. Each line shows the node id, its type, its label, what it shows, its size when asked for, and whether it is actually drawn or interactive; a hidden parent marks its whole subtree. Use debug_props to inspect one node in full.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "nodeId": { "type": "number", "description": "Node to start from; defaults to the root node" },
-                    "depth": { "type": "number", "description": "Levels of children to include", "default": 4 }
+                    "depth": { "type": "number", "description": "Levels of children to include", "default": 4 },
+                    "include": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": ["content", "state", "geometry", "path"]
+                        },
+                        "description": "Extra per-node fields: 'content' is what the node shows, 'state' is effective visibility, opacity and interactivity, 'geometry' is size and stage bounds, 'path' is parent and child-index path. Defaults to content and state.",
+                        "default": ["content", "state"]
+                    }
                 }
             }
         },
@@ -677,6 +938,55 @@ fn tool_definitions() -> Value {
                     "metaKey": { "type": "boolean", "description": "Whether Meta is held; defaults to false" }
                 },
                 "required": ["action", "key"]
+            }
+        },
+        {
+            "name": "debug_hittest",
+            "title": "Probe what a point would hit",
+            "description": "Ask what a click at a point would land on, without clicking. A query only: no pointer state changes, no hover refresh, no events dispatched. Give x and y in stage logical coordinates, or a nodeId to probe the center of a node's bounds. Use it to check that a target is reachable before debug_mouse, or to find which node covers another. Returns ids; follow up with debug_props to identify them.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "x": { "type": "number", "description": "Stage logical X coordinate; use with y, or use nodeId instead" },
+                    "y": { "type": "number", "description": "Stage logical Y coordinate; use with x, or use nodeId instead" },
+                    "nodeId": { "type": "number", "description": "Node to probe; the point is the center of its bounds" }
+                }
+            }
+        },
+        {
+            "name": "debug_find",
+            "title": "Find nodes by condition",
+            "description": "List nodes matching conditions, in depth-first order with children in paint order. All conditions are optional and combine with AND. Matching on content text builds a summary for every candidate node, so keep conditions narrow: the walk stops at limit, and no total is reported. hittable only reflects a node's own flags and geometry: it does not prove the node has an event listener, nor that nothing covers it.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "nodeType": { "type": "string", "description": "Exact node type, such as sprite or text" },
+                    "labelContains": { "type": "string", "description": "Substring of the node label" },
+                    "contentContains": { "type": "string", "description": "Substring of what the node shows" },
+                    "visible": { "type": "boolean", "description": "Match the effective visibility, including ancestors" },
+                    "hittable": { "type": "boolean", "description": "Match whether the node's own flags and geometry allow it to be hit" },
+                    "stageBounds": {
+                        "type": "object",
+                        "description": "Keep nodes whose stage bounds intersect this rectangle",
+                        "properties": {
+                            "x": { "type": "number" },
+                            "y": { "type": "number" },
+                            "width": { "type": "number" },
+                            "height": { "type": "number" }
+                        },
+                        "required": ["x", "y", "width", "height"]
+                    },
+                    "include": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": ["content", "state", "geometry", "path"]
+                        },
+                        "description": "Extra per-node fields, as for debug_tree. Defaults to content and state.",
+                        "default": ["content", "state"]
+                    },
+                    "limit": { "type": "number", "description": "Most matches to return; defaults to 50 and is capped at 200" }
+                }
             }
         }
     ])

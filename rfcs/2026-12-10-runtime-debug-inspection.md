@@ -267,7 +267,7 @@ interface EnginePropsResult {
       layoutPosition: Point;
       anchor: Point;
       pivot: Point;
-      paintIndex: number;
+      paintIndex?: number;
     };
   };
 }
@@ -316,6 +316,7 @@ interface EngineHitTestDone {
 ```
 
 - 坐标解析规则与 `engine:mouse` 一致（`x`/`y` 与 `nodeId` 二选一），复用 `resolve_point`。
+- 零尺寸节点永远不可能被命中，因此此时只回报 `emptyBounds`，不回报 `coveredBy`（否则会给出“被别的节点挡住”的错误结论）。
 - 主线程执行，与输入注入同一条路径（复用 `run_on_engine_thread`），保证与渲染和输入状态一致。
 - 不做“自动寻找可命中点”的容错：探针落在哪就报哪。
 - v1 不返回“逐层跳过原因”，只回答“落到谁”和“请求的节点是否被覆盖 / 是否零尺寸”。
@@ -327,8 +328,8 @@ interface EngineFindRequest {
   type: 'engine:find';
   sessionId: string;
   requestId: number;
-  /** Exact node type, e.g. 'sprite'. */
-  type?: string;
+  /** Exact node type, e.g. 'sprite'. Named `nodeType`: `type` is the envelope's. */
+  nodeType?: string;
   labelContains?: string;
   contentContains?: string;
   /** Matches `effective.visible`. */
@@ -354,6 +355,7 @@ interface EngineFindDone {
 ```
 
 - `EngineNodeMatch` 的字段与 `EngineNodeSnapshot` 相同，但没有 `children`。
+- `type` / `sessionId` / `requestId` 属于信封，请求载荷不能使用这三个键名：宿主拼装消息时会用信封的值覆盖同名载荷字段（本请求因此用 `nodeType`）。
 - 顺序为深度优先 + 绘制顺序，也就是“文档顺序”，便于判断谁画在谁上面。
 - 只有给出 `contentContains` 时才调用 `debug_content` / 读取旁表；其余条件是纯字段比较。
 - 在请求线程执行（只读节点地图）。

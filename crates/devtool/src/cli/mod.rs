@@ -963,7 +963,7 @@ async fn run_debug_task(
                     .ok_or_else(|| anyhow::anyhow!("Missing node in engine:tree response"))?,
             )?;
             let mut lines = Vec::new();
-            collect_node_lines(&root, 0, &mut lines);
+            collect_node_lines(&root, 0, false, &mut lines);
             println!("{}", lines.join("\n"));
         }
         DebugCommands::Props { node, .. } => {

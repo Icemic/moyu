@@ -43,6 +43,76 @@ pub struct NodeSummary {
     pub label: String,
     pub visible: bool,
     pub children: Vec<NodeSummary>,
+    #[serde(flatten)]
+    pub extras: NodeExtras,
+}
+
+/// One match of a `find` query: a tree node without its children.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeMatch {
+    pub id: u32,
+    #[serde(rename = "type")]
+    pub node_type: String,
+    pub label: String,
+    pub visible: bool,
+    #[serde(flatten)]
+    pub extras: NodeExtras,
+}
+
+/// The optional per-node fields a listing can ask the engine for.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeExtras {
+    /// What the node shows, from the `content` group.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+    /// Effective values, from the `state` group.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub effective: Option<NodeEffective>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hittable: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hidden_by: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interactive_by: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Size in stage units, from the `geometry` group.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<NodeSize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stage_bounds: Option<NodeBounds>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paint_index: Option<usize>,
+    /// Set by the `path` group.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+/// What rendering and hit testing make of a node's own flags.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeEffective {
+    pub visible: bool,
+    pub opacity: f32,
+    pub interactive: bool,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct NodeSize {
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct NodeBounds {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
 }
 
 #[derive(Debug, Clone)]

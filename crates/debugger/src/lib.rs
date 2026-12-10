@@ -42,10 +42,10 @@ use moyu_pal::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use crate::logs::{LogEntry, LogLevel};
 use protocol::{
-    EvalDone, EvalOutcome, EvalRequest, Hello, KeyDone, KeyRequest, LogPush, LogsDone, LogsRequest,
-    MouseDone, MouseRequest, PointerActionDone, PropsDone, PropsRequest, ReadyPush, RequestError,
-    ScreenshotDone, ScreenshotRequest, StagePoint, StateDone, TouchDone, TouchRequest, TreeDone,
-    TreeRequest,
+    EvalDone, EvalOutcome, EvalRequest, FindDone, FindRequest, Hello, HitTestDone, HitTestRequest,
+    KeyDone, KeyRequest, LogPush, LogsDone, LogsRequest, MouseDone, MouseRequest,
+    PointerActionDone, PropsDone, PropsRequest, ReadyPush, RequestError, ScreenshotDone,
+    ScreenshotRequest, StagePoint, StateDone, TouchDone, TouchRequest, TreeDone, TreeRequest,
 };
 use serde::Serialize;
 
@@ -62,6 +62,10 @@ const EVAL_RESULT_LIMIT: usize = 256 * 1024;
 const ROOT_NODE_ID: u32 = 0;
 /// Levels of children one tree request includes unless it asks for another number.
 const DEFAULT_TREE_DEPTH: u32 = 1;
+/// Matches one `engine:find` request returns unless it asks for another number.
+const DEFAULT_FIND_LIMIT: usize = 50;
+/// Most matches one `engine:find` request may ask for.
+const MAX_FIND_LIMIT: usize = 200;
 
 /// Everything the bridge needs to talk to its host.
 #[derive(Clone)]
@@ -191,6 +195,8 @@ pub(crate) fn hello(session: &DebugSession) -> String {
             "mouse",
             "touch",
             "key",
+            "hittest",
+            "find",
         ],
         ready: is_ready(),
     })
@@ -212,6 +218,8 @@ pub(crate) async fn handle_request(text: &str, session: &DebugSession) -> Option
         "engine:mouse" => Some(mouse_answer(&kind, request_id, session, request).await),
         "engine:touch" => Some(touch_answer(&kind, request_id, session, request).await),
         "engine:key" => Some(key_answer(&kind, request_id, session, request).await),
+        "engine:hittest" => Some(hittest_answer(&kind, request_id, session, request).await),
+        "engine:find" => Some(find_answer(&kind, request_id, session, request)),
         other => Some(error(
             other,
             request_id,
@@ -576,6 +584,103 @@ fn input_error_message(error: InputError) -> String {
     }
 }
 
+/// Probe a stage point for what input would reach there.
+///
+/// This is a query: no pointer state is written, no hover is refreshed and no event is
+/// dispatched. It runs on the engine thread so the answer matches what a real click
+/// would see at that moment.
+async fn hittest_answer(
+    kind: &str,
+    request_id: Option<u64>,
+    session: &DebugSession,
+    request: serde_json::Value,
+) -> String {
+    let Some(request_id) = request_id else {
+        return invalid_request(kind, session);
+    };
+
+    let Ok(request) = serde_json::from_value::<HitTestRequest>(request) else {
+        return error(
+            kind,
+            Some(request_id),
+            session,
+            "invalid_request",
+            "Request needs x and y, or a nodeId".to_string(),
+        );
+    };
+
+    let (x, y) = match resolve_point(request.x, request.y, request.node_id) {
+        Ok(point) => point,
+        Err(reason) => return error(kind, Some(request_id), session, "invalid_request", reason),
+    };
+    let requested = request.node_id;
+
+    let report = match run_on_engine_thread(move |core| nodes::hit_test_at(core, x, y, requested))
+        .await
+    {
+        Ok(report) => report,
+        Err(reason) => return error(kind, Some(request_id), session, "internal", reason),
+    };
+
+    serialize(&HitTestDone {
+        kind: "engine:hittest:done",
+        session_id: &session.session_id,
+        request_id,
+        point: StagePoint {
+            x: report.point.0,
+            y: report.point.1,
+        },
+        target_node_id: report.target_node_id,
+        bubble_node_ids: report.bubble_node_ids,
+        local_point: StagePoint {
+            x: report.local_point.0,
+            y: report.local_point.1,
+        },
+        cursor: report.cursor,
+        requested_node_id: requested,
+        covered_by: report.covered_by,
+        empty_bounds: report.empty_bounds,
+    })
+}
+
+/// Collect the nodes that match a set of conditions.
+fn find_answer(
+    kind: &str,
+    request_id: Option<u64>,
+    session: &DebugSession,
+    request: serde_json::Value,
+) -> String {
+    let Some(request_id) = request_id else {
+        return invalid_request(kind, session);
+    };
+
+    let request = serde_json::from_value::<FindRequest>(request).unwrap_or_default();
+    let query = nodes::FindQuery {
+        node_type: request.node_type,
+        label_contains: request.label_contains,
+        content_contains: request.content_contains,
+        visible: request.visible,
+        hittable: request.hittable,
+        stage_bounds: request
+            .stage_bounds
+            .map(|rect| (rect.x, rect.y, rect.width, rect.height)),
+        include: nodes::Include::parse(request.include.as_deref().unwrap_or_default()),
+        limit: request
+            .limit
+            .unwrap_or(DEFAULT_FIND_LIMIT)
+            .clamp(1, MAX_FIND_LIMIT),
+    };
+    let result = nodes::find_nodes(&query);
+
+    serialize(&FindDone {
+        kind: "engine:find:done",
+        session_id: &session.session_id,
+        request_id,
+        truncated: result.truncated,
+        nodes: result.nodes,
+    })
+}
+
 /// Read one level of the node tree, or the root node when no id is given.
 fn tree_answer(
     kind: &str,
@@ -596,11 +701,41 @@ fn tree_answer(
 
     props::prune(|node_id| nodes::find(node_id).is_some());
 
+    let include = nodes::Include::parse(request.include.as_deref().unwrap_or_default());
+    // A walk from the root is only needed for the groups that cannot be inherited.
+    let mut location = if include.has(nodes::Include::PATH) || include.has(nodes::Include::GEOMETRY)
+    {
+        nodes::locate(node_id)
+    } else {
+        nodes::Location::default()
+    };
+
+    if !include.has(nodes::Include::PATH) {
+        location.path = None;
+        location.parent_id = None;
+    }
+
+    if !include.has(nodes::Include::GEOMETRY) {
+        location.paint_index = None;
+    }
+
+    let inherited = if include.has(nodes::Include::STATE) {
+        nodes::inherited_of(node_id)
+    } else {
+        nodes::Inherited::root()
+    };
+
     serialize(&TreeDone {
         kind: "engine:tree:done",
         session_id: &session.session_id,
         request_id,
-        node: nodes::tree(&**node.read(), request.depth.unwrap_or(DEFAULT_TREE_DEPTH)),
+        node: nodes::tree(
+            node.read().as_ref(),
+            request.depth.unwrap_or(DEFAULT_TREE_DEPTH),
+            include,
+            &inherited,
+            location,
+        ),
     })
 }
 

@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::nodes::{NodeDetails, NodeSummary};
+use super::nodes::{NodeDetails, NodeMatch, NodeSummary};
 use super::state::EngineStateSnapshot;
 use crate::logs::LogEntry;
 
@@ -132,6 +132,9 @@ pub struct TreeRequest {
     /// Levels of children to include; defaults to one, so that a response stays small
     /// and the client reads deeper levels by asking for a child's id.
     pub depth: Option<u32>,
+    /// Extra per-node fields, named as `content`, `state`, `geometry` or `path`.
+    /// Defaults to none, which keeps the response the size it has always been.
+    pub include: Option<Vec<String>>,
 }
 
 /// `engine:props` request payload.
@@ -203,6 +206,90 @@ pub struct KeyRequest {
     pub shift_key: Option<bool>,
     pub alt_key: Option<bool>,
     pub meta_key: Option<bool>,
+}
+
+/// `engine:hittest` request payload.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HitTestRequest {
+    /// Stage coordinates to probe, or `node_id` to probe the center of a node.
+    pub x: Option<f32>,
+    pub y: Option<f32>,
+    pub node_id: Option<u32>,
+}
+
+/// Answer to `engine:hittest`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HitTestDone<'a> {
+    #[serde(rename = "type")]
+    pub kind: &'static str,
+    pub session_id: &'a str,
+    pub request_id: u64,
+    /// Stage coordinates actually probed.
+    pub point: StagePoint,
+    /// Node hit testing resolves to; the root node (id 0) when nothing else matches.
+    pub target_node_id: u32,
+    /// Ancestors of the target, in the order events bubble through them.
+    pub bubble_node_ids: Vec<u32>,
+    /// The probed point in the target's local coordinates.
+    pub local_point: StagePoint,
+    pub cursor: String,
+    /// Echo of the node the client asked about.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requested_node_id: Option<u32>,
+    /// Present when the probe did not land on `requested_node_id`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub covered_by: Option<u32>,
+    /// Present when `requested_node_id` has no bounds, so it can never be hit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub empty_bounds: Option<bool>,
+}
+
+/// A rectangle in stage coordinates.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StageRect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// `engine:find` request payload.
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FindRequest {
+    /// Exact node type, such as `sprite`.
+    ///
+    /// Named `nodeType` rather than `type` because `type` belongs to the envelope.
+    pub node_type: Option<String>,
+    pub label_contains: Option<String>,
+    pub content_contains: Option<String>,
+    /// Matches the effective visibility.
+    pub visible: Option<bool>,
+    /// Matches whether the node's own flags allow it to be hit.
+    pub hittable: Option<bool>,
+    /// Intersects each node's stage bounds with this rectangle.
+    pub stage_bounds: Option<StageRect>,
+    /// Extra per-node fields, named as for `engine:tree`.
+    pub include: Option<Vec<String>>,
+    /// Matches to return; defaults to 50 and is capped at 200.
+    pub limit: Option<usize>,
+}
+
+/// Answer to `engine:find`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FindDone<'a> {
+    #[serde(rename = "type")]
+    pub kind: &'static str,
+    pub session_id: &'a str,
+    pub request_id: u64,
+    /// Whether the walk stopped because `limit` was reached.
+    pub truncated: bool,
+    /// Matches in depth-first order, children in paint order.
+    pub nodes: Vec<NodeMatch>,
 }
 
 /// Answer to `engine:tree`.
