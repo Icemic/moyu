@@ -1,5 +1,6 @@
 import { executePluginCommand } from './moyu';
 import { setLocalVariable, setPermanentVariable, setVariable } from './variableCommands';
+import { resolveVariableKey } from './variables';
 
 // Snapshot of JS built-in globals captured at init time, used to let them bypass the sandbox proxy
 const JS_GLOBAL_KEYS = new Set(Object.getOwnPropertyNames(globalThis));
@@ -15,7 +16,7 @@ const localVariables = new Proxy(
       if (typeof key === 'string') {
         return executePluginCommand('scenario', {
           subCommand: 'getLocalVariable',
-          name: key,
+          name: resolveVariableKey('local', key),
         });
       }
       return undefined;
@@ -37,7 +38,7 @@ const archiveVariables = new Proxy(
       if (typeof key === 'string') {
         return executePluginCommand('scenario', {
           subCommand: 'getVariable',
-          name: key,
+          name: resolveVariableKey('archive', key),
         });
       }
       return undefined;
@@ -59,7 +60,7 @@ const globalVariables = new Proxy(
       if (typeof key === 'string') {
         return executePluginCommand('scenario', {
           subCommand: 'getPermanentVariable',
-          key,
+          key: resolveVariableKey('global', key),
         });
       }
       return undefined;

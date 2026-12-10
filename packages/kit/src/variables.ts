@@ -4,10 +4,12 @@ import type { JsonValue } from './bindings/serde_json/JsonValue';
 
 const VARIABLES_DATA_ASSET_PATH = 'assets:///data/variables.json';
 
-type VariableScope = 'archive' | 'global';
+/** Scopes whose defaults are seeded from the variables document on startup. */
+type DefaultedVariableScope = 'archive' | 'global';
 
 type VariableDefinition = {
   id: string;
+  name: string;
   defaultValue: JsonValue;
 };
 
@@ -29,6 +31,7 @@ function normalizeVariableDefinitions(value: unknown): VariableDefinition[] {
 
     const definition = entry as {
       id?: unknown;
+      name?: unknown;
       defaultValue?: unknown;
     };
 
@@ -36,11 +39,63 @@ function normalizeVariableDefinitions(value: unknown): VariableDefinition[] {
       return [];
     }
 
-    return [{ id: definition.id, defaultValue: definition.defaultValue as JsonValue }];
+    // Projects that predate variable names (or hand-written data files) have no
+    // name to expose to scripts, so the id doubles as the script-facing key.
+    const name =
+      typeof definition.name === 'string' && definition.name.length > 0 ? definition.name : definition.id;
+
+    return [{ id: definition.id, name, defaultValue: definition.defaultValue as JsonValue }];
   });
 }
 
+export type VariableKeyScope = 'local' | 'archive' | 'global';
+
+type VariableNameMaps = Record<VariableKeyScope, Map<string, string>>;
+
+let variableNameMaps: VariableNameMaps = createEmptyNameMaps();
+
+function createEmptyNameMaps(): VariableNameMaps {
+  return { local: new Map(), archive: new Map(), global: new Map() };
+}
+
+/**
+ * Cache the script-facing name of every variable so the sandbox can resolve
+ * `LOCAL.<name>` to the storage id without touching the filesystem per access.
+ */
+function captureVariableNameMaps(document: VariablesDocument): void {
+  const next = createEmptyNameMaps();
+  for (const scope of ['local', 'archive', 'global'] as const) {
+    for (const definition of document[scope]) {
+      // First definition wins; duplicate names are an editor-side problem.
+      if (!next[scope].has(definition.name)) {
+        next[scope].set(definition.name, definition.id);
+      }
+    }
+  }
+  variableNameMaps = next;
+}
+
+/**
+ * Resolve a script-facing key to the storage id used by the engine.
+ *
+ * Unresolved keys pass through untouched, which keeps three things working:
+ * scripts that still spell out ids, engine-internal keys that are not project
+ * variables (`settings`), and old save data that stored ids. Projects without a
+ * variables document end up with empty maps, so every lookup is an identity.
+ */
+export function resolveVariableKey(scope: VariableKeyScope, key: string): string {
+  return variableNameMaps[scope].get(key) ?? key;
+}
+
 export async function loadVariablesDocument(): Promise<VariablesDocument | null> {
+  const document = await readVariablesDocument();
+  if (document) {
+    captureVariableNameMaps(document);
+  }
+  return document;
+}
+
+async function readVariablesDocument(): Promise<VariablesDocument | null> {
   let rawText: string;
 
   try {
@@ -93,7 +148,7 @@ function toVariableRecord(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-async function ensureVariableDefaults(scope: VariableScope): Promise<void> {
+async function ensureVariableDefaults(scope: DefaultedVariableScope): Promise<void> {
   const document = await loadVariablesDocument();
   if (!document) {
     return;
