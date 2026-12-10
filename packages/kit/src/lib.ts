@@ -28,6 +28,7 @@ export * from './debug';
 export * from './hooks';
 export * from './ui';
 export * from './variables';
+export * from './variableCommands';
 export * from './zod-patch';
 
 // esbuild only support re-export from root module

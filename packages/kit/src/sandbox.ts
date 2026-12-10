@@ -1,5 +1,5 @@
 import { executePluginCommand } from './moyu';
-import { reportRuntimeDebugVariableSet } from './debug/variableMonitor';
+import { setLocalVariable, setPermanentVariable, setVariable } from './variableCommands';
 
 // Snapshot of JS built-in globals captured at init time, used to let them bypass the sandbox proxy
 const JS_GLOBAL_KEYS = new Set(Object.getOwnPropertyNames(globalThis));
@@ -22,11 +22,7 @@ const localVariables = new Proxy(
     },
     set(_, key, value) {
       if (typeof key === 'string') {
-        executePluginCommand('scenario', {
-          subCommand: 'setLocalVariable',
-          name: key,
-          value,
-        });
+        setLocalVariable(key, value);
         return true;
       }
       return false;
@@ -48,12 +44,7 @@ const archiveVariables = new Proxy(
     },
     set(_, key, value) {
       if (typeof key === 'string') {
-        executePluginCommand('scenario', {
-          subCommand: 'setVariable',
-          name: key,
-          value,
-        });
-        reportRuntimeDebugVariableSet('archive', key, value);
+        setVariable(key, value);
         return true;
       }
       return false;
@@ -75,12 +66,7 @@ const globalVariables = new Proxy(
     },
     set(_, key, value) {
       if (typeof key === 'string') {
-        executePluginCommand('scenario', {
-          subCommand: 'setPermanentVariable',
-          key,
-          value,
-        });
-        reportRuntimeDebugVariableSet('global', key, value);
+        setPermanentVariable(key, value);
         return true;
       }
       return false;

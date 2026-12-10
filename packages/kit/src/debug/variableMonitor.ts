@@ -2,11 +2,12 @@ import type { JsonValue } from '../bindings/serde_json/JsonValue';
 import { executePluginCommand } from '../moyu';
 import { loadVariablesDocument } from '../variables';
 
-type RuntimeDebugVariableScope = 'archive' | 'global';
+type RuntimeDebugVariableScope = 'local' | 'archive' | 'global';
 
 type RuntimeDebugVariableRecord = Record<string, JsonValue>;
 
 type RuntimeDebugVariableAllowlist = {
+  local: Set<string>;
   archive: Set<string>;
   global: Set<string>;
 };
@@ -23,12 +24,15 @@ export type RuntimeDebugVariablesSnapshotReason =
 export interface RuntimeDebugVariablesSnapshotPayload {
   type: 'variables:snapshot';
   reason: RuntimeDebugVariablesSnapshotReason;
+  /** Locals of the paragraph invocation that is currently executing. */
+  local: RuntimeDebugVariableRecord;
   archive: RuntimeDebugVariableRecord;
   global: RuntimeDebugVariableRecord;
 }
 
 export interface RuntimeDebugVariablesChangedPayload {
   type: 'variables:changed';
+  localSet?: RuntimeDebugVariableRecord;
   archiveSet?: RuntimeDebugVariableRecord;
   globalSet?: RuntimeDebugVariableRecord;
 }
@@ -44,6 +48,7 @@ let variableEmissionSuspended = false;
 
 function createEmptyAllowlist(): RuntimeDebugVariableAllowlist {
   return {
+    local: new Set<string>(),
     archive: new Set<string>(),
     global: new Set<string>(),
   };
@@ -77,6 +82,7 @@ async function loadRuntimeDebugVariableAllowlist(): Promise<RuntimeDebugVariable
   }
 
   return {
+    local: new Set(document.local.map((def) => def.id)),
     archive: new Set(document.archive.map((def) => def.id)),
     global: new Set(document.global.map((def) => def.id)),
   };
@@ -169,6 +175,7 @@ async function emitRuntimeDebugVariablesChanged(
 
   sender({
     type: 'variables:changed',
+    localSet: scope === 'local' ? filtered : undefined,
     archiveSet: scope === 'archive' ? filtered : undefined,
     globalSet: scope === 'global' ? filtered : undefined,
   });
@@ -228,8 +235,11 @@ export async function syncRuntimeDebugVariablesSnapshot(
     return;
   }
 
-  const [allowlist, archiveVariables, globalVariables] = await Promise.all([
+  const [allowlist, localVariables, archiveVariables, globalVariables] = await Promise.all([
     ensureRuntimeDebugVariableAllowlist(),
+    executePluginCommand('scenario', {
+      subCommand: 'getLocalVariables',
+    }),
     executePluginCommand('scenario', {
       subCommand: 'getVariables',
     }),
@@ -245,6 +255,7 @@ export async function syncRuntimeDebugVariablesSnapshot(
   sender({
     type: 'variables:snapshot',
     reason,
+    local: filterVariablesByAllowlist('local', toJsonValueRecord(localVariables), allowlist),
     archive: filterVariablesByAllowlist('archive', toJsonValueRecord(archiveVariables), allowlist),
     global: filterVariablesByAllowlist('global', toJsonValueRecord(globalVariables), allowlist),
   });

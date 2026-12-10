@@ -114,6 +114,7 @@ moyu.executePluginCommand(pluginName, payload); // 插件命令
 - 节点树：`addChild` / `insertChild` / `insertChildBefore` / `removeChildAt` / `removeChild`
 - 属性：`updateProps`
 - 命令：`executeNodeCommand` / `executePluginCommand`
+- 剧本变量写入：`setLocalVariable` / `setVariable` / `setPermanentVariable`。这三个封装会同时通知 runtime 调试监视器；直接给 `scenario` 插件发对应子命令不会，导致编辑器要等下一次快照才能看到新值
 
 ### 3. 事件系统
 

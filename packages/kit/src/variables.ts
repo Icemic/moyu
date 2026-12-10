@@ -12,6 +12,7 @@ type VariableDefinition = {
 };
 
 type VariablesDocument = {
+  local: VariableDefinition[];
   archive: VariableDefinition[];
   global: VariableDefinition[];
 };
@@ -61,17 +62,20 @@ export async function loadVariablesDocument(): Promise<VariablesDocument | null>
 
   if (!rawData || typeof rawData !== 'object') {
     return {
+      local: [],
       archive: [],
       global: [],
     };
   }
 
   const document = rawData as {
+    local?: unknown;
     archive?: unknown;
     global?: unknown;
   };
 
   return {
+    local: normalizeVariableDefinitions(document.local),
     archive: normalizeVariableDefinitions(document.archive),
     global: normalizeVariableDefinitions(document.global),
   };
