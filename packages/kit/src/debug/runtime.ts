@@ -1,4 +1,6 @@
+import type { JsonValue } from '../bindings/serde_json/JsonValue';
 import { executePluginCommand } from '../moyu';
+import { setLocalVariable, setPermanentVariable, setVariable } from '../variableCommands';
 import { replaceUiData } from '../ui';
 import {
   resetRuntimeDebugVariableMonitor,
@@ -108,11 +110,30 @@ interface StoryReplaceErrorMessage {
   error: string;
 }
 
+interface VariablesSetMessage {
+  type: 'variables:set';
+  sessionId: string;
+  requestId: number;
+  scope: 'local' | 'archive' | 'global';
+  name: string;
+  value: unknown;
+}
+
+interface VariablesSetErrorMessage {
+  type: 'variables:set:error';
+  sessionId: string;
+  requestId: number;
+  scope: 'local' | 'archive' | 'global';
+  name: string;
+  error: string;
+}
+
 type RuntimeDebugIncomingMessage =
   | JumpRequestMessage
   | RouteRequestMessage
   | StoryReplaceMessage
   | UiReplaceMessage
+  | VariablesSetMessage
   | { type?: string; sessionId?: string; [key: string]: unknown };
 
 interface RuntimeWebSocketMessageEvent {
@@ -150,6 +171,7 @@ type RuntimeDebugOutgoingMessage =
   | RouteErrorMessage
   | StoryReplaceDoneMessage
   | StoryReplaceErrorMessage
+  | VariablesSetErrorMessage
   | (RuntimeDebugVariableMessagePayload & { sessionId: string });
 
 let currentConnection: RuntimeDebugConnection | null = null;
@@ -199,6 +221,16 @@ function isUiReplaceMessage(message: RuntimeDebugIncomingMessage): message is Ui
   return message.type === 'ui:replace' && typeof message.sessionId === 'string';
 }
 
+function isVariablesSetMessage(message: RuntimeDebugIncomingMessage): message is VariablesSetMessage {
+  return (
+    message.type === 'variables:set' &&
+    typeof message.sessionId === 'string' &&
+    typeof message.requestId === 'number' &&
+    typeof message.name === 'string' &&
+    (message.scope === 'local' || message.scope === 'archive' || message.scope === 'global')
+  );
+}
+
 function sendRuntimeDebugMessage(
   socket: RuntimeWebSocket,
   message: RuntimeDebugOutgoingMessage,
@@ -233,6 +265,36 @@ async function syncRuntimeDebugVariablesSnapshotSafe(reason: RuntimeDebugVariabl
     await syncRuntimeDebugVariablesSnapshot(reason);
   } catch (error) {
     console.error('[debug] failed to sync runtime variables snapshot:', error);
+  }
+}
+
+function sendVariablesSetError(socket: RuntimeWebSocket, message: VariablesSetMessage, error: unknown): void {
+  sendRuntimeDebugMessage(socket, {
+    type: 'variables:set:error',
+    sessionId: message.sessionId,
+    requestId: message.requestId,
+    scope: message.scope,
+    name: message.name,
+    error: error instanceof Error ? error.message : String(error),
+  });
+}
+
+/**
+ * Writes a variable on behalf of the editor. Success needs no reply: the write
+ * helpers report the change through `variables:changed`.
+ */
+function handleVariablesSet(socket: RuntimeWebSocket, message: VariablesSetMessage): void {
+  const write = () => {
+    const value = message.value as JsonValue;
+    if (message.scope === 'local') return setLocalVariable(message.name, value);
+    if (message.scope === 'archive') return setVariable(message.name, value);
+    return setPermanentVariable(message.name, value);
+  };
+
+  try {
+    void Promise.resolve(write()).catch((error: unknown) => sendVariablesSetError(socket, message, error));
+  } catch (error) {
+    sendVariablesSetError(socket, message, error);
   }
 }
 
@@ -518,6 +580,11 @@ export async function startRuntimeDebugSession(): Promise<void> {
 
       if (isUiReplaceMessage(message)) {
         handleRuntimeDebugRequest(socket, sessionId, message);
+        return;
+      }
+
+      if (isVariablesSetMessage(message)) {
+        handleVariablesSet(socket, message);
         return;
       }
 
