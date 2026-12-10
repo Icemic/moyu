@@ -182,6 +182,14 @@ impl ScenarioPlugin {
 
     fn collect_block_markers(block: &Block, markers: &mut Vec<String>) {
         for child in block.children() {
+            // Attributes live in front of their child and can carry their own marker,
+            // which is where conditional branches and other attributes are anchored.
+            for attribute in &child.attributes {
+                if let Some(marker) = &attribute.marker {
+                    markers.push(marker.id.clone());
+                }
+            }
+
             if let Some(marker) = &child.marker {
                 markers.push(marker.id.clone());
             }
@@ -1328,6 +1336,26 @@ text
         assert!(matches!(drained[1], ScenarioEvent::Text(_)));
         assert!(matches!(drained[2], ScenarioEvent::Finished));
         assert_eq!(*plugin.current_marker_id.lock(), None);
+    }
+
+    #[test]
+    fn attribute_markers_are_collected_for_jump_lookup() {
+        let (_, story) = parse(
+            "test",
+            r#"
+::entry {
+//#marker id=Lattr
+#[cond("true")]
+{
+text
+}
+}
+"#,
+        )
+        .unwrap();
+
+        let markers = ScenarioPlugin::collect_story_markers(&story);
+        assert!(markers.contains(&"Lattr".to_string()), "markers: {markers:?}");
     }
 
     #[test]
