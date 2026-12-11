@@ -2,7 +2,7 @@ declare module 'zod' {
   interface GlobalMeta {
     title?: string;
     format?: string;
-    'x-asset-kind'?: 'audio' | 'image' | 'font' | 'video' | 'other';
+    'x-asset-kind'?: 'audio' | 'image' | 'font' | 'video' | 'live2d' | 'spine' | 'other';
     /// The step value for number inputs, used in UI components to determine the increment/decrement step size.
     /// It is different from the `multipleOf` constraint, which is a validation rule.
     'x-step'?: number;
