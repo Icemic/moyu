@@ -1,6 +1,7 @@
 mod commands;
 mod execution_path;
 mod executor;
+mod read_record;
 mod replace_recovery;
 mod story_graph;
 mod types;
@@ -35,6 +36,7 @@ use zip::write::SimpleFileOptions;
 
 use crate::execution_path::capture_execution_path;
 use crate::executor::{ScenarioExecutor, WarpState};
+use crate::read_record::{ReadRecord, ReadRecordHandle, ReadStatsEntry};
 use crate::replace_recovery::plan_story_replace;
 use crate::story_graph::build_story_graph;
 use crate::types::{
@@ -68,6 +70,7 @@ pub struct ScenarioPlugin {
     checkpoint_blocks: Arc<Mutex<HashMap<Fingerprint, Block>>>,
     current_marker_id: Arc<Mutex<Option<String>>>,
     warp_state: Arc<Mutex<Option<WarpState>>>,
+    read_record: Arc<ReadRecordHandle>,
     waiting: Option<WaitingState>,
     /// Disable reacting to next line requests
     disable_next_line: Arc<AtomicBool>,
@@ -86,11 +89,21 @@ impl ScenarioPlugin {
         let checkpoint_blocks = Arc::new(Mutex::new(HashMap::new()));
         let current_marker_id = Arc::new(Mutex::new(None));
         let warp_state = Arc::new(Mutex::new(None));
+
+        let (read_writer, read_receiver) = moyu_pal::sync::mpsc::channel(256);
+        let read_state = Arc::new(Mutex::new(ReadRecord::default()));
+        let read_record = Arc::new(ReadRecordHandle {
+            state: read_state.clone(),
+            writer: read_writer,
+        });
+        moyu_pal::task::spawn(read_record::run_writer(read_state, read_receiver));
+
         let executor = ScenarioExecutor::new(
             sender.clone(),
             checkpoints.clone(),
             checkpoint_blocks.clone(),
             warp_state.clone(),
+            read_record.clone(),
         );
         let runtime = Runtime::new_with_context(executor, context);
 
@@ -103,6 +116,7 @@ impl ScenarioPlugin {
             checkpoint_blocks,
             current_marker_id,
             warp_state,
+            read_record,
             waiting: Default::default(),
             disable_next_line: Arc::new(AtomicBool::new(false)),
             execution_generation: Arc::new(AtomicU64::new(0)),
@@ -110,6 +124,12 @@ impl ScenarioPlugin {
     }
 
     pub async fn init(&mut self) -> Result<()> {
+        *self.read_record.state.lock() = ReadRecord::load().await;
+        log::info!(
+            "read record loaded: {} lines",
+            self.read_record.state.lock().recorded_count()
+        );
+
         let Some(global_data) = read_from_appdata("global_data.json").await? else {
             log::info!("global data not found, use default");
             return Ok(());
@@ -154,6 +174,10 @@ impl ScenarioPlugin {
         self.waiting = None;
         self.disable_next_line.store(false, Ordering::Relaxed);
         *self.warp_state.lock() = None;
+        // The displayed line is no longer reachable after a transition, so it
+        // must not be recorded as read. Commands that do want to keep it (backlog
+        // jumps, saves) commit the pending line before calling this.
+        self.read_record.discard_pending();
         self.drain_pending_events();
         generation
     }
@@ -178,6 +202,51 @@ impl ScenarioPlugin {
 
     fn get_execution_cursor(&self) -> Result<JSValue> {
         to_js(&self.build_execution_cursor()?)
+    }
+
+    fn is_line_read(&self, line_id: &str) -> Result<JSValue> {
+        let Some(key) = ReadRecord::key_from_hex(line_id) else {
+            return to_js(&false);
+        };
+
+        to_js(&self.read_record.state.lock().is_read(key))
+    }
+
+    fn get_read_stats(&self) -> Result<JSValue> {
+        // Lock order is always runtime -> read record.
+        let runtime = self.runtime.lock();
+        let stories = runtime.context().stories();
+        let record = self.read_record.state.lock();
+
+        let stats = stories
+            .iter()
+            .map(|story| {
+                let (total_lines, read_lines) =
+                    crate::read_record::count_story_read_lines(story, &record);
+                ReadStatsEntry {
+                    story: story.name.clone(),
+                    total_lines,
+                    read_lines,
+                }
+            })
+            .collect::<Vec<_>>();
+
+        to_js(&stats)
+    }
+
+    fn clear_read_data(&self) {
+        self.read_record.send_clear();
+    }
+
+    /// Resolve once every read key has been handed to the writer.
+    fn flush_read_data(&self) -> Result<JSValue> {
+        let (done, receiver) = moyu_pal::sync::oneshot::channel();
+        self.read_record.send_flush(Some(done));
+
+        create_promise(async move {
+            let _ = receiver.await;
+            Ok::<(), anyhow::Error>(())
+        })
     }
 
     fn collect_block_markers(block: &Block, markers: &mut Vec<String>) {
@@ -450,6 +519,9 @@ impl ScenarioPlugin {
     }
 
     fn jump_to_record(&mut self, record_id: &str) -> Result<JSValue> {
+        // Jumping back keeps the current line in history, so it stays read.
+        self.read_record.commit_pending();
+
         let (snapshot, blocks) = {
             let mut backlog = self.backlog.lock();
             let Some(index) = backlog
@@ -729,6 +801,10 @@ impl ScenarioPlugin {
         name: &str,
         extra: Option<serde_json::Value>,
     ) -> Result<JSValue> {
+        // The displayed line is part of the save and will be shown again when
+        // the save is loaded, so it counts as read.
+        self.read_record.commit_pending();
+
         let zip_data = Cursor::new(Vec::new());
         let mut zip = zip::ZipWriter::new(zip_data);
 
@@ -907,6 +983,10 @@ impl ScenarioPlugin {
                 return to_js(&());
             }
         }
+
+        // Only an accepted advance acknowledges the displayed line; ignored
+        // requests above must leave it unread.
+        self.read_record.commit_pending();
 
         self.disable_next_line.store(true, Ordering::Relaxed);
         let runtime = self.runtime.clone();
@@ -1161,6 +1241,8 @@ impl Plugin for ScenarioPlugin {
         for event in events {
             self.send_event(event);
         }
+
+        self.read_record.pump();
     }
 
     fn plugin_name(&self) -> &'static str {
@@ -1297,6 +1379,8 @@ text
                 leading: None,
                 text: Some("stale".to_string()),
                 tailing: None,
+                line_id: None,
+                was_read: None,
             }))
             .unwrap();
 
@@ -1304,8 +1388,8 @@ text
         assert!(plugin.receiver.try_recv().is_err());
     }
 
-    #[test]
-    fn queued_events_are_drained_in_order() {
+    #[tokio::test]
+    async fn queued_events_are_drained_in_order() {
         let mut plugin = ScenarioPlugin::new();
 
         plugin
@@ -1322,6 +1406,8 @@ text
                 leading: None,
                 text: Some("hello".to_string()),
                 tailing: None,
+                line_id: None,
+                was_read: None,
             }))
             .unwrap();
         plugin.sender.try_send(ScenarioEvent::Finished).unwrap();
@@ -1336,6 +1422,97 @@ text
         assert!(matches!(drained[1], ScenarioEvent::Text(_)));
         assert!(matches!(drained[2], ScenarioEvent::Finished));
         assert_eq!(*plugin.current_marker_id.lock(), None);
+    }
+
+    fn take_text_events(plugin: &mut ScenarioPlugin) -> Vec<TextLine> {
+        let mut texts = Vec::new();
+        while let Some(event) = plugin.take_queued_event() {
+            if let ScenarioEvent::Text(text) = event {
+                texts.push(text);
+            }
+        }
+        texts
+    }
+
+    #[tokio::test]
+    async fn read_state_is_reported_before_the_line_is_marked() {
+        let mut plugin = build_plugin(
+            r#"
+::entry {
+first
+second
+first
+}
+"#,
+        );
+
+        {
+            let mut runtime = plugin.runtime.lock();
+            assert!(matches!(runtime.step(), Ok(StepResult::Done)));
+            assert!(matches!(runtime.step(), Ok(StepResult::Done)));
+            assert!(matches!(runtime.step(), Ok(StepResult::Done)));
+        }
+
+        let texts = take_text_events(&mut plugin);
+        assert_eq!(texts.len(), 3);
+
+        // Every line is unread when it is displayed for the first time.
+        assert_eq!(texts[0].was_read, Some(false));
+        assert_eq!(texts[1].was_read, Some(false));
+        // The first line is acknowledged when the second one is displayed, so
+        // the repeated occurrence already counts as read.
+        assert_eq!(texts[2].was_read, Some(true));
+        assert_ne!(texts[0].line_id, texts[1].line_id);
+        assert_eq!(texts[0].line_id, texts[2].line_id);
+    }
+
+    #[tokio::test]
+    async fn pending_line_is_not_recorded_without_an_advance() {
+        let mut plugin = build_plugin(
+            r#"
+::entry {
+first
+}
+"#,
+        );
+
+        {
+            let mut runtime = plugin.runtime.lock();
+            assert!(matches!(runtime.step(), Ok(StepResult::Done)));
+        }
+
+        let texts = take_text_events(&mut plugin);
+        let line_id = texts[0].line_id.clone().unwrap();
+        let key = ReadRecord::key_from_hex(&line_id).unwrap();
+
+        assert!(!plugin.read_record.state.lock().is_read(key));
+
+        plugin.read_record.state.lock().commit_pending();
+        assert!(plugin.read_record.state.lock().is_read(key));
+    }
+
+    #[tokio::test]
+    async fn runtime_transition_discards_the_pending_line() {
+        let mut plugin = build_plugin(
+            r#"
+::entry {
+first
+}
+"#,
+        );
+
+        {
+            let mut runtime = plugin.runtime.lock();
+            assert!(matches!(runtime.step(), Ok(StepResult::Done)));
+        }
+
+        let texts = take_text_events(&mut plugin);
+        let key = ReadRecord::key_from_hex(texts[0].line_id.as_deref().unwrap()).unwrap();
+
+        plugin.begin_runtime_transition();
+
+        assert!(!plugin.read_record.state.lock().is_read(key));
+        assert!(!plugin.read_record.state.lock().has_pending());
     }
 
     #[test]
@@ -1358,8 +1535,8 @@ text
         assert!(markers.contains(&"Lattr".to_string()), "markers: {markers:?}");
     }
 
-    #[test]
-    fn marked_text_emits_marker_after_line_event_and_stores_remote_checkpoint() {
+    #[tokio::test]
+    async fn marked_text_emits_marker_after_line_event_and_stores_remote_checkpoint() {
         let mut plugin = build_plugin(
             r#"
 ::entry {
@@ -1384,8 +1561,8 @@ text
         assert_eq!(checkpoint.cursor.unwrap().marker_id.as_deref(), Some("L1"));
     }
 
-    #[test]
-    fn fast_forward_checkpoint_uses_latest_previous_marker_in_current_story() {
+    #[tokio::test]
+    async fn fast_forward_checkpoint_uses_latest_previous_marker_in_current_story() {
         let plugin = build_plugin(
             r#"
 ::entry {
@@ -1411,8 +1588,8 @@ third
         );
     }
 
-    #[test]
-    fn fast_forward_checkpoint_reports_missing_previous_checkpoint_for_first_marker() {
+    #[tokio::test]
+    async fn fast_forward_checkpoint_reports_missing_previous_checkpoint_for_first_marker() {
         let plugin = build_plugin(
             r#"
 ::entry {

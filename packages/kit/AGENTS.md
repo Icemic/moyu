@@ -190,6 +190,7 @@ Stage 是剧情驱动 UI 的核心抽象：命令调度、流程控制、skip / 
 - `useBeforeHandleCommandCallback(fn)` — 在每条 `scenariocommandline` 分发前执行
 - `useAutoTicket()` — 为当前 auto barrier 发放完成 ticket
 - `useIsSkipping()` / `useIsAutoing()` — 读取 `skipState` / `autoState` 的响应式快照
+- `stage.setSkipReadOnly(enabled)` — 让 skip 只跳过已读行：遇到 `scenariotext` 的 `wasRead === false` 时自动 `stopSkip()`
 - `setDefaultAutoTailMs(ms)` — 设置 auto 模式默认尾延迟，用于 fallback 或新 ticket 的 `tailMs`
 
 **GameControl**（传给命令 handler）：
@@ -209,6 +210,7 @@ Stage 是剧情驱动 UI 的核心抽象：命令调度、流程控制、skip / 
 - `hold(until, skippable)` 使用 Stage 当前 dispatch 的唯一 active wait，不进入 auto barrier。Promise resolve 或 reject 后请求一次推进；reject 会记录错误。`skippable` 默认为 false；为 true 时，interrupt / skip 会先调用等待对象可选的 `finish()`，再解除等待。Promise、interrupt、skip、reset 和新 dispatch 竞争同一个一次性完成状态。
 - `useAutoTicket()` 允许 actor 参与 auto barrier 协调。若 ticket 在 barrier 打开前的短暂采集窗口内创建，Stage 会先把它放入 pending 集合，再在下一个 barrier 打开时收编，解决语音等副作用早于文本 barrier 注册的问题。
 - skip / auto blocker 用于表达“当前流程禁止模式继续”的业务条件，适合选项菜单、模态交互等必须等待用户操作的场景。
+- “仅跳过已读”通过 `skipState.readOnly` 实现：`scenariotext` 携带的 `wasRead` 为 `false` 时停止 skip，当前行随后按正常速度播放；`wasRead` 为 `undefined`（宿主自己构造的文本行，例如 `@text` 命令）时视为未知，不改变 skip 行为。fast-forward 与 warp 不受该开关影响。
 
 `useScenario` 内部维护一个带 session key 的 refcount session。key 由 `stories`、`startName`、`entryName`、`goNextOnLoad` 共同决定；相同 key 的瞬时 remount 会复用同一个 live session。cleanup 时只会减少 `refCount`，真正的 `terminateStory` 会被排入串行生命周期队列，并推迟到下一个宏任务，这样 Fast Refresh 之类的短暂卸载不会重置剧情；只有 key 变化或最终卸载时，旧 session 才会被终止。
 

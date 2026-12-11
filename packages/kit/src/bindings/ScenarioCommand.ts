@@ -73,4 +73,14 @@ export type ScenarioCommand =
        * matches the name of the game session
        */
       pattern?: string;
-    };
+    }
+  | {
+      subCommand: 'isLineRead';
+      /**
+       * 16 lowercase hex characters of the line key
+       */
+      lineId: string;
+    }
+  | { subCommand: 'getReadStats' }
+  | { subCommand: 'clearReadData' }
+  | { subCommand: 'flushReadData' };

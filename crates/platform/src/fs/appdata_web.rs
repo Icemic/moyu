@@ -381,6 +381,80 @@ pub async fn write_to_appdata(relative_path: &str, data: Vec<u8>) -> Result<()> 
     Ok(())
 }
 
+/// Append `data` to the end of a file in the appdata directory.
+///
+/// OPFS has no native append, so the existing content is kept and the write
+/// starts at the current end of file. The localStorage fallback rewrites the
+/// whole item, which is acceptable for the small journal it is used for.
+pub async fn append_to_appdata(relative_path: &str, data: Vec<u8>) -> Result<()> {
+    use wasm_bindgen_futures::JsFuture;
+    use web_sys::wasm_bindgen::JsCast;
+
+    if !opfs_supported() {
+        let mut existing = read_from_local_storage(relative_path)?.unwrap_or_default();
+        existing.extend_from_slice(&data);
+        return write_to_local_storage(relative_path, existing);
+    }
+
+    let Some(file) =
+        get_file_from_appdata(&get_path_in_appdata(relative_path)?, true, true).await?
+    else {
+        return Err(anyhow::anyhow!(
+            "Failed to get file handle, this should not happen"
+        ));
+    };
+
+    let existing = JsFuture::from(file.get_file())
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to get file from handle: {:?}", err))?
+        .dyn_into::<web_sys::File>()
+        .map_err(|err| anyhow::anyhow!("Failed to cast to File: {:?}", err))?;
+    let existing_size = existing.size();
+
+    let options = web_sys::FileSystemCreateWritableOptions::new();
+    options.set_keep_existing_data(true);
+
+    let stream = JsFuture::from(file.create_writable_with_options(&options))
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to create writable stream: {:?}", err))?
+        .dyn_into::<web_sys::FileSystemWritableFileStream>()
+        .map_err(|err| {
+            anyhow::anyhow!("Failed to cast to FileSystemWritableFileStream: {:?}", err)
+        })?;
+
+    if existing_size > 0.0 {
+        JsFuture::from(
+            stream
+                .seek_with_f64(existing_size)
+                .map_err(|err| anyhow::anyhow!("Failed to seek stream: {:?}", err))?,
+        )
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to seek stream: {:?}", err))?;
+    }
+
+    let promise = stream
+        .write_with_u8_array(&data)
+        .map_err(|err| anyhow::anyhow!("Failed to append to stream: {:?}", err))?;
+    JsFuture::from(promise)
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to append to stream: {:?}", err))?;
+
+    // The writable stream only commits on close, which makes the append atomic.
+    JsFuture::from(stream.close())
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to close stream: {:?}", err))?;
+
+    Ok(())
+}
+
+/// Write a file in the appdata directory atomically.
+///
+/// OPFS commits on `close()` and `localStorage.setItem` is atomic per key, so
+/// the regular write already provides the required guarantee on the web.
+pub async fn write_to_appdata_atomic(relative_path: &str, data: Vec<u8>) -> Result<()> {
+    write_to_appdata(relative_path, data).await
+}
+
 /// Read a directory from the appdata directory.
 pub async fn readdir_from_appdata(
     relative_path: &str,

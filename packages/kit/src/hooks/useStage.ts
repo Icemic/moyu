@@ -103,8 +103,14 @@ const autoRuntime = {
   defaultTailMs: 0,
 };
 
-/** Reactive skip state. Actors read via useIsSkipping(). */
-export const skipState = proxy({ active: false });
+/**
+ * Reactive skip state.
+ *
+ * `readOnly` restricts skipping to lines that are already read: the skip chain
+ * stops as soon as an unread line is displayed. It is enabled by default and a
+ * host can turn it off with `Stage.setSkipReadOnly(false)`.
+ */
+export const skipState = proxy({ active: false, readOnly: true });
 
 /** Reactive auto state. Actors read via useIsAutoing(). */
 export const autoState = proxy({ active: false });
@@ -118,6 +124,21 @@ export const warpState = proxy({ active: false });
 /** Reactively returns whether skip (Ctrl fast-forward) is active. */
 export function useIsSkipping(): boolean {
   return useSnapshot(skipState).active;
+}
+
+/** Returns whether skipping is currently limited to already-read lines. */
+export function isSkipReadOnly(): boolean {
+  return skipState.readOnly;
+}
+
+/**
+ * Toggle whether skipping stops at the first unread line.
+ *
+ * Lives next to `skipState` instead of a stage instance because the skip state is
+ * module-level, exactly like `setDefaultAutoTailMs`.
+ */
+export function setSkipReadOnly(enabled: boolean): void {
+  skipState.readOnly = enabled;
 }
 
 /** Reactively returns whether auto mode is active. */
@@ -315,6 +336,8 @@ export function createStage() {
   let _autoTicketSeq = 0;
   const _pendingAutoTickets = new Map<number, AutoTicketRecord>();
   let _fastForwardRuntime: FastForwardRuntime | null = null;
+  // Read state of the most recently displayed line, `undefined` when unknown.
+  let _lastTextWasRead: boolean | undefined;
   let _activeWait: ActiveWaitRecord | null = null;
   let _activeWaitSeq = 0;
   let _managedAdvanceInFlight = false;
@@ -728,6 +751,8 @@ export function createStage() {
     if (skipState.active) return;
     if (fastForwardState.active) return;
     if (isAnyBlockerActive()) return;
+    // In read-only mode an unread line must be read before skipping may start.
+    if (skipState.readOnly && _lastTextWasRead === false) return;
     skipState.active = true;
     invokeSkipCallbacks(); // finish current animations
     const activeWait = _activeWait;
@@ -740,12 +765,24 @@ export function createStage() {
 
   /** Exit skip mode. Called when Ctrl is released, window blurs, or Stage unmounts. */
   function stopSkip() {
+    stopSkipInternal(true);
+  }
+
+  /**
+   * Leave skip mode.
+   *
+   * `advance` requests one more line so the engine continues normally when the
+   * chain is interrupted from outside (key release, blur). It must be false when
+   * skip stops because the current line is unread: that line still has to play.
+   */
+  function stopSkipInternal(advance: boolean) {
     skipState.active = false;
     if (_skipTimer !== null) {
       clearTimeout(_skipTimer);
       _skipTimer = null;
-      // ensure engine continues normally
-      requestNextLine();
+      if (advance) {
+        requestNextLine();
+      }
     }
   }
 
@@ -991,6 +1028,15 @@ export function createStage() {
 
   /** Dispatch a scenariotext event. */
   function dispatchTextLine(e: TextLine) {
+    _lastTextWasRead = e.wasRead;
+
+    // Read-only skipping ends at the first unread line, which then plays out
+    // normally instead of being skipped. No extra advance is requested here,
+    // otherwise the unread line itself would be skipped.
+    if (skipState.active && skipState.readOnly && e.wasRead === false) {
+      stopSkipInternal(false);
+    }
+
     invalidateActiveWait();
     const { control, wasHandled } = buildControl();
     for (const handler of textLineHandlers) {

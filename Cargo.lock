@@ -6773,12 +6773,11 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 
 [[package]]
 name = "sixu"
-version = "0.15.1"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18882926f9129f408644a43bd74f19530ac1aa4c17967abf02079f3414e702a9"
+checksum = "a10bc308dd6174ae5210a0e7e66d97ed3fa46ed8c2a3017447952766bc3cd25f"
 dependencies = [
  "anyhow",
- "arc-swap",
  "log",
  "nom 8.0.0",
  "nom-language",

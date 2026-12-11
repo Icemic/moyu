@@ -53,6 +53,65 @@ pub async fn write_to_appdata(relative_path: &str, data: Vec<u8>) -> Result<()> 
     Ok(())
 }
 
+/// Append `data` to the end of a file in the appdata directory.
+///
+/// The file is created when it does not exist yet. Appending is not atomic:
+/// a crash may leave a partial tail, which callers must tolerate.
+pub async fn append_to_appdata(relative_path: &str, data: Vec<u8>) -> Result<()> {
+    use tokio::io::AsyncWriteExt;
+
+    let path = get_path_in_appdata(relative_path)?;
+
+    // create parent directory if it doesn't exist
+    if let Some(parent) = path.parent() {
+        tokio::fs::create_dir_all(parent).await.map_err(|err| {
+            anyhow::anyhow!("Failed to create directory {}: {}", parent.display(), err)
+        })?;
+    }
+
+    let mut file = tokio::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .await
+        .map_err(|err| {
+            anyhow::anyhow!("Failed to open appdata {} for append: {}", path.display(), err)
+        })?;
+
+    file.write_all(&data).await.map_err(|err| {
+        anyhow::anyhow!("Failed to append appdata {}: {}", path.display(), err)
+    })?;
+
+    Ok(())
+}
+
+/// Write a file in the appdata directory atomically.
+///
+/// The content is written to a temporary sibling file first and then renamed
+/// over the target, so readers either see the old or the new content.
+pub async fn write_to_appdata_atomic(relative_path: &str, data: Vec<u8>) -> Result<()> {
+    let path = get_path_in_appdata(relative_path)?;
+
+    // create parent directory if it doesn't exist
+    if let Some(parent) = path.parent() {
+        tokio::fs::create_dir_all(parent).await.map_err(|err| {
+            anyhow::anyhow!("Failed to create directory {}: {}", parent.display(), err)
+        })?;
+    }
+
+    let temp_path = path.with_extension("tmp");
+
+    tokio::fs::write(&temp_path, &data)
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to write {}: {}", temp_path.display(), err))?;
+
+    tokio::fs::rename(&temp_path, &path)
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to replace {}: {}", path.display(), err))?;
+
+    Ok(())
+}
+
 /// Read a directory from the appdata directory.
 pub async fn readdir_from_appdata(
     relative_path: &str,

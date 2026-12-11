@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+1. Support to persist read progress and stop skipping at unread lines
+
 ### Fixed
 
 1. Upgrades sixu and fixes panic problem.

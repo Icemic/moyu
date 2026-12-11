@@ -60,6 +60,7 @@ web-sys = {workspace = true, features = [
   "FileSystemFileHandle",
   "FileSystemGetFileOptions",
   "FileSystemWritableFileStream",
+  "FileSystemCreateWritableOptions",
   "FileSystemHandle",
   "FileSystemHandleKind",
   "FileSystemRemoveOptions",

@@ -164,6 +164,18 @@ enum ScenarioCommand {
         /// matches the name of the game session
         pattern: Option<String>,
     },
+
+    /// check whether a text line has been read before
+    IsLineRead {
+        /// 16 lowercase hex characters of the line key
+        line_id: String,
+    },
+    /// get read/total text line counts for every loaded story
+    GetReadStats,
+    /// remove the whole read record from memory and disk
+    ClearReadData,
+    /// flush pending read record entries and resolve when the write is done
+    FlushReadData,
 }
 
 impl Command for ScenarioPlugin {
@@ -378,6 +390,19 @@ impl Command for ScenarioPlugin {
             ScenarioCommand::GetGameList { pattern } => {
                 let value = self.get_save_data_list(pattern)?;
                 return Ok(Some(value));
+            }
+            ScenarioCommand::IsLineRead { line_id } => {
+                return self.is_line_read(&line_id).map(Some);
+            }
+            ScenarioCommand::GetReadStats => {
+                return self.get_read_stats().map(Some);
+            }
+            ScenarioCommand::ClearReadData => {
+                self.clear_read_data();
+                return Ok(None);
+            }
+            ScenarioCommand::FlushReadData => {
+                return self.flush_read_data().map(Some);
             }
         }
 

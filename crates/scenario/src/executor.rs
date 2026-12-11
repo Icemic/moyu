@@ -7,6 +7,7 @@ use sixu::Fingerprint;
 use sixu::format::*;
 use sixu::runtime::*;
 
+use crate::read_record::{ReadRecord, ReadRecordHandle};
 use crate::types::{
     ExecutionCursor, MarkerEnter, RuntimeCheckpoint, ScenarioEvent, TextLine, WarpBoundary,
 };
@@ -61,6 +62,7 @@ pub struct ScenarioExecutor {
     checkpoints: Arc<Mutex<HashMap<String, RuntimeCheckpoint>>>,
     checkpoint_blocks: Arc<Mutex<HashMap<Fingerprint, Block>>>,
     warp_state: Arc<Mutex<Option<WarpState>>>,
+    read_record: Arc<ReadRecordHandle>,
 }
 
 impl ScenarioExecutor {
@@ -69,12 +71,14 @@ impl ScenarioExecutor {
         checkpoints: Arc<Mutex<HashMap<String, RuntimeCheckpoint>>>,
         checkpoint_blocks: Arc<Mutex<HashMap<Fingerprint, Block>>>,
         warp_state: Arc<Mutex<Option<WarpState>>>,
+        read_record: Arc<ReadRecordHandle>,
     ) -> Self {
         Self {
             sender,
             checkpoints,
             checkpoint_blocks,
             warp_state,
+            read_record,
         }
     }
 
@@ -153,19 +157,28 @@ impl RuntimeExecutor for ScenarioExecutor {
     fn handle_text(
         &mut self,
         _ctx: &mut RuntimeContext,
+        line: &LineContext<'_>,
         leading: Option<&str>,
         text: Option<&str>,
         tailing: Option<&str>,
     ) -> sixu::error::Result<bool> {
+        let warp_active = self.warp_state.lock().is_some();
+        let (line_key, was_read) = self.read_record.observe_line(warp_active, line);
+
         self.emit_event(ScenarioEvent::Text(TextLine {
             leading: leading.map(|s| s.to_string()),
             text: text.map(|s| s.to_string()),
             tailing: tailing.map(|s| s.to_string()),
+            line_id: Some(ReadRecord::key_to_hex(line_key)),
+            was_read: Some(was_read),
         }))?;
         Ok(false)
     }
 
     fn finished(&mut self, _ctx: &mut RuntimeContext) {
+        // The last line cannot be advanced any further, so reaching the end of
+        // the story counts as reading it.
+        self.read_record.commit_pending();
         let _ = self.emit_event(ScenarioEvent::Finished);
     }
 }

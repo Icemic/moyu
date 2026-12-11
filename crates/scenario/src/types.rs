@@ -87,10 +87,20 @@ pub struct StoryReplaceOutcome {
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct TextLine {
     pub leading: Option<String>,
     pub text: Option<String>,
     pub tailing: Option<String>,
+    /// 16 lowercase hex characters of the 64-bit line key.
+    ///
+    /// Absent when the text line was produced by the host rather than by the
+    /// engine, in which case the read state is unknown.
+    #[ts(optional)]
+    pub line_id: Option<String>,
+    /// Whether this line was already read before this emission.
+    #[ts(optional)]
+    pub was_read: Option<bool>,
 }
 
 impl Event for ScenarioEvent {
