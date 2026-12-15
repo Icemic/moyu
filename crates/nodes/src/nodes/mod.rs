@@ -9,6 +9,7 @@ mod shader_slot;
 mod sprite;
 #[cfg(feature = "text")]
 mod text;
+#[cfg(feature = "video")]
 mod video;
 
 pub use animation::*;
@@ -22,4 +23,5 @@ pub use shader_slot::*;
 pub use sprite::*;
 #[cfg(feature = "text")]
 pub use text::*;
+#[cfg(feature = "video")]
 pub use video::*;

@@ -17,7 +17,7 @@ log = {workspace = true}
 
 moyu_core = {workspace = true}
 moyu_macros = {workspace = true}
-moyu_nodes = {workspace = true}
+moyu_nodes = {workspace = true, default-features = false}
 moyu_pal = {workspace = true}
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

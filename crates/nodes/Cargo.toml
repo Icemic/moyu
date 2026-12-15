@@ -8,8 +8,9 @@ repository = "https://github.com/DeepSpaceMill/moyu"
 version.workspace = true
 
 [features]
-default = []
+default = ["video"]
 text = ["dep:huozi"]
+video = ["dep:moyu_video"]
 
 [dependencies]
 unicode-segmentation = "1.12"
@@ -30,7 +31,7 @@ moyu_image = {workspace = true}
 moyu_macros = {workspace = true}
 moyu_pal = {workspace = true}
 moyu_resource = {workspace = true}
-moyu_video = {workspace = true}
+moyu_video = {workspace = true, optional = true}
 
 # optional for features
 huozi = {workspace = true, optional = true}
