@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-1. Support to persist read progress and stop skipping at unread lines
+1. Support to persist read progress and stop skipping at unread lines.
+2. Support setting window to be transparent.
 
 ### Fixed
 

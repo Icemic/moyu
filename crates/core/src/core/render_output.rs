@@ -107,10 +107,26 @@ impl SwapchainOutput {
         info!("Available surface format: {:?}", caps.formats);
         info!("Selected surface format: {:?}", format);
 
-        let alpha_mode = *caps
-            .alpha_modes
-            .first()
-            .expect("Cannot find a proper surface alpha mode.");
+        let alpha_mode = if get_engine_config().window_transparent {
+            [
+                wgpu::CompositeAlphaMode::PreMultiplied,
+                wgpu::CompositeAlphaMode::PostMultiplied,
+                wgpu::CompositeAlphaMode::Auto,
+            ]
+            .into_iter()
+            .find(|mode| caps.alpha_modes.contains(mode))
+            .unwrap_or_else(|| {
+                *caps
+                    .alpha_modes
+                    .first()
+                    .expect("Cannot find a proper surface alpha mode.")
+            })
+        } else {
+            *caps
+                .alpha_modes
+                .first()
+                .expect("Cannot find a proper surface alpha mode.")
+        };
 
         info!("Available alpha mode: {:?}", caps.alpha_modes);
         info!("Selected alpha mode: {:?}", alpha_mode);
