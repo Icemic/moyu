@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 1. Upgrades sixu and fixes panic problem.
+2. Safely handle async promise completions.
 
 ## [0.22.2] - 2026-12-08
 

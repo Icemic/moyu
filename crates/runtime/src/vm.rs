@@ -343,27 +343,33 @@ impl QuickVM {
         moyu_pal::task::get_runtime_handle().spawn(async move {
             match future.await {
                 Ok(value) => {
-                    let vm = crate::get_vm();
-                    vm.on_vm_thread(move |vm_ref| {
-                        // Use serde to properly serialize the value in QuickJS thread
-                        match quickjs_rusty::serde::to_js(
-                            unsafe { vm_ref.context().context_raw() },
-                            &value,
-                        ) {
-                            Ok(js_value) => {
-                                vm_ref.resolve_promise_with_value(promise_id, js_value);
+                    if let Some(vm) = crate::try_get_vm() {
+                        vm.on_vm_thread(move |vm_ref| {
+                            // Use serde to properly serialize the value in QuickJS thread
+                            match quickjs_rusty::serde::to_js(
+                                unsafe { vm_ref.context().context_raw() },
+                                &value,
+                            ) {
+                                Ok(js_value) => {
+                                    vm_ref.resolve_promise_with_value(promise_id, js_value);
+                                }
+                                Err(e) => {
+                                    vm_ref.reject_promise(
+                                        promise_id,
+                                        format!("Serialization error: {:?}", e),
+                                    );
+                                }
                             }
-                            Err(e) => {
-                                vm_ref.reject_promise(
-                                    promise_id,
-                                    format!("Serialization error: {:?}", e),
-                                );
-                            }
-                        }
-                    });
+                        });
+                    }
                 }
                 Err(err) => {
-                    crate::get_vm().reject_promise(promise_id, err.to_string());
+                    if let Some(vm) = crate::try_get_vm() {
+                        let msg = err.to_string();
+                        vm.on_vm_thread(move |vm_ref| {
+                            vm_ref.reject_promise(promise_id, msg);
+                        });
+                    }
                 }
             }
         });
@@ -373,13 +379,18 @@ impl QuickVM {
 
     /// Process all pending Promise tasks (only called in QuickJS thread)
     fn process_promise_tasks(&self) {
-        let mut promise_tasks = self.promise_tasks.lock().unwrap();
-        let mut promise_resolvers = self.promise_resolvers.lock().unwrap();
-
-        while let Some(task) = promise_tasks.pop_front() {
+        loop {
+            let task = {
+                let mut promise_tasks = self.promise_tasks.lock().unwrap();
+                promise_tasks.pop_front()
+            };
+            let Some(task) = task else {
+                break;
+            };
             match task {
                 PromiseTask::Resolve { id, value } => {
-                    if let Some(resolvers) = promise_resolvers.remove(&id) {
+                    let resolvers = self.promise_resolvers.lock().unwrap().remove(&id);
+                    if let Some(resolvers) = resolvers {
                         // Use the already created JS value directly
                         if let Err(e) = resolvers.resolve.call(vec![value]) {
                             log::error!("Failed to resolve promise {}: {:?}", id, e);
@@ -387,11 +398,13 @@ impl QuickVM {
                     }
                 }
                 PromiseTask::Reject { id, error } => {
-                    if let Some(resolvers) = promise_resolvers.remove(&id) {
-                        match self.context().eval(
-                            &format!("new Error('{}')", error.replace("'", "\\'")),
-                            false,
-                        ) {
+                    let resolvers = self.promise_resolvers.lock().unwrap().remove(&id);
+                    if let Some(resolvers) = resolvers {
+                        let escaped = error.escape_default();
+                        match self
+                            .context()
+                            .eval(&format!("new Error(\"{escaped}\")"), false)
+                        {
                             Ok(error_val) => {
                                 if let Err(e) = resolvers.reject.call(vec![error_val]) {
                                     log::error!("Failed to reject promise {}: {:?}", id, e);
