@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 3. Add sprite fitting, rounded corners, and secure inputs.
 4. Support automatic stage sizing and expose stage size hook.
 
+### Changed
+
+1. Upgrade huozi to 0.29.
+
 ### Fixed
 
 1. Upgrades sixu and fixes panic problem.
