@@ -7,12 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-17
+
 ### Added
 
-1. Support to persist read progress and stop skipping at unread lines.
-2. Support setting window to be transparent.
-3. Add sprite fitting, rounded corners, and secure inputs.
-4. Support automatic stage sizing and expose stage size hook.
+1. Support setting window to be transparent.
+2. Add sprite fitting, rounded corners, and secure inputs.
+3. Support automatic stage sizing and expose stage size hook.
 
 ### Changed
 
@@ -20,8 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+1. Safely handle async promise completions.
+
+## [0.23.0] - 2026-12-11
+
+### Added
+
+1. Support to persist read progress and stop skipping at unread lines.
+
+### Fixed
+
 1. Upgrades sixu and fixes panic problem.
-2. Safely handle async promise completions.
 
 ## [0.22.2] - 2026-12-08
 
