@@ -11,6 +11,8 @@ struct InstanceInput {
     @location(6) local_bounds: vec4<f32>,
     @location(7) uv_bounds: vec4<f32>,
     @location(8) tint: vec4<f32>,
+    // (box_width, box_height, border_radius, unused)
+    @location(9) clip_params: vec4<f32>,
 };
 
 // Instance layout of the tiling pipeline: adds the repeat counts and mirror flag
@@ -27,11 +29,13 @@ struct TilingInstanceInput {
     @location(9) uv_params: vec4<f32>,
 };
 
-// The plain pipeline interpolates the final UV and tint only.
+// The plain pipeline interpolates UV, tint, and optional rounded-corner clip metrics.
 struct PlainVertexOutput {
     @builtin(position) clip_position: vec4<f32>,
     @location(0) tex_coords: vec2<f32>,
     @location(1) tint: vec4<f32>,
+    @location(2) local_pos: vec2<f32>,
+    @location(3) clip_params: vec4<f32>,
 };
 
 // The tiling pipeline carries the slice bounds and pattern coordinates so the
@@ -88,6 +92,8 @@ fn vs_main(
 
     out.tex_coords = mix(instance.uv_bounds.xy, instance.uv_bounds.zw, model.position.xy);
     out.tint = instance.tint;
+    out.local_pos = model.position.xy * instance.clip_params.xy;
+    out.clip_params = instance.clip_params;
     return out;
 }
 
@@ -122,7 +128,18 @@ var samp: sampler;
 @fragment
 fn fs_main(in: PlainVertexOutput) -> @location(0) vec4<f32> {
     let t = textureSample(texture, samp, in.tex_coords);
-    return vec4(t.rgb * in.tint.rgb * in.tint.a, t.a * in.tint.a);
+    var alpha = in.tint.a;
+    let radius = in.clip_params.z;
+    if (radius > 0.0) {
+        let half_size = in.clip_params.xy * 0.5;
+        let r = min(radius, min(half_size.x, half_size.y));
+        let p = in.local_pos - half_size;
+        let q = abs(p) - half_size + vec2<f32>(r, r);
+        let dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - r;
+        let aa = max(fwidth(dist), 0.75);
+        alpha = alpha * clamp(0.5 - dist / aa, 0.0, 1.0);
+    }
+    return vec4(t.rgb * in.tint.rgb * alpha, t.a * alpha);
 }
 
 @fragment

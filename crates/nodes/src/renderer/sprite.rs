@@ -8,7 +8,7 @@ use moyu_core::traits::{Node, NodeBaseTrait, RendererUpdatePayload};
 use moyu_core::traits::{RenderCommandSender, Renderer};
 use moyu_resource::types::{Asset, AssetId, AssetKind, Texture, TextureStatus};
 
-use crate::nodes::{NineSliceMode, Sprite, SpriteMode};
+use crate::nodes::{NineSliceMode, Sprite, SpriteFit, SpriteMode};
 
 pub const RECTANGLE_INDICES: &[u16] = &[0, 1, 2, 0, 2, 3];
 
@@ -24,6 +24,9 @@ pub struct SpriteInstance {
     pub local_bounds: [f32; 4],
     pub uv_bounds: [f32; 4],
     pub tint: [f32; 4],
+    /// (box_width, box_height, border_radius, unused): rounded-corner clip metrics
+    /// in local logical pixels; `border_radius <= 0` disables SDF corner clipping.
+    pub clip_params: [f32; 4],
 }
 
 /// Instance layout of the tiling pipeline; only `repeat` and `mirror` nodes use it.
@@ -60,14 +63,15 @@ impl SpriteInstance {
 
 impl VertexDesc for SpriteInstance {
     fn attribs() -> &'static [wgpu::VertexAttribute] {
-        static ATTRIBS: [wgpu::VertexAttribute; 7] = wgpu::vertex_attr_array![
+        static ATTRIBS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
             2 => Float32x4, // transform_0
             3 => Float32x4, // transform_1
             4 => Float32x4, // transform_2
             5 => Float32x4, // transform_3
             6 => Float32x4, // local_bounds
             7 => Float32x4, // uv_bounds
-            8 => Float32x4  // tint
+            8 => Float32x4, // tint
+            9 => Float32x4  // clip_params
         ];
         &ATTRIBS
     }
@@ -155,16 +159,18 @@ fn calculate_sprite_instance(
     let h0 = origin[1] * tex_height;
     let h1 = h0 + height * y_scale;
 
-    // Local rect in pixels relative to node origin
     let local_bounds = [w0, h0, w1, h1];
-
-    // UV rect
     let uv_bounds = [x0, y0, x1, y1];
+    build_sprite_instance(node, local_bounds, uv_bounds, 0.0)
+}
 
-    // Global transform
+fn build_sprite_instance(
+    node: &dyn Node,
+    local_bounds: [f32; 4],
+    uv_bounds: [f32; 4],
+    border_radius: f32,
+) -> SpriteInstance {
     let global_transform = node.base().global_transform();
-
-    // Tint
     let tint = node.base().tint();
     let opacity = node.base().global_opacity();
     let tint_vec = [
@@ -173,6 +179,8 @@ fn calculate_sprite_instance(
         tint.b as f32,
         tint.a as f32 * opacity,
     ];
+    let box_w = (local_bounds[2] - local_bounds[0]).abs();
+    let box_h = (local_bounds[3] - local_bounds[1]).abs();
 
     SpriteInstance {
         transform_0: [
@@ -202,7 +210,60 @@ fn calculate_sprite_instance(
         local_bounds,
         uv_bounds,
         tint: tint_vec,
+        clip_params: [box_w, box_h, border_radius.max(0.0), 0.0],
     }
+}
+
+fn calculate_fitted_sprite_instance(
+    node: &dyn Node,
+    tex_width: f32,
+    tex_height: f32,
+    area: &[f32; 4],
+    target_w: f32,
+    target_h: f32,
+    fit: SpriteFit,
+    border_radius: f32,
+) -> SpriteInstance {
+    let [ax0, ay0, ax1, ay1] = *area;
+    let src_w = (tex_width * (ax1 - ax0)).max(1.0);
+    let src_h = (tex_height * (ay1 - ay0)).max(1.0);
+    let dst_w = target_w.max(1.0);
+    let dst_h = target_h.max(1.0);
+
+    let (local_bounds, uv_bounds) = match fit {
+        SpriteFit::Fill => ([0.0, 0.0, dst_w, dst_h], [ax0, ay0, ax1, ay1]),
+        SpriteFit::Cover => {
+            let src_aspect = src_w / src_h;
+            let dst_aspect = dst_w / dst_h;
+            if src_aspect > dst_aspect {
+                let keep = (dst_aspect / src_aspect).clamp(0.0, 1.0);
+                let span = ax1 - ax0;
+                let inset = span * (1.0 - keep) * 0.5;
+                (
+                    [0.0, 0.0, dst_w, dst_h],
+                    [ax0 + inset, ay0, ax1 - inset, ay1],
+                )
+            } else {
+                let keep = (src_aspect / dst_aspect).clamp(0.0, 1.0);
+                let span = ay1 - ay0;
+                let inset = span * (1.0 - keep) * 0.5;
+                (
+                    [0.0, 0.0, dst_w, dst_h],
+                    [ax0, ay0 + inset, ax1, ay1 - inset],
+                )
+            }
+        }
+        SpriteFit::Contain => {
+            let scale = (dst_w / src_w).min(dst_h / src_h);
+            let draw_w = src_w * scale;
+            let draw_h = src_h * scale;
+            let ox = (dst_w - draw_w) * 0.5;
+            let oy = (dst_h - draw_h) * 0.5;
+            ([ox, oy, ox + draw_w, oy + draw_h], [ax0, ay0, ax1, ay1])
+        }
+    };
+
+    build_sprite_instance(node, local_bounds, uv_bounds, border_radius)
 }
 
 pub struct SpriteRenderer {
@@ -265,8 +326,10 @@ impl SpriteRenderer {
         // and the instance layout differ. The plain pipeline keeps the fragment inputs
         // minimal and omits the tiling parameters; the tiling pipeline is used solely
         // by repeat and mirror.
-        let create_pipeline =
-            |label: &str, vertex_entry: &str, fragment_entry: &str, instance_layout: VertexBufferLayout| {
+        let create_pipeline = |label: &str,
+                               vertex_entry: &str,
+                               fragment_entry: &str,
+                               instance_layout: VertexBufferLayout| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(&render_pipeline_layout),
@@ -448,10 +511,17 @@ impl Renderer for SpriteRenderer {
 
             let size = match node.mode {
                 SpriteMode::Normal => {
-                    let [x1, y1, x2, y2] = node.area;
-                    let (width, height) = texture.size();
-                    let ratio = texture.pixel_ratio();
-                    (width as f32 / ratio * (x2 - x1), height as f32 / ratio * (y2 - y1))
+                    if node.target_width > 0 && node.target_height > 0 {
+                        (node.target_width as f32, node.target_height as f32)
+                    } else {
+                        let [x1, y1, x2, y2] = node.area;
+                        let (width, height) = texture.size();
+                        let ratio = texture.pixel_ratio();
+                        (
+                            width as f32 / ratio * (x2 - x1),
+                            height as f32 / ratio * (y2 - y1),
+                        )
+                    }
                 }
                 SpriteMode::Nineslice => (node.target_width as f32, node.target_height as f32),
             };
@@ -490,14 +560,31 @@ impl Renderer for SpriteRenderer {
 
             if node.base_mut().pop_update_vertices() {
                 let instances = match node.mode {
-                    SpriteMode::Normal => InstanceData::Plain(vec![calculate_sprite_instance(
-                        node,
-                        tex_width,
-                        tex_height,
-                        &[0., 0.],
-                        &node.area,
-                        &[1., 1.],
-                    )]),
+                    SpriteMode::Normal => {
+                        let inst = if node.target_width > 0 && node.target_height > 0 {
+                            calculate_fitted_sprite_instance(
+                                node,
+                                tex_width,
+                                tex_height,
+                                &node.area,
+                                node.target_width as f32,
+                                node.target_height as f32,
+                                node.fit,
+                                node.border_radius,
+                            )
+                        } else {
+                            let [x0, y0, x1, y1] = node.area;
+                            let w = tex_width * (x1 - x0);
+                            let h = tex_height * (y1 - y0);
+                            build_sprite_instance(
+                                node,
+                                [0.0, 0.0, w, h],
+                                node.area,
+                                node.border_radius,
+                            )
+                        };
+                        InstanceData::Plain(vec![inst])
+                    }
                     SpriteMode::Nineslice => {
                         //
                         // (0,0)                            texture width

@@ -50,6 +50,7 @@ export interface InputProps
   disabled?: boolean;
   readOnly?: boolean;
   autoFocus?: boolean;
+  secureTextEntry?: boolean;
   width: number;
   height: number;
   paddingX?: number;
@@ -80,6 +81,7 @@ export const Input = forwardRef<InputHandle, InputProps>(function Input(
     disabled = false,
     readOnly = false,
     autoFocus = false,
+    secureTextEntry = false,
     width,
     height,
     paddingX = 0,
@@ -142,6 +144,7 @@ export const Input = forwardRef<InputHandle, InputProps>(function Input(
                 : background.idle
       : background;
   const displayValue = state.value + state.compositionText;
+  const renderedValue = secureTextEntry ? '•'.repeat(Array.from(displayValue).length) : displayValue;
 
   const updateState = useCallback((nextState: EditableState) => {
     const previousState = stateRef.current;
@@ -353,7 +356,7 @@ export const Input = forwardRef<InputHandle, InputProps>(function Input(
       <clip x={paddingX} width={contentWidth} height={viewportHeight} interactive={false}>
         <text
           {...textStyle}
-          text={displayValue}
+          text={renderedValue}
           parseMarkup={false}
           printMode="instant"
           anchor={[0, 0.5]}

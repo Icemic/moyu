@@ -22,6 +22,18 @@ pub enum SpriteMode {
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
+pub enum SpriteFit {
+    /// Stretch the texture to fill `targetWidth` x `targetHeight`.
+    #[default]
+    Fill,
+    /// Preserve aspect ratio and center-crop so the texture covers `targetWidth` x `targetHeight`.
+    Cover,
+    /// Preserve aspect ratio and letterbox inside `targetWidth` x `targetHeight`.
+    Contain,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
 pub enum NineSliceMode {
     /// Stretch edge and center areas to fill the bounds.
     #[default]
@@ -55,10 +67,14 @@ pub struct Sprite {
     pub bounds: [f32; 4],
     /// (for nineslice mode) nine slice mode
     pub nine_slice_mode: NineSliceMode,
-    /// (for nineslice mode) target width
+    /// (for nineslice mode, or normal mode with `fit`) target width
     pub target_width: u32,
-    /// (for nineslice mode) target height
+    /// (for nineslice mode, or normal mode with `fit`) target height
     pub target_height: u32,
+    /// (for normal mode with target dimensions) how the image fits the target box
+    pub fit: SpriteFit,
+    /// uniform rounded-corner clip radius in stage logical pixels (`0` disables rounding)
+    pub border_radius: f32,
 
     /// whether hit testing samples the texture alpha instead of only the rectangle
     pub alpha_hit_test: bool,
@@ -82,6 +98,8 @@ impl Sprite {
             nine_slice_mode: NineSliceMode::Stretch,
             target_width: 0,
             target_height: 0,
+            fit: SpriteFit::Fill,
+            border_radius: 0.0,
             alpha_hit_test: false,
             instance_buffer: None,
             node_base: NodeBase::new(label),
@@ -90,7 +108,13 @@ impl Sprite {
 
     pub(crate) fn update_intrinsic_size(&mut self) {
         let size = match self.mode {
-            SpriteMode::Normal => (0.0, 0.0),
+            SpriteMode::Normal => {
+                if self.target_width > 0 && self.target_height > 0 {
+                    (self.target_width as f32, self.target_height as f32)
+                } else {
+                    (0.0, 0.0)
+                }
+            }
             SpriteMode::Nineslice => (self.target_width as f32, self.target_height as f32),
         };
         self.base_mut().set_intrinsic_size(size.0, size.1);
@@ -161,6 +185,8 @@ pub struct SpriteProps {
     pub nine_slice_mode: Patch<NineSliceMode>,
     pub target_width: Patch<f32>,
     pub target_height: Patch<f32>,
+    pub fit: Patch<SpriteFit>,
+    pub border_radius: Patch<f32>,
     pub alpha_hit_test: Patch<bool>,
 }
 
@@ -252,6 +278,10 @@ impl Node for Sprite {
             self.target_height = target_height as u32;
             self.update_intrinsic_size();
         }, 0);
+
+        apply_patch!(props.fit => self.fit, SpriteFit::Fill);
+        apply_patch!(props.border_radius => self.border_radius, 0.0_f32);
+        self.border_radius = self.border_radius.max(0.0);
 
         apply_patch!(props.alpha_hit_test => self.alpha_hit_test, false);
 

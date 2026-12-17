@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 1. Support to persist read progress and stop skipping at unread lines.
 2. Support setting window to be transparent.
+3. Add sprite fitting, rounded corners, and secure inputs.
 
 ### Fixed
 
