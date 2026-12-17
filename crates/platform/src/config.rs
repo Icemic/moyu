@@ -14,7 +14,7 @@ use crate::dir::parse_entry_dir;
 use crate::platform::show_fatal_error_and_exit;
 
 pub use self::backend::RenderingBackend;
-use self::logical_size::MoyuLogicalSize;
+pub use self::logical_size::{MoyuLogicalSize, StageSizeConfig};
 pub use self::present_mode::RenderingPresentMode;
 
 static MOYU_ENV: OnceCell<MoyuConfig> = OnceCell::new();
@@ -211,7 +211,7 @@ pub struct MoyuConfig {
     pub window_resizable: bool,
     pub window_transparent: bool,
     pub initial_surface_size: MoyuLogicalSize,
-    pub stage_size: MoyuLogicalSize,
+    pub stage_size: StageSizeConfig,
     pub present_mode: RenderingPresentMode,
     pub backend: RenderingBackend,
     /// see https://docs.rs/wgpu/latest/wgpu/type.SurfaceConfiguration.html#structfield.desired_maximum_frame_latency
@@ -249,7 +249,7 @@ impl Default for MoyuConfig {
             window_resizable: false,
             window_transparent: false,
             initial_surface_size: "1280x720".parse().unwrap(),
-            stage_size: "1280x720".parse().unwrap(),
+            stage_size: StageSizeConfig::Fixed("1280x720".parse().unwrap()),
             present_mode: RenderingPresentMode::default(),
             backend: RenderingBackend::default(),
             desired_maximum_frame_latency: 2,

@@ -162,7 +162,7 @@ impl Core {
 
     /// Apply a surface resize and report the resulting window state.
     fn handle_resized(&self, physical_width: u32, physical_height: u32, scale_factor: f64) {
-        let stage_size =
+        let surface_size =
             SurfaceSize::from_physical_size(physical_width, physical_height, scale_factor);
 
         if physical_width == 0 || physical_height == 0 {
@@ -170,7 +170,7 @@ impl Core {
             self.is_paused.store(true, Ordering::Relaxed);
         } else {
             self.is_paused.store(false, Ordering::Relaxed);
-            self.resize_stage(stage_size);
+            self.resize_stage(surface_size);
         }
 
         let state = self.window_system.window_state();
@@ -188,10 +188,10 @@ impl Core {
             });
         }
 
-        let (width, height) = stage_size.logical_size();
+        let (width, height) = surface_size.logical_size();
 
         // minimized windows have zero width and height, do not dispatch resize event
-        if state != WindowState::Minimized {
+        if state != WindowState::Minimized && physical_width > 0 && physical_height > 0 {
             dispatch_event(ResizeEvent { width, height });
         }
     }

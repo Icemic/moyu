@@ -18,7 +18,7 @@ use dashmap::DashMap;
 use dashmap::mapref::one::Ref;
 use editable::EditableManager;
 use log::{debug, error};
-use moyu_pal::config::{WindowState, get_engine_config};
+use moyu_pal::config::{StageSizeConfig, WindowState, get_engine_config};
 use moyu_pal::sync::{Mutex, RwLock};
 use moyu_pal::time::Instant;
 use render::Graphics;
@@ -81,9 +81,16 @@ pub struct Core {
     /// Size of current surface, which means the size of the window on desktop platforms, the size of the canvas \
     /// on web platform, and the size of the screen on mobile platforms.
     pub(crate) surface_size: Arc<RwLock<SurfaceSize>>,
-    /// Size of stage, which is the content size set by user. Cannot be changed once set.
+    /// Size of the logical stage coordinate space.
+    /// Fixed when `stage_size` config is `Fixed(w, h)`, or dynamically tracks
+    /// `surface_size` when configured as `StageSizeConfig::Auto`.
     pub(crate) stage_size: Arc<RwLock<SurfaceSize>>,
     pub(crate) stage_transform: Arc<RwLock<(f32, f32, f32)>>,
+}
+
+fn resolve_stage_size(config: StageSizeConfig, surface_size: &SurfaceSize) -> SurfaceSize {
+    let (width, height) = config.resolve(surface_size.logical_size());
+    SurfaceSize::new(width, height, surface_size.scale_factor())
 }
 
 /// Number of physical pixels one stage unit occupies on the given surface.
@@ -134,16 +141,11 @@ impl Core {
         let surface_size =
             SurfaceSize::from_physical_size(physical_size.0, physical_size.1, scale_factor);
 
-        let mut stage_size = SurfaceSize::default();
-        stage_size.set_logical_size(
-            env.stage_size.width() as f64,
-            env.stage_size.height() as f64,
-        );
-        // use current monitor scale factor
-        stage_size.set_scale_factor(scale_factor);
+        let stage_size = resolve_stage_size(env.stage_size, &surface_size);
+        let stage_logical = stage_size.logical_size_f32();
         let (scale, translate_x, translate_y) = get_scale_and_translate(
-            env.stage_size.width() as f32,
-            env.stage_size.height() as f32,
+            stage_logical.0,
+            stage_logical.1,
             surface_size.logical_size_f32().0,
             surface_size.logical_size_f32().1,
         );
@@ -322,7 +324,8 @@ impl Core {
     pub fn resize_stage(&self, new_size: SurfaceSize) {
         *(self.surface_size.write()) = new_size;
 
-        let stage = *self.stage_size.read();
+        let stage = resolve_stage_size(get_engine_config().stage_size, &new_size);
+        *(self.stage_size.write()) = stage;
         let stage_size = stage.logical_size_f32();
 
         let (scale, translate_x, translate_y) = get_scale_and_translate(
@@ -340,7 +343,7 @@ impl Core {
         log::debug!("display ratio updated to {asset_scale:.3}");
 
         if let Some(graphics) = self.graphics.load().as_ref() {
-            graphics.reconfigure_surface(new_size, self.stage_size());
+            graphics.reconfigure_surface(new_size, stage);
             log::info!("Surface reconfigured with new size: {:?}", new_size);
         } else {
             log::warn!("No graphics instance found, skipping surface reconfiguration.");
@@ -550,5 +553,29 @@ impl Core {
     /// Ask the window system to end the session.
     pub fn quit(&self) {
         self.window_system.request_quit();
+    }
+}
+
+#[cfg(test)]
+mod stage_size_tests {
+    use super::*;
+
+    #[test]
+    fn auto_stage_size_tracks_surface_and_preserves_dpi_asset_scale() {
+        let surface = SurfaceSize::from_physical_size(2400, 1500, 1.5);
+        let stage = resolve_stage_size(StageSizeConfig::Auto, &surface);
+        assert_eq!(stage, surface);
+        assert_eq!(stage.logical_size(), (1600.0, 1000.0));
+        assert!((compute_asset_scale(&surface, &stage) - 1.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn fixed_stage_size_keeps_configured_dimensions_with_surface_dpi() {
+        let surface = SurfaceSize::from_physical_size(2560, 1440, 2.0);
+        let fixed = StageSizeConfig::Fixed("1920x1080".parse().unwrap());
+        let stage = resolve_stage_size(fixed, &surface);
+        assert_eq!(stage.logical_size(), (1920.0, 1080.0));
+        assert_eq!(stage.scale_factor(), 2.0);
+        assert!((compute_asset_scale(&surface, &stage) - (2560.0 / 1920.0)).abs() < 1e-4);
     }
 }

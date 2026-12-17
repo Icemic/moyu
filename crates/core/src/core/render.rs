@@ -62,6 +62,7 @@ pub struct Graphics {
     node_map: NodeMap,
 
     staging_belt: RefCell<StagingBelt>,
+    stage_size: Mutex<SurfaceSize>,
     mvp_buffer: wgpu::Buffer,
     mvp_bind_group: wgpu::BindGroup,
     fps_meter: FpsMeter,
@@ -232,6 +233,7 @@ impl Graphics {
             renderers,
             node_map,
             staging_belt,
+            stage_size: Mutex::new(*stage_size),
             mvp_buffer,
             mvp_bind_group,
             fps_meter,
@@ -417,6 +419,7 @@ impl Graphics {
     pub fn reconfigure_surface(&self, surface_size: SurfaceSize, stage_size: SurfaceSize) {
         let (width, height) = surface_size.physical_size();
         self.output.set_size(width, height);
+        *self.stage_size.lock() = stage_size;
 
         let stage_size = stage_size.logical_size_f32();
 
@@ -481,10 +484,7 @@ impl Graphics {
             surface_height as f32 / scale_factor,
         );
 
-        let stage_logical_size = (
-            get_engine_config().stage_size.width() as f32,
-            get_engine_config().stage_size.height() as f32,
-        );
+        let stage_logical_size = self.stage_size.lock().logical_size_f32();
 
         self.sender
             .send(RenderCommand::BeginFrame {

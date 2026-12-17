@@ -3,14 +3,16 @@ import type { PlatformInfo } from './bindings/PlatformInfo';
 import type { BubbleEvent } from './events/base';
 import type { MoyuEventHandler } from './declaration';
 
-export function getStageSize(): { width: number; height: number; scaleFactor: number } {
+export interface StageSize {
+  width: number;
+  height: number;
+  scaleFactor: number;
+}
+
+export function getStageSize(): StageSize {
   const stageSize = executePluginCommand('system', {
     subCommand: 'getStageSize',
-  }) as {
-    width: number;
-    height: number;
-    scaleFactor: number;
-  };
+  }) as StageSize;
   return stageSize;
 }
 

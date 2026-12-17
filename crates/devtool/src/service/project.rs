@@ -496,7 +496,9 @@ pub fn save_runtime_config(project_root: &Path, form: &RuntimeConfigForm) -> Res
         bail!("Entry script cannot be empty.");
     }
     validate_size_string(initial_surface_size, "Window size")?;
-    validate_size_string(stage_size, "Stage size")?;
+    if !stage_size.eq_ignore_ascii_case("auto") {
+        validate_size_string(stage_size, "Stage size")?;
+    }
 
     let latency: u32 = form
         .desired_maximum_frame_latency
