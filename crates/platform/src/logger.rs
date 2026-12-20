@@ -33,7 +33,7 @@ impl log::Log for Backend {
 }
 
 #[cfg(all(native, not(target_os = "android")))]
-pub fn setup(wrap: LoggerWrapper) {
+pub fn setup(wrap: LoggerWrapper, persist: bool) {
     // re-attach console for windows release version,
     // then you can receive logs by executing epic from terminal.
     // this is only needed for Windows release version.
@@ -48,14 +48,32 @@ pub fn setup(wrap: LoggerWrapper) {
     let backend =
         env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(LOG_FILTER))
             .build();
+    let max_level = backend.filter();
+    #[cfg(desktop)]
+    let backend: Box<dyn log::Log> = if persist {
+        match crate::file_log::initialize() {
+            Ok(()) => Box::new(crate::file_log::FileLogger { backend }),
+            Err(error) => {
+                eprintln!("Failed to create log file: {error}");
+                Box::new(backend)
+            }
+        }
+    } else {
+        Box::new(backend)
+    };
+    #[cfg(not(desktop))]
+    let backend: Box<dyn log::Log> = {
+        let _ = persist;
+        Box::new(backend)
+    };
 
     // Same sequence as `env_logger::init_from_env`, with the wrapper in between.
-    log::set_max_level(backend.filter());
-    log::set_boxed_logger(wrap(Box::new(backend))).expect("failed to setup logger.");
+    log::set_max_level(max_level);
+    log::set_boxed_logger(wrap(backend)).expect("failed to setup logger.");
 }
 
 #[cfg(target_os = "android")]
-pub fn setup(wrap: LoggerWrapper) {
+pub fn setup(wrap: LoggerWrapper, _persist: bool) {
     let config = android_logger::Config::default()
         .with_max_level(log::LevelFilter::Debug)
         .with_filter(
@@ -73,7 +91,7 @@ pub fn setup(wrap: LoggerWrapper) {
 /// `'static` reference `set_logger` asks for instead of being boxed into the logger;
 /// it lives as long as the page does.
 #[cfg(web)]
-pub fn setup(wrap: LoggerWrapper) {
+pub fn setup(wrap: LoggerWrapper, _persist: bool) {
     use log::Level;
 
     #[cfg(debug_assertions)]

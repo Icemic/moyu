@@ -102,13 +102,13 @@ impl Graphics {
         surface_size: &SurfaceSize,
         stage_size: &SurfaceSize,
         node_map: NodeMap,
-    ) -> Self {
+    ) -> Result<Self> {
         let physical_size = surface_size.physical_size();
 
         let (instance, device, queue, output) =
-            create_render_context(&window_system, physical_size).await;
+            create_render_context(&window_system, physical_size).await?;
 
-        Self::from_parts(
+        Ok(Self::from_parts(
             window_system,
             instance,
             device,
@@ -117,7 +117,7 @@ impl Graphics {
             surface_size,
             stage_size,
             node_map,
-        )
+        ))
     }
 
     /// Initialize on a device the caller provides, rendering into an engine-owned
@@ -170,7 +170,7 @@ impl Graphics {
 
         device.on_uncaptured_error(Arc::new(|error| {
             log::error!("wgpu fatal error: {}", error);
-            show_fatal_error_and_exit("Fatal graphics error occurred. See log for details.");
+            show_fatal_error_and_exit(&format!("Fatal graphics error: {error}"));
         }));
 
         let renderers = Arc::new(Mutex::new(HashMap::default()));

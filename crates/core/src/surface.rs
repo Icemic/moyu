@@ -19,14 +19,14 @@ use crate::core::{WindowSystem, WindowSystemError};
 pub(crate) async fn create_render_context(
     window_system: &Arc<dyn WindowSystem>,
     size: (u32, u32),
-) -> (Instance, Device, Queue, Box<dyn FrameOutput>) {
+) -> Result<(Instance, Device, Queue, Box<dyn FrameOutput>)> {
     let backends = match get_engine_config().backend {
         #[cfg(android)]
         RenderingBackend::Auto => {
             match create_render_context_with_backends(window_system, size, wgpu::Backends::VULKAN)
                 .await
             {
-                Ok(context) => return context,
+                Ok(context) => return Ok(context),
                 Err(err) => {
                     warn!("Vulkan is unavailable on this device, falling back to GLES: {err}");
                     wgpu::Backends::GL
@@ -42,9 +42,7 @@ pub(crate) async fn create_render_context(
         RenderingBackend::GLES => wgpu::Backends::GL,
     };
 
-    create_render_context_with_backends(window_system, size, backends)
-        .await
-        .unwrap_or_else(|err| panic!("Failed to initialize graphics: {err}"))
+    create_render_context_with_backends(window_system, size, backends).await
 }
 
 async fn create_render_context_with_backends(
@@ -61,7 +59,7 @@ async fn create_render_context_with_backends(
         // The window system has no surface to give: headless runs, and callers that
         // present the frame themselves sample a texture output instead.
         Err(WindowSystemError::Unsupported) => None,
-        Err(error) => return Err(anyhow!("failed to create surface: {error}")),
+        Err(WindowSystemError::Platform(error)) => return Err(error),
     };
     let adapter = instance
         .request_adapter(&wgpu::RequestAdapterOptions {
@@ -117,7 +115,7 @@ async fn create_render_context_with_backends(
         .await
         .map_err(|err| anyhow!("unable to create device: {err}"))?;
 
-    let output = create_render_output(&window_system, &instance, &adapter, &device, surface, size);
+    let output = create_render_output(&window_system, &instance, &adapter, &device, surface, size)?;
 
     Ok((instance, device, queue, output))
 }

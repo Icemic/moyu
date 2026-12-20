@@ -176,19 +176,23 @@ pub async fn register_plugins(core: &Arc<Core>) {
 /// thread, so the assembly and the VM share one thread; `moyu_pal::task::spawn` runs
 /// it on a worker there. On the web `task::spawn` is local to the page thread and is
 /// fine.
-pub async fn prepare(core: &Arc<Core>) {
-    log::info!("Initializing graphics ({:?})", get_engine_config().backend);
-    #[cfg(native)]
-    core.init_graphics();
+pub async fn prepare(core: &Arc<Core>) -> anyhow::Result<()> {
+    use anyhow::Context;
 
+    let backend = get_engine_config().backend;
+    log::info!("Initializing graphics ({backend:?})");
+    #[cfg(native)]
+    let result = core.init_graphics();
     #[cfg(web)]
-    core.init_graphics().await;
+    let result = core.init_graphics().await;
+    result.with_context(|| format!("Failed to initialize graphics ({backend:?})"))?;
 
     log::info!("Registering built-in nodes and renderers");
     register_builtins(core);
     log::info!("Initializing plugins");
     register_plugins(core).await;
     load_custom_cursors(core).await;
+    Ok(())
 }
 
 /// Read the project's cursor images and hand them to the window system.

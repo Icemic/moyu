@@ -49,7 +49,9 @@ pub async fn run() {
 
     // Everything that awaited is done before the script VM exists: `QuickVM` records its
     // thread when it is created, and the loop below never yields again.
-    moyu_app::prepare(&core).await;
+    if let Err(error) = moyu_app::prepare(&core).await {
+        platform::show_fatal_error_and_exit(&format!("{error:#}"));
+    }
 
     core.sync_surface_size_with_window(false);
 

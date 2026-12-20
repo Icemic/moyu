@@ -249,7 +249,9 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
                 {
                     // Poll on this thread so the plugin set and the script VM below share
                     // one thread: the VM is created here and ticked here by VmWake.
-                    moyu_pal::task::block_on_without_runtime(moyu_app::prepare(&core));
+                    if let Err(error) = moyu_pal::task::block_on_without_runtime(moyu_app::prepare(&core)) {
+                        platform::show_fatal_error_and_exit(&format!("{error:#}"));
+                    }
 
                     // Steam stays with the host: its SDK has to be initialized before the
                     // window is created, and the plugin handle belongs to this runtime.
@@ -268,7 +270,9 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
                 #[cfg(web)]
                 {
                     moyu_pal::task::spawn(async move {
-                        moyu_app::prepare(&core).await;
+                        if let Err(error) = moyu_app::prepare(&core).await {
+                            platform::show_fatal_error_and_exit(&format!("{error:#}"));
+                        }
 
                         if let Err(err) = moyu_app::load_user_script(&core, on_load) {
                             platform::show_fatal_error_and_exit(&err.to_string());

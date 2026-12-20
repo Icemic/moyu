@@ -14,12 +14,11 @@ mod headless;
 #[cfg(desktop)]
 fn main() {
     let headless = std::env::args_os().any(|arg| arg == "--headless");
-    moyu_pal::logger::setup(moyu_debugger::create_logger);
+    moyu_pal::logger::setup(moyu_debugger::create_logger, !headless);
 
     // Install the executable's panic handler before Tokio starts any worker threads.
-    #[cfg(all(windows, not(debug_assertions)))]
     if !headless {
-        moyu_pal::platform::install_panic_dialog_hook();
+        moyu_pal::platform::install_panic_hook();
     }
 
     run(headless);

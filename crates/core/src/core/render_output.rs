@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use anyhow::{Context, Result, bail};
 use log::{error, info, warn};
 use moyu_pal::config::get_engine_config;
 use moyu_pal::sync::Mutex;
@@ -100,13 +101,14 @@ impl SwapchainOutput {
         adapter: &Adapter,
         device: &Device,
         size: (u32, u32),
-    ) -> Self {
+    ) -> Result<Self> {
         let caps = surface.get_capabilities(adapter);
-        let format = choose_surface_format(&caps.formats);
+        let format = choose_surface_format(&caps.formats)?;
 
         info!("Available surface format: {:?}", caps.formats);
         info!("Selected surface format: {:?}", format);
 
+        let default_alpha = *caps.alpha_modes.first().context("No surface alpha modes available")?;
         let alpha_mode = if get_engine_config().window_transparent {
             [
                 wgpu::CompositeAlphaMode::PreMultiplied,
@@ -115,17 +117,9 @@ impl SwapchainOutput {
             ]
             .into_iter()
             .find(|mode| caps.alpha_modes.contains(mode))
-            .unwrap_or_else(|| {
-                *caps
-                    .alpha_modes
-                    .first()
-                    .expect("Cannot find a proper surface alpha mode.")
-            })
+            .unwrap_or(default_alpha)
         } else {
-            *caps
-                .alpha_modes
-                .first()
-                .expect("Cannot find a proper surface alpha mode.")
+            default_alpha
         };
 
         info!("Available alpha mode: {:?}", caps.alpha_modes);
@@ -182,12 +176,12 @@ impl SwapchainOutput {
         };
         surface.configure(device, &config);
 
-        Self {
+        Ok(Self {
             window_system,
             instance,
             surface: Mutex::new(Some(surface)),
             config: Mutex::new(config),
-        }
+        })
     }
 
     fn configure(&self, device: &Device) {
@@ -391,31 +385,31 @@ pub(crate) fn create_render_output(
     device: &Device,
     surface: Option<Surface<'static>>,
     size: (u32, u32),
-) -> Box<dyn FrameOutput> {
+) -> Result<Box<dyn FrameOutput>> {
     match surface {
-        Some(surface) => Box::new(SwapchainOutput::new(
+        Some(surface) => Ok(Box::new(SwapchainOutput::new(
             window_system.clone(),
             instance.clone(),
             surface,
             adapter,
             device,
             size,
-        )),
-        None => Box::new(TextureOutput::new(device, size)),
+        )?)),
+        None => Ok(Box::new(TextureOutput::new(device, size))),
     }
 }
 
 #[inline(always)]
-fn choose_surface_format(formats: &[TextureFormat]) -> TextureFormat {
+fn choose_surface_format(formats: &[TextureFormat]) -> Result<TextureFormat> {
     if formats.contains(&TextureFormat::Bgra8Unorm) {
-        return TextureFormat::Bgra8Unorm;
+        return Ok(TextureFormat::Bgra8Unorm);
     }
 
     if formats.contains(&TextureFormat::Rgba8Unorm) {
-        return TextureFormat::Rgba8Unorm;
+        return Ok(TextureFormat::Rgba8Unorm);
     }
 
-    panic!(
+    bail!(
         "Cannot find a proper surface format. Expected Bgra8Unorm or Rgba8Unorm, available: {:?}",
         formats
     );

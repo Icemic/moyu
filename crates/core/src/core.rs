@@ -351,38 +351,43 @@ impl Core {
     }
 
     #[cfg(web)]
-    pub async fn init_graphics(&self) {
+    pub async fn init_graphics(&self) -> Result<()> {
         let graphics = Graphics::init(
             self.window_system.clone(),
             &self.surface_size(),
             &self.stage_size(),
             self.node_map.clone(),
         )
-        .await;
+        .await?;
 
         let graphics = Arc::new(graphics);
         self.graphics.store(Some(graphics.clone()));
+        Ok(())
     }
 
     #[cfg(native)]
-    pub fn init_graphics(&self) {
+    pub fn init_graphics(&self) -> Result<()> {
+        use anyhow::Context;
         let graphics = moyu_pal::task::block_on_without_runtime(Graphics::init(
             self.window_system.clone(),
             &self.surface_size(),
             &self.stage_size(),
             self.node_map.clone(),
-        ));
+        ))?;
 
         let graphics = Arc::new(graphics);
-        let graphics2 = graphics.clone();
-        self.graphics.store(Some(graphics.clone()));
-
+        // If the render thread cannot start, dropping the sender lets the update
+        // thread exit without parking forever or holding the device alive.
+        let (start, ready) = std::sync::mpsc::channel::<Arc<Graphics>>();
         let graphics_update_thread = std::thread::Builder::new()
             .name("Graphic Update".to_string())
             .spawn(move || {
+                let Ok(update_graphics) = ready.recv() else {
+                    return;
+                };
                 loop {
                     std::thread::park();
-                    if let Err(err) = graphics.update() {
+                    if let Err(err) = update_graphics.update() {
                         log::error!(
                             "Error occurs on graphic updating, terminate graphics thread: {:?}",
                             err
@@ -391,8 +396,9 @@ impl Core {
                     }
                 }
             })
-            .expect("Failed to start graphics thread");
+            .context("Failed to start graphics update thread")?;
 
+        let graphics2 = graphics.clone();
         let graphics_render_thread = std::thread::Builder::new()
             .name("Graphic Render".to_string())
             .spawn(move || {
@@ -405,12 +411,17 @@ impl Core {
                     log::error!("Graphics render thread exited unexpectedly.");
                 }
             })
-            .expect("Failed to start graphics thread");
+            .context("Failed to start graphics render thread")?;
 
+        start
+            .send(graphics.clone())
+            .context("Graphics update thread stopped during startup")?;
+        self.graphics.store(Some(graphics));
         self.graphics_thread.store(Some(Arc::new((
             graphics_update_thread,
             graphics_render_thread,
         ))));
+        Ok(())
     }
 
     /// Initialize graphics on a device the caller provides, driving the frame loop from
@@ -498,7 +509,13 @@ impl Core {
 
         for state in self.pointer_map.iter() {
             pressed_node_ids.extend(state.touch_down_id);
-            pressed_node_ids.extend(state.mouse_downs.iter().flatten().map(|press| press.node_id));
+            pressed_node_ids.extend(
+                state
+                    .mouse_downs
+                    .iter()
+                    .flatten()
+                    .map(|press| press.node_id),
+            );
         }
 
         pressed_node_ids.sort_unstable();

@@ -58,37 +58,47 @@ fn show_error_dialog(message: &str) {
         return;
     }
 
+    let message = if let Some(path) = crate::file_log::path() {
+        format!("{message}\n\nLog file: {}", path.display())
+    } else {
+        message.to_string()
+    };
+
     if let Err(error) = DialogBuilder::message()
-        .set_title("Fatal Error")
-        .set_text(message)
+        .set_title(concat!(
+            "MOYU v",
+            env!("CARGO_PKG_VERSION"),
+            " - Fatal Error"
+        ))
+        .set_text(&message)
         .set_level(MessageLevel::Error)
         .alert()
         .show()
     {
-        log::error!("Failed to display the fatal error dialog: {error}");
+        eprintln!("Failed to display the fatal error dialog: {error}");
     }
 }
 
 /// Only the windowed executable opts in, after the logger has installed its hook.
-#[cfg(windows)]
-pub fn install_panic_dialog_hook() {
+#[cfg(desktop)]
+pub fn install_panic_hook() {
     let log_panic = std::panic::take_hook();
     let dialog = std::sync::Once::new();
     std::panic::set_hook(Box::new(move |info| {
+        let thread = std::thread::current();
+        let name = thread.name().unwrap_or("<unnamed>");
+        let message = format!("Thread: {name}\n\n{info}");
+        crate::file_log::write_fatal(&message);
+        // Notify before calling the logger hook, which may already hold a lock.
+        // Concurrent panics wait for the first dialog instead of aborting over it.
+        dialog.call_once(|| show_error_dialog(&message));
         log_panic(info);
-        // Concurrent panics must not abort the process while the first dialog is open.
-        dialog.call_once(|| {
-            let thread = std::thread::current();
-            let name = thread.name().unwrap_or("<unnamed>");
-            show_error_dialog(&format!(
-                "Moyu {}\nThread: {name}\n\n{info}",
-                env!("CARGO_PKG_VERSION")
-            ));
-        });
     }));
 }
 
 pub fn show_fatal_error_and_exit(message: &str) -> ! {
+    #[cfg(desktop)]
+    crate::file_log::write_fatal(message);
     log::error!("Fatal Error: {message}");
     #[cfg(desktop)]
     show_error_dialog(message);

@@ -1,5 +1,7 @@
 pub mod config;
 pub mod dir;
+#[cfg(desktop)]
+mod file_log;
 pub mod fs;
 pub mod logger;
 pub mod platform;
