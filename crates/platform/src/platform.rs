@@ -50,27 +50,47 @@ mod android;
 #[cfg(target_os = "android")]
 pub use android::*;
 
+#[cfg(desktop)]
+fn show_error_dialog(message: &str) {
+    use native_dialog::{DialogBuilder, MessageLevel};
+
+    if ERROR_DIALOGS_DISABLED.load(Ordering::Relaxed) {
+        return;
+    }
+
+    if let Err(error) = DialogBuilder::message()
+        .set_title("Fatal Error")
+        .set_text(message)
+        .set_level(MessageLevel::Error)
+        .alert()
+        .show()
+    {
+        log::error!("Failed to display the fatal error dialog: {error}");
+    }
+}
+
+/// Only the windowed executable opts in, after the logger has installed its hook.
+#[cfg(windows)]
+pub fn install_panic_dialog_hook() {
+    let log_panic = std::panic::take_hook();
+    let dialog = std::sync::Once::new();
+    std::panic::set_hook(Box::new(move |info| {
+        log_panic(info);
+        // Concurrent panics must not abort the process while the first dialog is open.
+        dialog.call_once(|| {
+            let thread = std::thread::current();
+            let name = thread.name().unwrap_or("<unnamed>");
+            show_error_dialog(&format!(
+                "Moyu {}\nThread: {name}\n\n{info}",
+                env!("CARGO_PKG_VERSION")
+            ));
+        });
+    }));
+}
+
 pub fn show_fatal_error_and_exit(message: &str) -> ! {
+    log::error!("Fatal Error: {message}");
     #[cfg(desktop)]
-    {
-        if ERROR_DIALOGS_DISABLED.load(Ordering::Relaxed) {
-            // Nothing can dismiss a dialog, so the log is the only way to report it.
-            log::error!("Fatal Error: {}", message);
-        } else {
-            use native_dialog::{DialogBuilder, MessageLevel};
-            let _ = DialogBuilder::message()
-                .set_title("Fatal Error")
-                .set_text(message)
-                .set_level(MessageLevel::Error)
-                .alert()
-                .show();
-        }
-    }
-
-    #[cfg(any(mobile, web))]
-    {
-        log::error!("Fatal Error: {}", message);
-    }
-
+    show_error_dialog(message);
     std::process::exit(1);
 }

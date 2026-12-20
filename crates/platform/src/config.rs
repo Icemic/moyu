@@ -362,6 +362,10 @@ async fn load_config(mut entry: String, params: Option<String>) -> Result<(), St
         log::info!("loading entry file: {}", entry_dir);
         match crate::fs::read(&entry_dir).await {
             Ok(content) => {
+                log::info!(
+                    "Entry file read ({} bytes), parsing configuration",
+                    content.len()
+                );
                 let mut config = match serde_json::from_slice::<MoyuConfig>(&content) {
                     Ok(content) => content,
                     Err(error) => {
@@ -388,6 +392,7 @@ async fn load_config(mut entry: String, params: Option<String>) -> Result<(), St
 
                 config.normalize_multi_res_assets();
                 MOYU_ENV.set(config).unwrap();
+                log::info!("Configuration loaded");
                 return Ok(());
             }
             Err(err) => {

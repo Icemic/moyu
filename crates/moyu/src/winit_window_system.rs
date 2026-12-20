@@ -36,26 +36,26 @@ use crate::entry::ApplicationInitEvent;
 pub fn create_eventloop(
     #[cfg(android)] app: winit::platform::android::activity::AndroidApp,
 ) -> EventLoop<ApplicationInitEvent> {
-    // create main thread infinity loop
-    #[cfg(not(android))]
-    {
-        EventLoop::with_user_event().build().unwrap()
-    }
-
+    log::info!("Creating event loop");
+    let mut builder = EventLoop::with_user_event();
     #[cfg(android)]
     {
         use winit::platform::android::EventLoopBuilderExtAndroid;
-        EventLoop::with_user_event()
-            .with_android_app(app)
-            .build()
-            .unwrap()
+        builder.with_android_app(app);
     }
+    let event_loop = builder.build().unwrap_or_else(|error| {
+        moyu_pal::platform::show_fatal_error_and_exit(&format!(
+            "Failed to create event loop: {error}"
+        ))
+    });
+    log::info!("Event loop created");
+    event_loop
 }
 
 /// Create the default runtime's window and apply the configured window options.
 pub fn create_window(event_loop: &ActiveEventLoop, #[cfg(web)] element_id: &str) -> Arc<Window> {
+    log::info!("Creating window");
     let env = get_engine_config();
-    // create window
     let mut builder = Window::default_attributes()
         .with_inner_size(Size::Logical(env.initial_surface_size.as_tuple().into()))
         .with_resizable(env.window_resizable)
@@ -85,9 +85,10 @@ pub fn create_window(event_loop: &ActiveEventLoop, #[cfg(web)] element_id: &str)
         }
     };
 
-    let window = event_loop
-        .create_window(builder)
-        .expect("Failed to create window.");
+    let window = event_loop.create_window(builder).unwrap_or_else(|error| {
+        moyu_pal::platform::show_fatal_error_and_exit(&format!("Failed to create window: {error}"))
+    });
+    log::info!("Window created");
 
     // web target only
     // add a canvas element to dom as 'window'

@@ -47,7 +47,10 @@ pub async fn main_entry(
         steam_plugin,
     );
 
-    event_loop.run_app(&mut app).ok();
+    log::info!("Entering event loop");
+    if let Err(error) = event_loop.run_app(&mut app) {
+        platform::show_fatal_error_and_exit(&format!("Event loop failed: {error}"));
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,12 +120,27 @@ impl WinitApplication {
 
     #[cfg(native)]
     fn refresh_frame_interval(&mut self) {
-        let refresh_rate = self
+        let reported = self
             .window_system()
             .window()
             .current_monitor()
-            .and_then(|monitor| monitor.refresh_rate_millihertz())
-            .unwrap_or(60_000);
+            .and_then(|monitor| monitor.refresh_rate_millihertz());
+        let refresh_rate = match reported {
+            // Windows reports 0 or 1 Hz for the hardware default. winit uses millihertz.
+            #[cfg(windows)]
+            Some(rate @ (0 | 1_000)) => {
+                static WARNED: std::sync::Once = std::sync::Once::new();
+                WARNED.call_once(|| {
+                    log::warn!("Monitor reported {rate} mHz (hardware default); using 60 Hz");
+                });
+                60_000
+            }
+            Some(rate) if rate > 0 => rate,
+            _ => 60_000,
+        };
+        if !self.initialized {
+            log::info!("Monitor refresh rate: {refresh_rate} mHz");
+        }
 
         let next_frame_interval = Duration::from_secs_f64(1000.0 / refresh_rate as f64);
 
@@ -175,6 +193,7 @@ impl WinitApplication {
         core.sync_surface_size_with_window(false);
 
         self.window_system().set_visible(true);
+        log::info!("Window visible");
         self.window_system().request_redraw();
 
         #[cfg(native)]
@@ -216,6 +235,15 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
             }
             ApplicationInitEvent::Init => {
                 let core = get_core().clone();
+                let event_proxy = self.event_proxy.clone();
+                let on_load = move || {
+                    log::info!("User script loaded.");
+                    if let Err(error) = event_proxy.send_event(ApplicationInitEvent::InitFinished) {
+                        platform::show_fatal_error_and_exit(&format!(
+                            "Failed to schedule window display: {error}"
+                        ));
+                    }
+                };
 
                 #[cfg(native)]
                 {
@@ -230,32 +258,20 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
                         core.register_plugin("steam", Arc::new(Mutex::new(plugin)));
                     }
 
-                    let event_proxy = self.event_proxy.clone();
-                    let vm_handle = match moyu_app::load_user_script(&core, move || {
-                        log::info!("User script loaded.");
-                        let _ = event_proxy.send_event(ApplicationInitEvent::InitFinished);
-                    }) {
+                    let vm_handle = match moyu_app::load_user_script(&core, on_load) {
                         Ok(handle) => handle,
-                        Err(err) => {
-                            log::error!("{}", err);
-                            platform::show_fatal_error_and_exit(err.to_string().as_str());
-                        }
+                        Err(err) => platform::show_fatal_error_and_exit(&err.to_string()),
                     };
                     self._vm_handle.lock().replace(vm_handle);
                 }
 
                 #[cfg(web)]
                 {
-                    let event_proxy = self.event_proxy.clone();
                     moyu_pal::task::spawn(async move {
                         moyu_app::prepare(&core).await;
 
-                        if let Err(err) = moyu_app::load_user_script(&core, move || {
-                            log::info!("User script loaded.");
-                            let _ = event_proxy.send_event(ApplicationInitEvent::InitFinished);
-                        }) {
-                            log::error!("{}", err);
-                            platform::show_fatal_error_and_exit(err.to_string().as_str());
+                        if let Err(err) = moyu_app::load_user_script(&core, on_load) {
+                            platform::show_fatal_error_and_exit(&err.to_string());
                         }
                     });
                 }
@@ -305,6 +321,7 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
         #[cfg(native)]
         self.refresh_frame_interval();
 
+        log::info!("Initializing core");
         let core = Arc::new(Core::new(window_system));
 
         let _core_handle = set_core(core.clone());
@@ -313,9 +330,11 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
         // The debug bridge answers requests about the core, so it starts once the core exists.
         moyu_debugger::start();
 
-        self.event_proxy
-            .send_event(ApplicationInitEvent::Init)
-            .unwrap();
+        if let Err(error) = self.event_proxy.send_event(ApplicationInitEvent::Init) {
+            platform::show_fatal_error_and_exit(&format!(
+                "Failed to schedule initialization: {error}"
+            ));
+        }
     }
 
     fn suspended(&mut self, _: &ActiveEventLoop) {
