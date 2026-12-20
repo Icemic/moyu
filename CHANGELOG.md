@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+1. Harden runtime startup and error handling.
+2. Add desktop file logging and propagate graphics errors.
+
 ## [0.24.0] - 2026-12-17
 
 ### Added
