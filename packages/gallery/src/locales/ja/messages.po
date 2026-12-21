@@ -176,8 +176,8 @@ msgid "dispose {0} (entry {1} · epoch {2})"
 msgstr "dispose {0} (entry {1} · epoch {2})"
 
 #: src/gallery.tsx:135
-msgid "Editable 节点、末尾输入、IME、焦点与受控状态。"
-msgstr "Editable ノード、末尾への入力、IME、フォーカス、制御状態。"
+msgid "Input / TextArea、选区、光标、多行滚动、IME、焦点与受控状态。"
+msgstr "Input / TextArea、選択、キャレット、複数行スクロール、IME、フォーカスと制御状態。"
 
 #. placeholder {0}: event.message
 #: src/pages/spine.tsx:297

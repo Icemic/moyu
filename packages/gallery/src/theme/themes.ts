@@ -174,10 +174,8 @@ export function themeOf(mode: GalleryMode): GalleryTheme {
         disabled: panelLike(`${base}input_disabled.png`),
       },
       caret: {
-        src: 'images/pixel.png',
-        tint: palette.accent,
+        color: palette.accent,
         width: 3,
-        height: 36,
         blinkInterval: 500,
       },
     },

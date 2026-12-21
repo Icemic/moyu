@@ -1,5 +1,5 @@
 import { useLingui } from '@lingui/react/macro';
-import { Button, type EditableChangeSource, type EditableState, Input } from '@momoyu-ink/kit';
+import { Button, type InputChangeSource, type InputState, Input, TextArea } from '@momoyu-ink/kit';
 import { useState } from 'react';
 import { Panel } from '../components/chrome';
 import { BUTTON_SPRITE, BUTTON_TEXT_STYLE, COLOR, INPUT_BACKGROUND, INPUT_CARET, TEXT } from '../theme';
@@ -14,26 +14,21 @@ const INPUT_TEXT_STYLE = {
   },
 } as const;
 
-const PLACEHOLDER_STYLE = {
-  whiteSpace: 'preserve',
-  get fillColor() {
-    return COLOR.dim;
-  },
-} as const;
+const PLACEHOLDER_COLOR = COLOR.dim;
 
-function stateSummary(state: EditableState): string {
-  return `value="${state.value}" · display="${state.value}${state.compositionText}" · composition="${state.compositionText}"`;
+function stateSummary(state: InputState): string {
+  return `value="${state.value}" · display="${state.value}${state.compositionText}" · selection=${state.selection.anchor}..${state.selection.focus} · composition="${state.compositionText}"`;
 }
 
 export function InputPage() {
   const { t } = useLingui();
   const [controlledValue, setControlledValue] = useState(t`受控初始值`);
-  const [controlledState, setControlledState] = useState<EditableState | null>(null);
+  const [controlledState, setControlledState] = useState<InputState | null>(null);
   const [readOnly, setReadOnly] = useState(true);
   const [disabled, setDisabled] = useState(true);
   const [lastEvent, setLastEvent] = useState(t`等待输入事件`);
 
-  const recordEvent = (name: string, state: EditableState, source?: EditableChangeSource) => {
+  const recordEvent = (name: string, state: InputState, source?: InputChangeSource) => {
     setLastEvent(`${name}${source ? ` (${source})` : ''} · ${stateSummary(state)}`);
   };
 
@@ -42,31 +37,32 @@ export function InputPage() {
       <Panel
         title={t`基础输入与 IME`}
         width={1504}
-        height={400}
-        note={t`悬停和按住输入框应切换背景；聚焦后应显示 focused 背景。再验证焦点切换、末尾输入、Backspace 与中文输入法候选窗位置。`}
+        height={520}
+        note={t`支持任意位置光标、选区、拖拽、双击选词、三击选行、键盘导航和中文输入法候选窗。`}
       >
         <vbox gap={18}>
           <text {...TEXT.caption} text={t`非受控输入（autoFocus）`} />
           <Input
             defaultValue="Moyu <纯文本> "
             placeholder={t`请输入内容`}
+            placeholderColor={PLACEHOLDER_COLOR}
             autoFocus
             width={700}
             height={60}
             paddingX={16}
             textStyle={INPUT_TEXT_STYLE}
-            placeholderStyle={PLACEHOLDER_STYLE}
             background={INPUT_BACKGROUND}
             caret={INPUT_CARET}
             onFocus={(state) => recordEvent('focus', state)}
             onBlur={(state) => recordEvent('blur', state)}
             onInput={(state) => recordEvent('input', state)}
+            onSelectionChange={(state) => recordEvent('selectionChange', state)}
             onChange={(state, source) => recordEvent('change', state, source)}
             onCompositionStart={(state) => recordEvent('compositionStart', state)}
             onCompositionUpdate={(state) => recordEvent('compositionUpdate', state)}
             onCompositionEnd={(state) => recordEvent('compositionEnd', state)}
           />
-          <text {...TEXT.caption} text={t`第二个输入框（用于焦点切换）`} />
+          <text {...TEXT.caption} text={t`第二个输入框（用于焦点切换与选区）`} />
           <Input
             defaultValue={t`第二个输入框`}
             width={700}
@@ -78,16 +74,70 @@ export function InputPage() {
             onFocus={(state) => recordEvent('focus', state)}
             onBlur={(state) => recordEvent('blur', state)}
             onChange={(state, source) => recordEvent('change', state, source)}
+            onSelectionChange={(state) => recordEvent('selectionChange', state)}
           />
           <text {...TEXT.caption} text={lastEvent} parseMarkup={false} boxWidth={1420} />
         </vbox>
       </Panel>
 
       <Panel
+        title={t`多行文本与长文本滚动`}
+        width={1504}
+        height={420}
+        note={t`TextArea 支持 Enter 换行、软换行、跨行选区与垂直滚动；单行输入框应水平滚动保持光标可见。`}
+      >
+        <hbox gap={48}>
+          <vbox gap={18}>
+            <text {...TEXT.caption} text={t`多行 TextArea`} />
+            <TextArea
+              defaultValue={'第一行内容\n第二行较长文本用于测试软换行与跨行选择以及滚动跟随光标。'}
+              placeholder={t`请输入多行内容`}
+              placeholderColor={PLACEHOLDER_COLOR}
+              width={700}
+              height={180}
+              paddingX={16}
+              paddingY={12}
+              textStyle={INPUT_TEXT_STYLE}
+              background={INPUT_BACKGROUND}
+              caret={INPUT_CARET}
+              onFocus={(state) => recordEvent('focus', state)}
+              onBlur={(state) => recordEvent('blur', state)}
+              onChange={(state, source) => recordEvent('change', state, source)}
+              onSelectionChange={(state) => recordEvent('selectionChange', state)}
+            />
+          </vbox>
+          <vbox gap={18}>
+            <text {...TEXT.caption} text={t`长文本单行滚动`} />
+            <Input
+              defaultValue={t`这是一段很长很长的单行文本，用于验证水平滚动跟随光标以及点击命中位置`}
+              width={700}
+              height={60}
+              paddingX={16}
+              textStyle={INPUT_TEXT_STYLE}
+              background={INPUT_BACKGROUND}
+              caret={INPUT_CARET}
+            />
+            <text {...TEXT.caption} text={t`密码遮蔽`} />
+            <Input
+              defaultValue="secret-value"
+              secureTextEntry
+              width={700}
+              height={60}
+              paddingX={16}
+              textStyle={INPUT_TEXT_STYLE}
+              background={INPUT_BACKGROUND}
+              caret={INPUT_CARET}
+              onChange={(state, source) => recordEvent('change', state, source)}
+            />
+          </vbox>
+        </hbox>
+      </Panel>
+
+      <Panel
         title={t`变换后的候选窗位置`}
         width={1504}
         height={300}
-        note={t`使用 Microsoft 拼音输入时，候选窗应跟随缩放、旋转后的文字末尾，并保持在 caret 附近。`}
+        note={t`使用 Microsoft 拼音输入时，候选窗应跟随缩放、旋转后的文字与选区位置。`}
       >
         <container x={180} y={80} scale={1.2} rotation={-0.04}>
           <Input
@@ -105,8 +155,8 @@ export function InputPage() {
       <Panel
         title={t`受控、只读与禁用`}
         width={1504}
-        height={500}
-        note={t`受控值应跟随 onChange 回写；只读可聚焦但不能编辑；点击禁用输入会清除当前焦点。`}
+        height={560}
+        note={t`受控值应跟随 onChange 回写；只读可聚焦、选择和复制但不能编辑；点击禁用输入会清除当前焦点。`}
       >
         <hbox gap={48}>
           <vbox gap={18}>
@@ -139,7 +189,7 @@ export function InputPage() {
             />
           </vbox>
           <vbox gap={18}>
-            <text {...TEXT.caption} text={t`readOnly：允许聚焦，不允许输入`} />
+            <text {...TEXT.caption} text={t`readOnly：允许聚焦和选择，不允许输入`} />
             <Input
               defaultValue={t`只读内容`}
               readOnly={readOnly}

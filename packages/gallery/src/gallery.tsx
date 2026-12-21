@@ -132,7 +132,7 @@ export function Gallery() {
     {
       key: 'input',
       title: t`Input 输入框`,
-      description: t`Editable 节点、末尾输入、IME、焦点与受控状态。`,
+      description: t`Input / TextArea、选区、光标、多行滚动、IME、焦点与受控状态。`,
       component: InputPage,
     },
     {
