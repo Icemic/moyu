@@ -134,8 +134,14 @@ mod tests {
 
     #[test]
     fn stage_size_config_parses_auto_and_fixed() {
-        assert_eq!("auto".parse::<StageSizeConfig>().unwrap(), StageSizeConfig::Auto);
-        assert_eq!(" AUTO ".parse::<StageSizeConfig>().unwrap(), StageSizeConfig::Auto);
+        assert_eq!(
+            "auto".parse::<StageSizeConfig>().unwrap(),
+            StageSizeConfig::Auto
+        );
+        assert_eq!(
+            " AUTO ".parse::<StageSizeConfig>().unwrap(),
+            StageSizeConfig::Auto
+        );
         assert_eq!(
             "1920x1080".parse::<StageSizeConfig>().unwrap(),
             StageSizeConfig::Fixed(MoyuLogicalSize(1920, 1080))
@@ -164,7 +170,10 @@ mod tests {
 
     #[test]
     fn stage_size_config_resolves_surface_or_fixed() {
-        assert_eq!(StageSizeConfig::Auto.resolve((1440.0, 900.0)), (1440.0, 900.0));
+        assert_eq!(
+            StageSizeConfig::Auto.resolve((1440.0, 900.0)),
+            (1440.0, 900.0)
+        );
         let fixed = StageSizeConfig::Fixed(MoyuLogicalSize(1280, 720));
         assert_eq!(fixed.resolve((1440.0, 900.0)), (1280.0, 720.0));
     }

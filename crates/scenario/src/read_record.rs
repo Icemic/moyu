@@ -366,7 +366,10 @@ pub(crate) async fn run_writer(
                     match write_to_appdata_atomic(RECORD_PATH, snapshot).await {
                         Ok(()) => {
                             if let Err(error) = remove_from_appdata(JOURNAL_PATH).await {
-                                log::warn!("failed to remove read journal after compact: {}", error);
+                                log::warn!(
+                                    "failed to remove read journal after compact: {}",
+                                    error
+                                );
                             }
                             record.lock().apply_compacted();
                         }
@@ -425,11 +428,7 @@ impl ReadRecordHandle {
     /// Returns `(key, was_read)`. During warp the pending state is left untouched
     /// so that debug jumps do not flood the read record, but `was_read` is still
     /// resolved so the host renders the correct state.
-    pub(crate) fn observe_line(
-        &self,
-        warp_active: bool,
-        line: &LineContext<'_>,
-    ) -> (u64, bool) {
+    pub(crate) fn observe_line(&self, warp_active: bool, line: &LineContext<'_>) -> (u64, bool) {
         let key = ReadRecord::line_key(&line.content_fingerprint);
 
         let (was_read, committed) = {
@@ -532,8 +531,9 @@ impl ReadRecordHandle {
             if let moyu_pal::sync::mpsc::error::TrySendError::Full(WriteJob::Flush {
                 keys, ..
             })
-            | moyu_pal::sync::mpsc::error::TrySendError::Closed(WriteJob::Flush { keys, .. }) =
-                error
+            | moyu_pal::sync::mpsc::error::TrySendError::Closed(WriteJob::Flush {
+                keys, ..
+            }) = error
             {
                 self.state.lock().defer(keys);
             } else {
@@ -668,7 +668,10 @@ mod tests {
 
         assert!(!record.should_compact());
         record.defer(vec![2]);
-        assert!(record.should_compact(), "a deferred key is still waiting to be written");
+        assert!(
+            record.should_compact(),
+            "a deferred key is still waiting to be written"
+        );
     }
 
     #[test]

@@ -75,12 +75,16 @@ pub async fn append_to_appdata(relative_path: &str, data: Vec<u8>) -> Result<()>
         .open(&path)
         .await
         .map_err(|err| {
-            anyhow::anyhow!("Failed to open appdata {} for append: {}", path.display(), err)
+            anyhow::anyhow!(
+                "Failed to open appdata {} for append: {}",
+                path.display(),
+                err
+            )
         })?;
 
-    file.write_all(&data).await.map_err(|err| {
-        anyhow::anyhow!("Failed to append appdata {}: {}", path.display(), err)
-    })?;
+    file.write_all(&data)
+        .await
+        .map_err(|err| anyhow::anyhow!("Failed to append appdata {}: {}", path.display(), err))?;
 
     Ok(())
 }

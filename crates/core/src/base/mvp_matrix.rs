@@ -11,7 +11,7 @@ use glam::Mat4;
  * | 0.0                     | 0.0                       |    1.0 |    0.0 |
  * | 0.0                     | 0.0                       |    0.0 |    1.0 |
  * +-------------------------+---------------------------+--------+--------+
-*/
+ */
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 #[repr(C)]
 pub struct MVPMatrix(Mat4);

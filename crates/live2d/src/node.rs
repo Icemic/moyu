@@ -9,14 +9,14 @@ use moyu_core::nodes::NodeBase;
 use moyu_core::traits::{
     Command, Focusable, Node, NodeBaseTrait, NodeEventSource, PointerEventKind,
 };
-use moyu_core::utils::convert::{JSValue, from_js};
 #[cfg(native)]
 use moyu_core::utils::convert::to_js;
+use moyu_core::utils::convert::{JSValue, from_js};
 use moyu_core::utils::patch::Patch;
-use moyu_macros::Node;
 use moyu_live2d_abi::command::options;
 #[cfg(native)]
 use moyu_live2d_abi::command::priority;
+use moyu_macros::Node;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -169,7 +169,11 @@ pub enum Live2dCommand {
     /// Hit test in canvas pixel coordinates; returns whether the point is
     /// inside the named hit area.
     #[serde(rename_all = "camelCase")]
-    HitTest { area: String, x: f32, y: f32 },
+    HitTest {
+        area: String,
+        x: f32,
+        y: f32,
+    },
 }
 
 impl Node for Live2dNode {

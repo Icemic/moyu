@@ -67,7 +67,10 @@ pub(super) enum EvalOutcome {
         json: Option<String>,
     },
     /// The snippet threw.
-    Thrown { message: String, stack: Option<String> },
+    Thrown {
+        message: String,
+        stack: Option<String>,
+    },
 }
 
 /// Answer to `engine:state`.

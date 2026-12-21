@@ -38,4 +38,3 @@ pub use query::{
     TextureInfo,
 };
 pub use types::{Matrix4, Span, Vec2};
-

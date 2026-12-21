@@ -1,7 +1,7 @@
 mod loaders;
 mod mipmap;
-mod variant;
 pub mod types;
+mod variant;
 
 use dashmap::DashMap;
 use mipmap::MipmapGenerator;

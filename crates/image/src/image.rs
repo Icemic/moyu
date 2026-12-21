@@ -165,8 +165,8 @@ impl Rgba8Image {
 
                 if bit == 8 {
                     if byte != 0 {
-                        transparent
-                            .get_or_insert_with(|| vec![0u8; byte_count])[byte_index] |= byte;
+                        transparent.get_or_insert_with(|| vec![0u8; byte_count])[byte_index] |=
+                            byte;
                     }
                     byte = 0;
                     bit = 0;
@@ -176,8 +176,7 @@ impl Rgba8Image {
         }
 
         if bit != 0 && byte != 0 {
-            transparent
-                .get_or_insert_with(|| vec![0u8; byte_count])[byte_index] |= byte;
+            transparent.get_or_insert_with(|| vec![0u8; byte_count])[byte_index] |= byte;
         }
 
         match transparent {

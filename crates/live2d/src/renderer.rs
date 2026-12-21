@@ -17,7 +17,9 @@ use std::sync::Arc;
 use bytemuck::{Pod, Zeroable};
 use moyu_core::base::{MVPMatrix, Rect, VertexDesc};
 use moyu_core::core::render_command::RenderCommand;
-use moyu_core::traits::{Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload};
+use moyu_core::traits::{
+    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+};
 use moyu_live2d_abi::Matrix4;
 use moyu_live2d_abi::frame::{
     BLEND_ADD, BLEND_MULTIPLY, FLAG_DOUBLE_SIDED, FLAG_MASK_INVERTED, FLAG_VISIBLE,
@@ -96,8 +98,7 @@ struct Live2dVertex {
 
 impl VertexDesc for Live2dVertex {
     fn attribs() -> &'static [VertexAttribute] {
-        static ATTRIBS: [VertexAttribute; 2] =
-            vertex_attr_array![0 => Float32x2, 1 => Float32x2];
+        static ATTRIBS: [VertexAttribute; 2] = vertex_attr_array![0 => Float32x2, 1 => Float32x2];
         &ATTRIBS
     }
 
@@ -273,21 +274,22 @@ impl Live2dRenderer {
             source: ShaderSource::Wgsl(include_str!("./shaders/live2d.wgsl").into()),
         });
 
-        let drawable_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-            label: Some("Live2D Drawable Layout"),
-            entries: &[BindGroupLayoutEntry {
-                binding: 0,
-                visibility: ShaderStages::VERTEX_FRAGMENT,
-                ty: BindingType::Buffer {
-                    ty: BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: BufferSize::new(
-                        std::mem::size_of::<DrawableUniform>() as u64,
-                    ),
-                },
-                count: None,
-            }],
-        });
+        let drawable_layout =
+            device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+                label: Some("Live2D Drawable Layout"),
+                entries: &[BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: ShaderStages::VERTEX_FRAGMENT,
+                    ty: BindingType::Buffer {
+                        ty: BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: BufferSize::new(
+                            std::mem::size_of::<DrawableUniform>() as u64
+                        ),
+                    },
+                    count: None,
+                }],
+            });
 
         let mask_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: Some("Live2D Mask Layout"),
@@ -542,13 +544,21 @@ impl Live2dRenderer {
             FillVertex {
                 position: [-1.0, -1.0],
             },
-            FillVertex { position: [1.0, -1.0] },
-            FillVertex { position: [1.0, 1.0] },
+            FillVertex {
+                position: [1.0, -1.0],
+            },
+            FillVertex {
+                position: [1.0, 1.0],
+            },
             FillVertex {
                 position: [-1.0, -1.0],
             },
-            FillVertex { position: [1.0, 1.0] },
-            FillVertex { position: [-1.0, 1.0] },
+            FillVertex {
+                position: [1.0, 1.0],
+            },
+            FillVertex {
+                position: [-1.0, 1.0],
+            },
         ];
         let fill_buffer = device.create_buffer_init(&BufferInitDescriptor {
             label: Some("Live2D Mask Fill Quad"),
@@ -622,7 +632,12 @@ impl Live2dRenderer {
     }
 
     /// Creates a mask texture of the given size.
-    fn create_mask_texture(&self, device: &Device, width: u32, height: u32) -> (Texture, TextureView) {
+    fn create_mask_texture(
+        &self,
+        device: &Device,
+        width: u32,
+        height: u32,
+    ) -> (Texture, TextureView) {
         let texture = device.create_texture(&TextureDescriptor {
             label: Some("Live2D Mask Texture"),
             size: Extent3d {
@@ -657,7 +672,13 @@ impl Live2dRenderer {
         gpu.texture_ids = info
             .textures
             .iter()
-            .map(|path| Some(payload.resource_manager.load_asset(AssetKind::Texture, path)))
+            .map(|path| {
+                Some(
+                    payload
+                        .resource_manager
+                        .load_asset(AssetKind::Texture, path),
+                )
+            })
             .collect();
         gpu.texture_groups = vec![None; info.textures.len()];
         gpu.texture_error = false;
@@ -669,7 +690,11 @@ impl Live2dRenderer {
         let mut pending = false;
         let mut views: Vec<Option<Arc<TextureView>>> = Vec::with_capacity(gpu.texture_ids.len());
         for (index, id) in gpu.texture_ids.iter().enumerate() {
-            let path = gpu.texture_paths.get(index).map(String::as_str).unwrap_or("");
+            let path = gpu
+                .texture_paths
+                .get(index)
+                .map(String::as_str)
+                .unwrap_or("");
             let Some(id) = id else {
                 views.push(None);
                 pending = true;
@@ -993,7 +1018,9 @@ impl Renderer for Live2dRenderer {
                 .set_intrinsic_size(info.canvas_size[0], info.canvas_size[1]);
         }
 
-        let gpu = node.gpu.get_or_insert_with(|| Box::new(Live2dGpu::new(info.epoch)));
+        let gpu = node
+            .gpu
+            .get_or_insert_with(|| Box::new(Live2dGpu::new(info.epoch)));
         if gpu.epoch != info.epoch {
             **gpu = Live2dGpu::new(info.epoch);
         }
@@ -1101,7 +1128,11 @@ impl Renderer for Live2dRenderer {
                 continue;
             };
             let texture = drawable.texture_index.max(0) as usize;
-            if gpu.texture_groups.get(texture).is_none_or(|group| group.is_none()) {
+            if gpu
+                .texture_groups
+                .get(texture)
+                .is_none_or(|group| group.is_none())
+            {
                 continue;
             }
 
@@ -1158,7 +1189,11 @@ impl Renderer for Live2dRenderer {
                 continue;
             }
             let texture = drawable.texture_index.max(0) as usize;
-            if gpu.texture_groups.get(texture).is_none_or(|group| group.is_none()) {
+            if gpu
+                .texture_groups
+                .get(texture)
+                .is_none_or(|group| group.is_none())
+            {
                 continue;
             }
             let Some(gpu_slot) = gpu.drawables.get(slot) else {

@@ -229,7 +229,9 @@ fn split_scale_suffix(stem: &str) -> (&str, Option<f32>) {
     };
 
     let suffix = &stem[index + 1..];
-    let digits = suffix.strip_suffix('x').or_else(|| suffix.strip_suffix('X'));
+    let digits = suffix
+        .strip_suffix('x')
+        .or_else(|| suffix.strip_suffix('X'));
 
     match digits.and_then(|digits| digits.parse::<f32>().ok()) {
         // Zero and negative scales are meaningless.
@@ -270,7 +272,10 @@ mod tests {
         assert_eq!(variant_path("bg/room.png", BASE_SCALE), "bg/room.png");
         assert_eq!(variant_path("bg/room.png", 2.0), "bg/room@2x.png");
         assert_eq!(variant_path("bg/room.png", 1.5), "bg/room@1.5x.png");
-        assert_eq!(variant_path("ui/icon.small.png", 2.0), "ui/icon.small@2x.png");
+        assert_eq!(
+            variant_path("ui/icon.small.png", 2.0),
+            "ui/icon.small@2x.png"
+        );
         // A path that already carries a scale is rewritten, not appended to.
         assert_eq!(variant_path("bg/room@2x.png", 1.5), "bg/room@1.5x.png");
         assert_eq!(variant_path("room", 2.0), "room@2x");
@@ -319,9 +324,15 @@ mod tests {
         // An unset target keeps the base asset first.
         assert_eq!(scales_for(auto, &[1.5], quality, 1.0), vec![1.0, 1.5]);
         // Duplicates and the base asset in the list collapse.
-        assert_eq!(scales_for(auto, &[2.0, 2.0, 1.0], quality, 2.0), vec![2.0, 1.0]);
+        assert_eq!(
+            scales_for(auto, &[2.0, 2.0, 1.0], quality, 2.0),
+            vec![2.0, 1.0]
+        );
 
-        assert_eq!(scales_for(MultiResAssetsMode::Off, &[2.0], quality, 2.0), vec![1.0]);
+        assert_eq!(
+            scales_for(MultiResAssetsMode::Off, &[2.0], quality, 2.0),
+            vec![1.0]
+        );
         // A fixed scale wins over the ratio, ordering aside from the policy.
         assert_eq!(
             scales_for(MultiResAssetsMode::Fixed(1.5), &[2.0], quality, 2.0),

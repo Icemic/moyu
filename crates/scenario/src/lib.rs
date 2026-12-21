@@ -600,11 +600,7 @@ impl ScenarioPlugin {
         let (_, story) = sixu::parser::parse(name, content)
             .map_err(|error| anyhow::anyhow!("Failed to parse story '{}': {}", name, error))?;
 
-        self.runtime
-            .lock()
-            .context_mut()
-            .stories_mut()
-            .push(story);
+        self.runtime.lock().context_mut().stories_mut().push(story);
 
         log::info!(
             "Story '{}' registered from content ({} bytes)",
@@ -1532,7 +1528,10 @@ text
         .unwrap();
 
         let markers = ScenarioPlugin::collect_story_markers(&story);
-        assert!(markers.contains(&"Lattr".to_string()), "markers: {markers:?}");
+        assert!(
+            markers.contains(&"Lattr".to_string()),
+            "markers: {markers:?}"
+        );
     }
 
     #[tokio::test]

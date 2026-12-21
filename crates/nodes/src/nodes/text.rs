@@ -134,11 +134,14 @@ impl Text {
 impl Focusable for Text {
     fn pointer_event(&self, x: f32, y: f32, kind: PointerEventKind) {
         let interaction_id = self.interactions.iter().find_map(|interaction| {
-            interaction.areas.iter().any(|area| {
-                let rect = &area.rect;
-                x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-            })
-            .then(|| interaction.id.clone())
+            interaction
+                .areas
+                .iter()
+                .any(|area| {
+                    let rect = &area.rect;
+                    x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+                })
+                .then(|| interaction.id.clone())
         });
 
         if kind == PointerEventKind::Over {
@@ -194,10 +197,7 @@ impl Focusable for Text {
         }
 
         if let Some(id) = interaction_id {
-            self.send_event(TextEvent::Interaction(TextInteractionEvent {
-                id,
-                kind,
-            }));
+            self.send_event(TextEvent::Interaction(TextInteractionEvent { id, kind }));
         }
     }
 }

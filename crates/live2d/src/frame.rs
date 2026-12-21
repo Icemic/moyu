@@ -77,7 +77,10 @@ impl FrameSnapshot {
             Vec::new()
         } else {
             let source = unsafe { std::slice::from_raw_parts(desc.drawables, desc.drawable_count) };
-            source.iter().map(|drawable| unsafe { copy_drawable(drawable) }).collect()
+            source
+                .iter()
+                .map(|drawable| unsafe { copy_drawable(drawable) })
+                .collect()
         };
 
         let mask_buffers = if desc.mask_buffers.is_null() {
@@ -131,8 +134,12 @@ unsafe fn copy_drawable(drawable: &moyu_live2d_abi::frame::DrawableDesc) -> Draw
         };
         for (index, position) in positions.iter().enumerate() {
             let uv = uvs.get(index).copied().unwrap_or([0.0, 0.0]);
-            vertex_data
-                .extend_from_slice(bytemuck::bytes_of(&[position[0], position[1], uv[0], uv[1]]));
+            vertex_data.extend_from_slice(bytemuck::bytes_of(&[
+                position[0],
+                position[1],
+                uv[0],
+                uv[1],
+            ]));
         }
     }
 

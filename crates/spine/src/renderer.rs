@@ -25,7 +25,9 @@ use std::sync::Arc;
 use bytemuck::{Pod, Zeroable};
 use moyu_core::base::{MVPMatrix, VertexDesc};
 use moyu_core::core::render_command::RenderCommand;
-use moyu_core::traits::{Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload};
+use moyu_core::traits::{
+    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+};
 use moyu_resource::types::{Asset, AssetId, AssetKind, Texture, TextureStatus};
 use wgpu::*;
 
@@ -188,9 +190,7 @@ impl SpineRenderer {
                 ty: BindingType::Buffer {
                     ty: BufferBindingType::Uniform,
                     has_dynamic_offset: false,
-                    min_binding_size: BufferSize::new(
-                        std::mem::size_of::<SpineUniform>() as u64,
-                    ),
+                    min_binding_size: BufferSize::new(std::mem::size_of::<SpineUniform>() as u64),
                 },
                 count: None,
             }],
@@ -288,7 +288,12 @@ impl SpineRenderer {
     /// The atlas decides filtering and wrapping per page, so the sampler comes
     /// from the page rather than from the renderer: nearest-sampled pages and
     /// tiled ones both exist, and forcing one policy distorts them.
-    fn texture_group(&self, device: &Device, view: &TextureView, sampling: job::Sampling) -> BindGroup {
+    fn texture_group(
+        &self,
+        device: &Device,
+        view: &TextureView,
+        sampling: job::Sampling,
+    ) -> BindGroup {
         let sampler = sampler_for(device, sampling);
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("Spine Texture Group"),
@@ -709,11 +714,7 @@ impl Renderer for SpineRenderer {
         };
         let epoch = info.as_ref().map_or(job::NO_MODEL_EPOCH, |info| info.epoch);
         if node.gpu.as_ref().is_none_or(|gpu| gpu.epoch != epoch) {
-            node.gpu = Some(Box::new(SpineGpu::new(
-                epoch,
-                device,
-                &self.uniform_layout,
-            )));
+            node.gpu = Some(Box::new(SpineGpu::new(epoch, device, &self.uniform_layout)));
         }
         let gpu = node.gpu.as_mut().unwrap();
 

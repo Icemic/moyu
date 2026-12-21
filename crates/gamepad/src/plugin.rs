@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::u16;
 
 use anyhow::Result;
 use gilrs::ff::{BaseEffect, BaseEffectType, EffectBuilder, Repeat, Replay, Ticks};

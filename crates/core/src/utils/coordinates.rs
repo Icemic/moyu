@@ -2,11 +2,7 @@ use crate::base::{Bound, Rect, get_scale_and_translate};
 use crate::traits::Node;
 
 /// Calculate the stage-space AABB of a node's layout rectangle.
-pub fn calculate_layout_rect(
-    node: &dyn Node,
-    bound_width: f32,
-    bound_height: f32,
-) -> Rect {
+pub fn calculate_layout_rect(node: &dyn Node, bound_width: f32, bound_height: f32) -> Rect {
     let base = node.base();
     let width = *base.width();
     let height = *base.height();

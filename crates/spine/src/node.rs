@@ -88,7 +88,10 @@ impl SpineNode {
 
     /// Runs the plugin call a command asked for, keeping errors intact.
     #[cfg(native)]
-    fn with_context<T>(&self, call: impl FnOnce(&crate::plugin::PluginContext, u32) -> T) -> Result<T> {
+    fn with_context<T>(
+        &self,
+        call: impl FnOnce(&crate::plugin::PluginContext, u32) -> T,
+    ) -> Result<T> {
         let model = self.loaded_model()?;
         let Some(context) = crate::plugin::context() else {
             return Err(anyhow!("the Spine plugin is not available"));
@@ -302,15 +305,7 @@ impl Focusable for SpineNode {
             match context.hit_test(model, world_x, world_y) {
                 Ok(Some(name)) => {
                     let epoch = self.job.state.lock().epoch();
-                    job::send_event(
-                        *self.base().id(),
-                        SpineEvent::Hit {
-                            epoch,
-                            name,
-                            x,
-                            y,
-                        },
-                    );
+                    job::send_event(*self.base().id(), SpineEvent::Hit { epoch, name, x, y });
                 }
                 Ok(None) => {}
                 Err(_) => {}
@@ -420,7 +415,8 @@ impl Command for SpineNode {
                     Ok(None)
                 }
                 SpineCommand::ResetPhysics => {
-                    let result = self.with_context(|context, model| context.reset_physics(model))?;
+                    let result =
+                        self.with_context(|context, model| context.reset_physics(model))?;
                     result?;
                     Ok(None)
                 }
@@ -428,8 +424,9 @@ impl Command for SpineNode {
                     let (origin_x, origin_y) = self.bounds_origin();
                     let world_x = x + origin_x;
                     let world_y = y + origin_y;
-                    let name = self
-                        .with_context(|context, model| context.hit_test(model, world_x, world_y))??;
+                    let name = self.with_context(|context, model| {
+                        context.hit_test(model, world_x, world_y)
+                    })??;
                     Ok(Some(to_js(&name)?))
                 }
             }

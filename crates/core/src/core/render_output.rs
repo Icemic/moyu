@@ -108,7 +108,10 @@ impl SwapchainOutput {
         info!("Available surface format: {:?}", caps.formats);
         info!("Selected surface format: {:?}", format);
 
-        let default_alpha = *caps.alpha_modes.first().context("No surface alpha modes available")?;
+        let default_alpha = *caps
+            .alpha_modes
+            .first()
+            .context("No surface alpha modes available")?;
         let alpha_mode = if get_engine_config().window_transparent {
             [
                 wgpu::CompositeAlphaMode::PreMultiplied,

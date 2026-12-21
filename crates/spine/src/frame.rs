@@ -59,8 +59,10 @@ impl FrameSnapshot {
         }
 
         let source = unsafe { std::slice::from_raw_parts(desc.batches, desc.batch_count) };
-        let batches: Vec<BatchSnapshot> =
-            source.iter().map(|batch| unsafe { copy_batch(batch) }).collect();
+        let batches: Vec<BatchSnapshot> = source
+            .iter()
+            .map(|batch| unsafe { copy_batch(batch) })
+            .collect();
 
         Self {
             vertex_count_total: desc.vertex_count_total,
@@ -81,8 +83,7 @@ unsafe fn copy_batch(batch: &moyu_spine_abi::frame::BatchDesc) -> BatchSnapshot 
 
     let mut vertex_data = Vec::with_capacity(vertex_count * VERTEX_STRIDE);
     if vertex_count > 0 {
-        let positions =
-            unsafe { std::slice::from_raw_parts(batch.positions, vertex_count) };
+        let positions = unsafe { std::slice::from_raw_parts(batch.positions, vertex_count) };
         let uvs = unsafe { std::slice::from_raw_parts(batch.uvs, vertex_count) };
         let colors = unsafe { std::slice::from_raw_parts(batch.colors, vertex_count) };
         let dark_colors = unsafe { std::slice::from_raw_parts(batch.dark_colors, vertex_count) };

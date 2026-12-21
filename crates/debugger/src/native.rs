@@ -67,7 +67,11 @@ where
         },
     )));
 
-    if sink.send(Message::Text(hello(session).into())).await.is_err() {
+    if sink
+        .send(Message::Text(hello(session).into()))
+        .await
+        .is_err()
+    {
         return;
     }
 

@@ -35,15 +35,13 @@ pub mod query;
 pub mod types;
 pub mod version;
 
-pub use control::{
-    PHYSICS_NONE, PHYSICS_POSE, PHYSICS_UPDATE, HitDesc, TrackDesc, UpdateDesc,
-};
+pub use control::{HitDesc, PHYSICS_NONE, PHYSICS_POSE, PHYSICS_UPDATE, TrackDesc, UpdateDesc};
 pub use event::EventDesc;
-pub use frame::{BLEND_ADDITIVE, BLEND_MULTIPLY, BLEND_NORMAL, BLEND_SCREEN, BatchDesc, FrameDesc, pack_color};
+pub use frame::{
+    BLEND_ADDITIVE, BLEND_MULTIPLY, BLEND_NORMAL, BLEND_SCREEN, BatchDesc, FrameDesc, pack_color,
+};
 pub use init::{PluginInit, ReadFileFn};
 pub use model::ModelDesc;
 pub use page::{ALPHA_PREMULTIPLIED, ALPHA_STRAIGHT, PageDesc};
-pub use query::{
-    AnimationInfo, BoundingBoxInfo, ModelInfo, PluginInfo, SkinInfo,
-};
+pub use query::{AnimationInfo, BoundingBoxInfo, ModelInfo, PluginInfo, SkinInfo};
 pub use types::{Bounds, Span, Vec2};

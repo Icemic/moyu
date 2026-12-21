@@ -64,15 +64,15 @@ type ResetParametersFn = unsafe extern "C" fn(*mut c_void, u32) -> i32;
 type SetPartOpacityFn = unsafe extern "C" fn(*mut c_void, u32, Span, f32) -> i32;
 type HitTestFn = unsafe extern "C" fn(*mut c_void, u32, Span, f32, f32, *mut i32) -> i32;
 type QueryCanvasFn = unsafe extern "C" fn(*mut c_void, u32, *mut CanvasInfo) -> i32;
-type QueryMotionsFn =
-    unsafe extern "C" fn(*mut c_void, u32, i32, *mut MotionInfo, *mut i32) -> i32;
+type QueryMotionsFn = unsafe extern "C" fn(*mut c_void, u32, i32, *mut MotionInfo, *mut i32) -> i32;
 type QueryExpressionsFn =
     unsafe extern "C" fn(*mut c_void, u32, i32, *mut ExpressionInfo, *mut i32) -> i32;
 type QueryHitAreasFn =
     unsafe extern "C" fn(*mut c_void, u32, i32, *mut HitAreaInfo, *mut i32) -> i32;
 type QueryParametersFn =
     unsafe extern "C" fn(*mut c_void, u32, i32, *mut ParameterInfo, *mut i32) -> i32;
-type QueryTexturesFn = unsafe extern "C" fn(*mut c_void, u32, i32, *mut TextureInfo, *mut i32) -> i32;
+type QueryTexturesFn =
+    unsafe extern "C" fn(*mut c_void, u32, i32, *mut TextureInfo, *mut i32) -> i32;
 type PollEventFn = unsafe extern "C" fn(*mut c_void, u32, *mut EventDesc) -> i32;
 
 /// The loaded plugin: library, function table and session handle.
@@ -166,8 +166,7 @@ macro_rules! query_list {
             } else {
                 &mut info
             };
-            let code =
-                unsafe { (self.$entry)(self.handle, model, index.max(0), out, &mut count) };
+            let code = unsafe { (self.$entry)(self.handle, model, index.max(0), out, &mut count) };
             self.check(code)?;
             Ok((info, count))
         }
@@ -281,7 +280,8 @@ impl PluginContext {
     }
 
     pub fn set_parameters(&self, model: u32, pairs: &[ParameterPair]) -> PluginResult<()> {
-        let code = unsafe { (self.set_parameters)(self.handle, model, pairs.as_ptr(), pairs.len()) };
+        let code =
+            unsafe { (self.set_parameters)(self.handle, model, pairs.as_ptr(), pairs.len()) };
         self.check(code)
     }
 
@@ -372,10 +372,7 @@ fn load() -> Option<PluginContext> {
                 QueryExpressionsFn
             ),
             query_hit_areas_fn: symbol!("moyu_live2d_plugin_query_hit_areas", QueryHitAreasFn),
-            query_parameters_fn: symbol!(
-                "moyu_live2d_plugin_query_parameters",
-                QueryParametersFn
-            ),
+            query_parameters_fn: symbol!("moyu_live2d_plugin_query_parameters", QueryParametersFn),
             query_textures_fn: symbol!("moyu_live2d_plugin_query_textures", QueryTexturesFn),
             poll_event: symbol!("moyu_live2d_plugin_poll_event", PollEventFn),
             handle: std::ptr::null_mut(),
@@ -411,7 +408,11 @@ fn load() -> Option<PluginContext> {
 
         // The session lives for the whole process; the plugin is never destroyed
         // here, so models and everything the plugin loaded at start-up stay valid.
-        log::info!("Live2D plugin loaded (ABI {}.{})", version >> 16, version & 0xFFFF);
+        log::info!(
+            "Live2D plugin loaded (ABI {}.{})",
+            version >> 16,
+            version & 0xFFFF
+        );
         Some(context)
     }
 }

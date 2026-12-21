@@ -2,7 +2,7 @@ use std::ffi::c_void;
 
 use android_activity::AndroidApp;
 use jni::objects::{JObject, JString};
-use jni::{JavaVM, JValue, jni_sig, jni_str};
+use jni::{JValue, JavaVM, jni_sig, jni_str};
 
 use crate::visible_hand::{InvisibleHand, VisibleHand};
 

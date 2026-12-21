@@ -563,8 +563,14 @@ fn describe_hittest(res: &Value) -> String {
     let point = res.get("point");
     let mut lines = vec![format!(
         "point: {} {}",
-        point.and_then(|p| p.get("x")).and_then(|v| v.as_f64()).unwrap_or(0.0),
-        point.and_then(|p| p.get("y")).and_then(|v| v.as_f64()).unwrap_or(0.0),
+        point
+            .and_then(|p| p.get("x"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0),
+        point
+            .and_then(|p| p.get("y"))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0),
     )];
 
     match res.get("targetNodeId").and_then(|v| v.as_u64()) {
@@ -606,15 +612,15 @@ fn describe_hittest(res: &Value) -> String {
     }
 
     if res.get("emptyBounds").and_then(|v| v.as_bool()) == Some(true) {
-        lines.push(
-            "the requested node has no bounds, so it can never be hit".to_string(),
-        );
+        lines.push("the requested node has no bounds, so it can never be hit".to_string());
     }
 
     if let Some(target) = res.get("targetNodeId").and_then(|v| v.as_u64())
         && target != 0
     {
-        lines.push(format!("use debug_props with nodeId {target} to identify it"));
+        lines.push(format!(
+            "use debug_props with nodeId {target} to identify it"
+        ));
     }
 
     lines.join("\n")

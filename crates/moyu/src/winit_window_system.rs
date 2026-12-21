@@ -186,7 +186,7 @@ impl WinitWindowSystem {
         log::info!("{} custom cursor(s) ready", cursors.len());
         *self.cursors.lock() = cursors;
 
-        let cursor = self.last_cursor.lock().clone();
+        let cursor = *self.last_cursor.lock();
         self.apply_cursor(&cursor);
     }
 

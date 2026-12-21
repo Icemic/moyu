@@ -245,7 +245,11 @@ impl Inherited {
 
         Self {
             visible: self.visible && base.visible(),
-            hidden_by: if base.visible() { self.hidden_by } else { Some(id) },
+            hidden_by: if base.visible() {
+                self.hidden_by
+            } else {
+                Some(id)
+            },
             interactive: self.interactive && base.interactive(),
             interactive_by: if base.interactive() {
                 self.interactive_by
@@ -371,9 +375,7 @@ pub(super) fn details(node: &dyn Node, props: Option<serde_json::Value>) -> Node
     NodeDetails {
         id,
         node_type: node.node_type(),
-        content: node
-            .debug_content()
-            .or_else(|| crate::props::summary(id)),
+        content: node.debug_content().or_else(|| crate::props::summary(id)),
         state: node.debug_state(),
         props,
         derived: Derived {
@@ -738,7 +740,12 @@ pub(super) fn hit_test_at(core: &Core, x: f32, y: f32, requested: Option<u32>) -
                 target.cursor.name().to_string(),
             )
         }
-        None => (0, Vec::new(), (x, y), MoyuCursor::default().name().to_string()),
+        None => (
+            0,
+            Vec::new(),
+            (x, y),
+            MoyuCursor::default().name().to_string(),
+        ),
     };
 
     let empty_bounds = requested.map(|node_id| {
@@ -764,7 +771,10 @@ pub(super) fn hit_test_at(core: &Core, x: f32, y: f32, requested: Option<u32>) -
 /// Find a node in the map. Returns `None` for an id that is not there, which happens
 /// when a client reads a node that has just been destroyed.
 pub(super) fn find(node_id: u32) -> Option<NodeLock> {
-    try_get_core()?.node_map().get(&node_id).map(|node| node.clone())
+    try_get_core()?
+        .node_map()
+        .get(&node_id)
+        .map(|node| node.clone())
 }
 
 /// The stage rectangle of a node, as `(x, y, width, height)`.
@@ -777,7 +787,12 @@ pub(super) fn stage_rect_of(node_id: u32) -> Option<(f32, f32, f32, f32)> {
     let bounds = node.base().global_content_bounds();
 
     (!bounds.is_empty()).then(|| {
-        (bounds.min_x(), bounds.min_y(), bounds.width(), bounds.height())
+        (
+            bounds.min_x(),
+            bounds.min_y(),
+            bounds.width(),
+            bounds.height(),
+        )
     })
 }
 

@@ -249,7 +249,9 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
                 {
                     // Poll on this thread so the plugin set and the script VM below share
                     // one thread: the VM is created here and ticked here by VmWake.
-                    if let Err(error) = moyu_pal::task::block_on_without_runtime(moyu_app::prepare(&core)) {
+                    if let Err(error) =
+                        moyu_pal::task::block_on_without_runtime(moyu_app::prepare(&core))
+                    {
                         platform::show_fatal_error_and_exit(&format!("{error:#}"));
                     }
 

@@ -92,20 +92,17 @@ pub(super) async fn capture(_session: &DebugSession, options: &Options) -> Resul
         let pixels_per_unit = snapshot.width as f32 / visible.0;
         let left = (rect.0 * pixels_per_unit).round().max(0.0) as u32;
         let top = (rect.1 * pixels_per_unit).round().max(0.0) as u32;
-        let right = (((rect.0 + rect.2) * pixels_per_unit).round().max(0.0) as u32)
-            .min(snapshot.width);
-        let bottom = (((rect.1 + rect.3) * pixels_per_unit).round().max(0.0) as u32)
-            .min(snapshot.height);
+        let right =
+            (((rect.0 + rect.2) * pixels_per_unit).round().max(0.0) as u32).min(snapshot.width);
+        let bottom =
+            (((rect.1 + rect.3) * pixels_per_unit).round().max(0.0) as u32).min(snapshot.height);
 
         if left < right && top < bottom {
             snapshot
                 .crop(left, top, right - left, bottom - top)
                 .map_err(|err| format!("Failed to clip the snapshot: {err}"))?;
 
-            origin = (
-                left as f32 / pixels_per_unit,
-                top as f32 / pixels_per_unit,
-            );
+            origin = (left as f32 / pixels_per_unit, top as f32 / pixels_per_unit);
             visible = (
                 snapshot.width as f32 / pixels_per_unit,
                 snapshot.height as f32 / pixels_per_unit,
@@ -113,7 +110,12 @@ pub(super) async fn capture(_session: &DebugSession, options: &Options) -> Resul
         }
     }
 
-    snapshot = resize(snapshot, options.max_width, options.max_height, options.keep_aspect_ratio)?;
+    snapshot = resize(
+        snapshot,
+        options.max_width,
+        options.max_height,
+        options.keep_aspect_ratio,
+    )?;
 
     if !options.highlight_node_ids.is_empty() {
         // Scale separately per axis: a capture that does not keep the aspect ratio

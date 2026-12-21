@@ -14,10 +14,13 @@ use moyu_core::traits::Event;
 use moyu_core::utils::dispatch_event::dispatch_event_async;
 use moyu_pal::sync::Mutex;
 
-use crate::event::SpineEvent;use crate::frame::FrameSnapshot;
+use crate::event::SpineEvent;
+use crate::frame::FrameSnapshot;
 
 #[cfg(native)]
-use crate::event::{AlphaSource, EntryIdentity, SpineAnimation, SpineBounds, SpineMetadata, SpinePage};
+use crate::event::{
+    AlphaSource, EntryIdentity, SpineAnimation, SpineBounds, SpineMetadata, SpinePage,
+};
 #[cfg(native)]
 use crate::plugin::{self, PluginContext, PluginError, PluginResult};
 #[cfg(native)]

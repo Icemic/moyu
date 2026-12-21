@@ -48,7 +48,8 @@ type InfoFn = unsafe extern "C" fn(*mut PluginInfo) -> i32;
 type CreateFn = unsafe extern "C" fn(*const PluginInit, *mut *mut c_void) -> i32;
 type DestroyFn = unsafe extern "C" fn(*mut c_void) -> i32;
 type LastErrorFn = extern "C" fn() -> Span;
-type LoadModelFn = unsafe extern "C" fn(Span, *const u8, usize, Span, *const u8, usize, *mut u32) -> i32;
+type LoadModelFn =
+    unsafe extern "C" fn(Span, *const u8, usize, Span, *const u8, usize, *mut u32) -> i32;
 type UnloadModelFn = unsafe extern "C" fn(u32) -> i32;
 type ModelInfoFn = unsafe extern "C" fn(u32, *mut ModelInfo) -> i32;
 type QueryCountFn = unsafe extern "C" fn(u32, i32, *mut i32) -> i32;
@@ -274,7 +275,13 @@ impl PluginContext {
         Ok(out)
     }
 
-    pub fn update(&self, model: u32, delta: f32, time_scale: f32, paused: bool) -> PluginResult<()> {
+    pub fn update(
+        &self,
+        model: u32,
+        delta: f32,
+        time_scale: f32,
+        paused: bool,
+    ) -> PluginResult<()> {
         let desc = UpdateDesc {
             delta,
             time_scale,
@@ -467,7 +474,10 @@ fn load() -> Option<PluginContext> {
             clear_track: symbol!("moyu_spine_plugin_clear_track", ClearTrackFn),
             clear_tracks: symbol!("moyu_spine_plugin_clear_tracks", ClearTracksFn),
             set_default_mix: symbol!("moyu_spine_plugin_set_default_mix", SetDefaultMixFn),
-            reset_to_setup_pose: symbol!("moyu_spine_plugin_reset_to_setup_pose", ResetToSetupPoseFn),
+            reset_to_setup_pose: symbol!(
+                "moyu_spine_plugin_reset_to_setup_pose",
+                ResetToSetupPoseFn
+            ),
             reset_physics: symbol!("moyu_spine_plugin_reset_physics", ResetPhysicsFn),
             set_mix: symbol!("moyu_spine_plugin_set_mix", SetMixFn),
             set_skin: symbol!("moyu_spine_plugin_set_skin", SetSkinFn),
