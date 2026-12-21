@@ -157,6 +157,11 @@ pub enum WindowSystemEvent {
     ModifiersChanged { modifiers: KeyboardModifiers },
     /// An input method event.
     Ime { event: ImeEvent },
+    /// Preedit text together with the platform's preedit cursor range.
+    ImePreedit {
+        text: String,
+        cursor: Option<(usize, usize)>,
+    },
 
     /// The window gained or lost input focus.
     Focused(bool),

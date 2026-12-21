@@ -204,7 +204,7 @@ impl Core {
         self.handle_pointer_hover(MOUSE_IDENTIFIER, true, MouseEventSource::User, &mut record);
 
         match action {
-            PointerAction::Move => {}
+            PointerAction::Move => self.route_editable_pointer_move(MOUSE_IDENTIFIER),
             PointerAction::Down(button) => self.pointer_press(
                 MOUSE_IDENTIFIER,
                 button,
@@ -322,6 +322,7 @@ impl Core {
     pub fn simulate_key(&self, input: KeyInput) {
         self.modifiers_state.store(Arc::new(input.modifiers));
 
+        self.editable.handle_keyboard_input(&input);
         dispatch_keyboard_event(input);
     }
 

@@ -25,16 +25,18 @@ use moyu_live2d::Live2dNode;
 use moyu_live2d::Live2dPlugin;
 use moyu_live2d::renderer::Live2dRenderer;
 #[cfg(feature = "text")]
+use moyu_nodes::nodes::Input;
+#[cfg(feature = "text")]
 use moyu_nodes::nodes::Text;
 use moyu_nodes::nodes::{
     Animation, Backdrop, Clip, Editable, Filter, HBox, Shader, ShaderSlot, Sprite, VBox, Video,
 };
-#[cfg(feature = "text")]
-use moyu_nodes::renderer::TextRenderer;
 use moyu_nodes::renderer::{
     AnimationRenderer, BackdropRenderer, ClipRenderer, OffscreenPassRenderer, ShaderRenderer,
     ShaderSlotRenderer, SpriteRenderer, VideoRenderer,
 };
+#[cfg(feature = "text")]
+use moyu_nodes::renderer::{InputRenderer, TextGpu, TextRenderer};
 use moyu_pal::config::get_engine_config;
 use moyu_pal::sync::Mutex;
 use moyu_scenario::ScenarioPlugin;
@@ -64,6 +66,8 @@ pub fn register_builtins(core: &Arc<Core>) {
     core.register_node_type::<Sprite>("sprite");
     #[cfg(feature = "text")]
     core.register_node_type::<Text>("text");
+    #[cfg(feature = "text")]
+    core.register_node_type::<Input>("input");
     core.register_node_type::<Clip>("clip");
     core.register_node_type::<Editable>("editable");
     core.register_node_type::<Filter>("filter");
@@ -121,9 +125,14 @@ pub fn register_builtins(core: &Arc<Core>) {
 
     #[cfg(feature = "text")]
     {
-        let text_renderer = TextRenderer::new(device, format, sample_count);
+        let text_gpu = Arc::new(TextGpu::new(device, format, sample_count));
+        let text_renderer = TextRenderer::new(text_gpu.clone());
         text_renderer.init_huozi_from_env();
         graphics.register_renderer("text", Box::new(text_renderer));
+        graphics.register_renderer(
+            "input",
+            Box::new(InputRenderer::new(device, format, sample_count, text_gpu)),
+        );
     }
 }
 

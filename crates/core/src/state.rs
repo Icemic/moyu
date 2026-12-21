@@ -26,6 +26,8 @@ pub(crate) struct MousePress {
     pub node_id: u32,
     /// Ancestors of that node, ordered root first and excluding the root.
     pub parent_ids: Vec<u32>,
+    /// Click sequence index (1, 2 or 3) this press starts.
+    pub click_count: u8,
 }
 
 /// A touch that is still a candidate for the mouse compatibility gesture. Tracked from
@@ -50,6 +52,8 @@ pub(crate) struct ClickRecord {
     pub y: f32,
     /// Engine uptime when the click completed.
     pub at: Duration,
+    /// Click sequence index (1, 2 or 3).
+    pub click_count: u8,
 }
 
 /// Struct for storing the state of a pointer device state
@@ -69,6 +73,8 @@ pub(crate) struct PointerState {
     pub mouse_downs: [Option<MousePress>; 5],
     /// the last completed left click, for double click detection
     pub last_click: Option<ClickRecord>,
+    /// Separate click streak used by editable nodes for single/double/triple click.
+    pub last_click_streak: Option<ClickRecord>,
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]

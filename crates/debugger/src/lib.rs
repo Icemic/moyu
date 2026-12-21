@@ -470,19 +470,31 @@ async fn key_answer(
     };
 
     let code = request.code.clone().unwrap_or_else(|| request.key.clone());
+    let modifiers = KeyboardModifiers {
+        ctrl: request.ctrl_key.unwrap_or(false),
+        shift: request.shift_key.unwrap_or(false),
+        alt: request.alt_key.unwrap_or(false),
+        meta: request.meta_key.unwrap_or(false),
+    };
+    let text = (event_kind == KeyboardEventKind::KeyDown
+        && !modifiers.meta
+        && (!modifiers.ctrl || modifiers.alt))
+        .then(|| {
+            let mut chars = request.key.chars();
+            match (chars.next(), chars.next()) {
+                (Some(ch), None) if !ch.is_control() => Some(ch.to_string()),
+                _ => None,
+            }
+        })
+        .flatten();
     let input = KeyInput {
         kind: event_kind,
         key: request.key.clone(),
         code: code.clone(),
         location: KeyboardLocation::Standard,
         repeat: request.repeat.unwrap_or(false),
-        modifiers: KeyboardModifiers {
-            ctrl: request.ctrl_key.unwrap_or(false),
-            shift: request.shift_key.unwrap_or(false),
-            alt: request.alt_key.unwrap_or(false),
-            meta: request.meta_key.unwrap_or(false),
-        },
-        text: None,
+        modifiers,
+        text,
     };
 
     if let Err(reason) = run_on_engine_thread(move |core| core.simulate_key(input)).await {
@@ -631,12 +643,11 @@ async fn hittest_answer(
     };
     let requested = request.node_id;
 
-    let report = match run_on_engine_thread(move |core| nodes::hit_test_at(core, x, y, requested))
-        .await
-    {
-        Ok(report) => report,
-        Err(reason) => return error(kind, Some(request_id), session, "internal", reason),
-    };
+    let report =
+        match run_on_engine_thread(move |core| nodes::hit_test_at(core, x, y, requested)).await {
+            Ok(report) => report,
+            Err(reason) => return error(kind, Some(request_id), session, "internal", reason),
+        };
 
     serialize(&HitTestDone {
         kind: "engine:hittest:done",
@@ -790,12 +801,7 @@ fn props_answer(
     })
 }
 
-fn missing_node(
-    kind: &str,
-    request_id: u64,
-    session: &DebugSession,
-    node_id: u32,
-) -> String {
+fn missing_node(kind: &str, request_id: u64, session: &DebugSession, node_id: u32) -> String {
     error(
         kind,
         Some(request_id),

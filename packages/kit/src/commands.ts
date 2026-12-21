@@ -1,5 +1,6 @@
 import type { AudioCommand } from './bindings/AudioCommand';
 import type { EditableCommand } from './bindings/EditableCommand';
+import type { InputCommand } from './bindings/InputCommand';
 import type { GamepadCommand } from './bindings/GamepadCommand';
 import type { Live2dCommand } from './bindings/Live2dCommand';
 import type { ScenarioCommand } from './bindings/ScenarioCommand';
@@ -14,6 +15,7 @@ import type { MakeNullOptional } from './utils';
 type _Command =
   | AudioCommand
   | EditableCommand
+  | InputCommand
   | TextCommand
   | GamepadCommand
   | Live2dCommand
@@ -33,6 +35,12 @@ export * from './bindings/EditableChangeSource';
 export * from './bindings/EditableCommand';
 export * from './bindings/EditableEvent';
 export * from './bindings/EditableState';
+export * from './bindings/InputChangeSource';
+export * from './bindings/InputCommand';
+export * from './bindings/InputEvent';
+export * from './bindings/InputSelection';
+export * from './bindings/InputState';
+export * from './bindings/InputVerticalAlign';
 export * from './bindings/GamepadCommand';
 export * from './bindings/Live2dCommand';
 export * from './bindings/Live2dEvent';

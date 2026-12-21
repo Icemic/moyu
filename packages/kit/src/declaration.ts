@@ -13,6 +13,8 @@ import type { HBoxProps } from './bindings/HBoxProps';
 import type { ClipProps } from './bindings/ClipProps';
 import type { EditableEvent } from './bindings/EditableEvent';
 import type { EditableProps } from './bindings/EditableProps';
+import type { InputEvent } from './bindings/InputEvent';
+import type { InputProps } from './bindings/InputProps';
 import type { FilterProps } from './bindings/FilterProps';
 import type { BackdropProps } from './bindings/BackdropProps';
 import type { SpriteProps } from './bindings/SpriteProps';
@@ -80,6 +82,17 @@ export type MoyuEditableAttributes = EditableProps &
     onCompositionUpdate?: (event: Extract<EditableEvent, { type: 'compositionUpdate' }>) => void;
     onCompositionEnd?: (event: Extract<EditableEvent, { type: 'compositionEnd' }>) => void;
   };
+export type MoyuInputAttributes = InputProps &
+  MoyuNodeAttributes & {
+    onFocus?: (event: Extract<InputEvent, { type: 'focus' }>) => void;
+    onBlur?: (event: Extract<InputEvent, { type: 'blur' }>) => void;
+    onInput?: (event: Extract<InputEvent, { type: 'input' }>) => void;
+    onChange?: (event: Extract<InputEvent, { type: 'change' }>) => void;
+    onSelectionChange?: (event: Extract<InputEvent, { type: 'selectionChange' }>) => void;
+    onCompositionStart?: (event: Extract<InputEvent, { type: 'compositionStart' }>) => void;
+    onCompositionUpdate?: (event: Extract<InputEvent, { type: 'compositionUpdate' }>) => void;
+    onCompositionEnd?: (event: Extract<InputEvent, { type: 'compositionEnd' }>) => void;
+  };
 export type MoyuFilterAttributes = FilterProps & MoyuNodeAttributes;
 export type MoyuBackdropAttributes = BackdropProps & MoyuNodeAttributes;
 export type MoyuAnimationAttributes = AnimationProps & MoyuNodeAttributes;
@@ -125,7 +138,8 @@ export type MoyuSpineAttributes = SpineProps &
     onHit?: (event: Extract<SpineEvent, { type: 'hit' }>) => void;
     onError?: (event: Extract<SpineEvent, { type: 'error' }>) => void;
   };
-export type MoyuSpriteAttributes = SpriteProps & MoyuNodeAttributes;export type MoyuTextAttributes = TextProps &
+export type MoyuSpriteAttributes = SpriteProps & MoyuNodeAttributes;
+export type MoyuTextAttributes = TextProps &
   MoyuNodeAttributes & {
     onStart?: () => void;
     onFinish?: () => void;
@@ -159,6 +173,7 @@ export declare namespace JSX {
     text: DetailedMoyuProps<MoyuTextAttributes>;
     clip: DetailedMoyuProps<MoyuClipAttributes>;
     editable: DetailedMoyuProps<MoyuEditableAttributes>;
+    input: DetailedMoyuProps<MoyuInputAttributes>;
     filter: DetailedMoyuProps<MoyuFilterAttributes>;
     backdrop: DetailedMoyuProps<MoyuBackdropAttributes>;
     animation: DetailedMoyuProps<MoyuAnimationAttributes>;

@@ -2,40 +2,35 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use glam::vec3a;
+use huozi::Huozi;
 use huozi::constant::TEXTURE_SIZE;
 use huozi::glyph_vertices::{TextRole, TextVertices, UnitVertices};
 use huozi::layout::Vertex;
-use huozi::{FontSource, Huozi};
-use log::{error, info};
-use moyu_pal::config::{FontFile, FontSourceConfig, FontSourceKind, get_engine_config};
-use moyu_pal::dir::assets_dir;
-use moyu_pal::sync::Mutex;
+use log::error;
 use wgpu::Texture;
 use wgpu::{util::DeviceExt, *};
 
-use moyu_core::base::MVPMatrix;
+use moyu_core::base::{MVPMatrix, Transform};
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{Node, NodeBaseTrait, RenderCommandSender, RendererUpdatePayload};
 use moyu_core::traits::{NodeEventSource, Renderer};
 
 use crate::events::{TextEvent, TextLayoutEvent};
 use crate::nodes::{Text, TextPrintMode};
+use crate::text_runtime::text_runtime;
 
-/// the number of vertices in a sprite is always 4.
-// pub static NUM_VERTICES: u32 = 4;
-
-pub struct TextRenderer {
-    pipeline: RenderPipeline,
+/// GPU resources shared by the text and input renderers.
+pub struct TextGpu {
+    pub pipeline: RenderPipeline,
     texture: Texture,
     _sampler: Sampler,
     _view: TextureView,
-    bind_group_layout: BindGroupLayout,
-    bind_group: BindGroup,
-    huozi: Arc<Mutex<Option<Huozi>>>,
+    pub bind_group_layout: BindGroupLayout,
+    pub bind_group: BindGroup,
     last_texture_version: AtomicU64,
 }
 
-impl TextRenderer {
+impl TextGpu {
     pub fn new(device: &Device, format: TextureFormat, sample_count: u32) -> Self {
         let size = wgpu::Extent3d {
             width: TEXTURE_SIZE,
@@ -167,8 +162,6 @@ impl TextRenderer {
             cache: None,
         });
 
-        let huozi = Arc::new(Mutex::new(None));
-
         Self {
             pipeline,
             texture,
@@ -176,65 +169,56 @@ impl TextRenderer {
             _view,
             bind_group_layout,
             bind_group,
-            huozi,
             last_texture_version: AtomicU64::new(0),
         }
     }
 
-    pub fn init_huozi_from_data(&self, font_data: Vec<u8>) {
-        match Huozi::new(vec![FontSource::new(font_data)]) {
-            Ok(huozi) => {
-                self.huozi.lock().replace(huozi);
-            }
-            Err(err) => error!("Failed to initialize text renderer: {err}"),
+    /// Uploads the SDF atlas when Huozi has grown it since the last upload.
+    pub fn ensure_atlas(&self, queue: &Queue, huozi: &Huozi) {
+        let image_version = huozi.image_version();
+        if self.last_texture_version.load(Ordering::Relaxed) == image_version {
+            return;
         }
+        self.last_texture_version
+            .store(image_version, Ordering::Relaxed);
+        let sdf_bitmap = huozi.texture_pixels();
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                aspect: wgpu::TextureAspect::All,
+                texture: &self.texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+            },
+            sdf_bitmap.pixels(),
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(4 * sdf_bitmap.width()),
+                rows_per_image: Some(sdf_bitmap.height()),
+            },
+            wgpu::Extent3d {
+                width: sdf_bitmap.width(),
+                height: sdf_bitmap.height(),
+                depth_or_array_layers: 1,
+            },
+        );
+    }
+}
+
+pub struct TextRenderer {
+    gpu: Arc<TextGpu>,
+}
+
+impl TextRenderer {
+    pub fn new(gpu: Arc<TextGpu>) -> Self {
+        Self { gpu }
+    }
+
+    pub fn init_huozi_from_data(&self, font_data: Vec<u8>) {
+        text_runtime().init_huozi_from_data(font_data);
     }
 
     pub fn init_huozi_from_env(&self) {
-        let huozi = self.huozi.clone();
-        moyu_pal::task::spawn(async move {
-            let font_files = match &get_engine_config().font_file {
-                FontFile::Path(path) => vec![FontSourceConfig::Path(path.clone())],
-                FontFile::Sources(sources) => sources.clone(),
-            };
-            let mut font_sources = Vec::with_capacity(font_files.len());
-
-            for font_file in font_files {
-                let (path, alias, kind) = match font_file {
-                    FontSourceConfig::Path(path) => (path, None, None),
-                    FontSourceConfig::Source { path, alias, kind } => (path, alias, kind),
-                };
-                let asset_full_path = assets_dir().join(&path).unwrap();
-                info!("Loading font file: {}", asset_full_path);
-
-                match moyu_pal::fs::read(&asset_full_path).await {
-                    Ok(data) => {
-                        let source = match alias {
-                            Some(alias) => FontSource::with_alias(data, alias),
-                            None => FontSource::new(data),
-                        };
-                        let source = match kind {
-                            Some(FontSourceKind::Cjk) => {
-                                source.with_kind(huozi::FontSourceKind::Cjk)
-                            }
-                            Some(FontSourceKind::Western) => {
-                                source.with_kind(huozi::FontSourceKind::Western)
-                            }
-                            None => source,
-                        };
-                        font_sources.push(source);
-                    }
-                    Err(err) => error!("Failed to read font file {}: {err}", asset_full_path),
-                }
-            }
-
-            match Huozi::new(font_sources) {
-                Ok(huozi_instance) => {
-                    huozi.lock().replace(huozi_instance);
-                }
-                Err(err) => error!("Failed to initialize text renderer: {err}"),
-            }
-        });
+        text_runtime().init_huozi_from_env();
     }
 
     fn update_vertices(
@@ -351,11 +335,11 @@ impl Renderer for TextRenderer {
     }
 
     fn render_pipeline(&self) -> &RenderPipeline {
-        &self.pipeline
+        &self.gpu.pipeline
     }
 
     fn bind_group_layout(&self) -> &BindGroupLayout {
-        &self.bind_group_layout
+        &self.gpu.bind_group_layout
     }
 
     fn prepare(
@@ -366,7 +350,7 @@ impl Renderer for TextRenderer {
         _: &RendererUpdatePayload,
     ) {
         // update only when huozi is ready
-        let mut huozi = self.huozi.lock();
+        let mut huozi = text_runtime().lock();
         let Some(huozi) = huozi.as_mut() else {
             return;
         };
@@ -412,32 +396,7 @@ impl Renderer for TextRenderer {
                     end_cursor_position,
                 }));
 
-                let image_version = huozi.image_version();
-                if self.last_texture_version.load(Ordering::Relaxed) != image_version {
-                    self.last_texture_version
-                        .store(image_version, Ordering::Relaxed);
-
-                    let sdf_bitmap = huozi.texture_pixels();
-                    queue.write_texture(
-                        wgpu::TexelCopyTextureInfo {
-                            aspect: wgpu::TextureAspect::All,
-                            texture: &self.texture,
-                            mip_level: 0,
-                            origin: wgpu::Origin3d::ZERO,
-                        },
-                        sdf_bitmap.pixels(),
-                        wgpu::TexelCopyBufferLayout {
-                            offset: 0,
-                            bytes_per_row: Some(4 * sdf_bitmap.width()),
-                            rows_per_image: Some(sdf_bitmap.height()),
-                        },
-                        wgpu::Extent3d {
-                            width: sdf_bitmap.width(),
-                            height: sdf_bitmap.height(),
-                            depth_or_array_layers: 1,
-                        },
-                    );
-                }
+                self.gpu.ensure_atlas(queue, huozi);
             }
             Err(err_msg) => {
                 error!("{}", err_msg);
@@ -632,8 +591,8 @@ impl Renderer for TextRenderer {
 
             render_queue
                 .send(RenderCommand::Draw {
-                    pipeline: self.pipeline.clone(),
-                    bind_group: self.bind_group.clone(),
+                    pipeline: self.gpu.pipeline.clone(),
+                    bind_group: self.gpu.bind_group.clone(),
                     extra_bind_groups: vec![],
                     vertex_buffer: Some(vertex_buffer.clone()),
                     index_buffer: Some(index_buffer.clone()),
@@ -683,7 +642,7 @@ fn element_row(element: &UnitVertices) -> u32 {
 /// backgrounds are below the text, decorations above it; text and shapes both
 /// draw from shadow to stroke to fill.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum DrawLayer {
+pub(crate) enum DrawLayer {
     BackgroundShadow,
     BackgroundStroke,
     BackgroundFill,
@@ -693,7 +652,7 @@ enum DrawLayer {
     Decoration,
 }
 
-const DRAW_LAYERS: [DrawLayer; 7] = [
+pub(crate) const DRAW_LAYERS: [DrawLayer; 7] = [
     DrawLayer::BackgroundShadow,
     DrawLayer::BackgroundStroke,
     DrawLayer::BackgroundFill,
@@ -705,7 +664,7 @@ const DRAW_LAYERS: [DrawLayer; 7] = [
 
 /// Appends one element's vertices for a given layer; elements without that layer
 /// contribute nothing.
-fn push_layer(
+pub(crate) fn push_layer(
     vertices: &mut Vec<Vertex>,
     indices: &mut Vec<u16>,
     element: &UnitVertices,
@@ -755,7 +714,7 @@ fn push_layer(
 
 /// Appends a run of quads; every 4 consecutive vertices form one, expanded
 /// counter-clockwise as `[0, 1, 2, 0, 2, 3]`.
-fn push_quads(
+pub(crate) fn push_quads(
     vertices: &mut Vec<Vertex>,
     indices: &mut Vec<u16>,
     quads: &[Vertex],
@@ -779,4 +738,39 @@ fn push_quads(
             offset + 3,
         ]);
     }
+}
+
+/// Builds a transformed, tinted vertex mesh from Huozi glyph output.
+///
+/// The offset is applied in node-local space before the node transform, so
+/// callers can place content inside padding and apply scroll offsets.
+pub(crate) fn build_text_mesh(
+    glyphs: &[UnitVertices],
+    offset: (f32, f32),
+    transform: &Transform,
+    tint: &csscolorparser::Color,
+    opacity: f32,
+) -> (Vec<Vertex>, Vec<u16>) {
+    let mut vertices: Vec<Vertex> = Vec::with_capacity(glyphs.len() * 4 * 3);
+    let mut indices: Vec<u16> = Vec::with_capacity(glyphs.len() * 6);
+    for layer in DRAW_LAYERS {
+        for element in glyphs {
+            push_layer(&mut vertices, &mut indices, element, layer, None);
+        }
+    }
+    for vertex in &mut vertices {
+        let x = vertex.position[0] + offset.0;
+        let y = vertex.position[1] + offset.1;
+        let p = transform.transform_point3a(vec3a(x, y, 1.0));
+        vertex.position[0] = p.x;
+        vertex.position[1] = p.y;
+        let tint_a = tint.a * opacity;
+        vertex.color = [
+            vertex.color[0] * tint.r * tint_a,
+            vertex.color[1] * tint.g * tint_a,
+            vertex.color[2] * tint.b * tint_a,
+            vertex.color[3] * tint_a,
+        ];
+    }
+    (vertices, indices)
 }

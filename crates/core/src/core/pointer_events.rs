@@ -13,7 +13,7 @@ use crate::state::{
     ClickRecord, DeviceType, MOUSE_IDENTIFIER, MousePress, PointerLocation, PointerState,
     TapGesture,
 };
-use crate::traits::PointerEventKind;
+use crate::traits::{EditablePointerSource, PointerEventKind};
 use crate::utils::dispatch_event::dispatch_event;
 use crate::utils::hit_test::{get_local_logical_position, hit_test};
 
@@ -88,12 +88,28 @@ impl Core {
     /// Handle the pointer moving over the surface.
     pub(super) fn handle_cursor_moved(&self, physical_x: f64, physical_y: f64) {
         self.handle_pointer_move(physical_x, physical_y, MOUSE_IDENTIFIER);
+        self.route_editable_pointer_move(MOUSE_IDENTIFIER);
         self.handle_pointer_hover(
             MOUSE_IDENTIFIER,
             true,
             MouseEventSource::User,
             &mut DispatchRecord::disabled(),
         );
+    }
+
+    /// Routes a pointer move to the captured editable target, if any.
+    pub(super) fn route_editable_pointer_move(&self, identifier: i32) {
+        let Some((x, y)) = self.pointer_map.get(&identifier).map(|state| {
+            (
+                state.location.client_x as f32,
+                state.location.client_y as f32,
+            )
+        }) else {
+            return;
+        };
+        let modifiers = **self.modifiers_state.load();
+        self.editable
+            .handle_pointer_move(identifier, x, y, modifiers);
     }
 
     /// Handle the pointer leaving the surface.
@@ -447,14 +463,41 @@ impl Core {
         let target_id = *last_hover_node.node.read().base().id();
         let bubble_target_ids = last_hover_node.parent_ids.clone();
         let location = pointer_state.location;
-
-        self.editable.handle_pointer_down(target_id);
+        let now = self.instant.elapsed();
+        let position = (location.client_x as f32, location.client_y as f32);
+        let click_count = match pointer_state.last_click_streak.as_ref() {
+            Some(last)
+                if last.target_id == target_id
+                    && now.saturating_sub(last.at) <= DOUBLE_CLICK_INTERVAL
+                    && (last.x - position.0).powi(2) + (last.y - position.1).powi(2)
+                        <= DOUBLE_CLICK_DISTANCE * DOUBLE_CLICK_DISTANCE =>
+            {
+                (last.click_count % 3) + 1
+            }
+            _ => 1,
+        };
+        let editable_source = match source {
+            MouseEventSource::Synthetic => EditablePointerSource::TouchCompatibility,
+            MouseEventSource::User => EditablePointerSource::Pointer,
+        };
+        let modifiers = **self.modifiers_state.load();
+        self.editable.handle_pointer_press(
+            target_id,
+            identifier,
+            button,
+            click_count,
+            position.0,
+            position.1,
+            editable_source,
+            modifiers,
+        );
 
         // Record the press before dispatching, so the event's mask includes the button
         // being pressed.
         pointer_state.mouse_downs[button.index()] = Some(MousePress {
             node_id: target_id,
             parent_ids: bubble_target_ids.clone(),
+            click_count,
         });
         let buttons = buttons_mask(pointer_state);
 
@@ -508,6 +551,14 @@ impl Core {
         // The button is no longer held, so it drops out of the mask the event carries.
         let press = pointer_state.mouse_downs[button.index()].take();
         let buttons = buttons_mask(pointer_state);
+        let modifiers = **self.modifiers_state.load();
+        self.editable.handle_pointer_up(
+            identifier,
+            button,
+            location.client_x as f32,
+            location.client_y as f32,
+            modifiers,
+        );
 
         dispatch_event(self.mouse_event(
             MouseEventKind::MouseUp,
@@ -603,8 +654,20 @@ impl Core {
                         x: position.0,
                         y: position.1,
                         at: now,
+                        click_count: press.click_count,
                     });
                 }
+                pointer_state.last_click_streak = if press.click_count >= 3 {
+                    None
+                } else {
+                    Some(ClickRecord {
+                        target_id: press.node_id,
+                        x: position.0,
+                        y: position.1,
+                        at: now,
+                        click_count: press.click_count,
+                    })
+                };
             }
             PointerButton::Middle
             | PointerButton::Right
@@ -673,7 +736,17 @@ impl Core {
 
             match phase {
                 TouchPhase::Start => {
-                    self.editable.handle_pointer_down(target_id);
+                    let modifiers = **self.modifiers_state.load();
+                    self.editable.handle_pointer_press(
+                        target_id,
+                        identifier,
+                        PointerButton::Left,
+                        1,
+                        location.client_x as f32,
+                        location.client_y as f32,
+                        EditablePointerSource::Pointer,
+                        modifiers,
+                    );
 
                     dispatch_event(TouchEvent {
                         kind: TouchEventKind::TouchStart,
@@ -693,6 +766,13 @@ impl Core {
                     });
                 }
                 TouchPhase::Move => {
+                    let modifiers = **self.modifiers_state.load();
+                    self.editable.handle_pointer_move(
+                        identifier,
+                        location.client_x as f32,
+                        location.client_y as f32,
+                        modifiers,
+                    );
                     dispatch_event(TouchEvent {
                         kind: TouchEventKind::TouchMove,
                         target_id,
@@ -704,6 +784,14 @@ impl Core {
                     record.push("TouchMove");
                 }
                 TouchPhase::End => {
+                    let modifiers = **self.modifiers_state.load();
+                    self.editable.handle_pointer_up(
+                        identifier,
+                        PointerButton::Left,
+                        location.client_x as f32,
+                        location.client_y as f32,
+                        modifiers,
+                    );
                     dispatch_event(TouchEvent {
                         kind: TouchEventKind::TouchEnd,
                         target_id,
@@ -721,6 +809,13 @@ impl Core {
                     }
                 }
                 TouchPhase::Cancel => {
+                    let modifiers = **self.modifiers_state.load();
+                    self.editable.handle_pointer_cancel(
+                        identifier,
+                        location.client_x as f32,
+                        location.client_y as f32,
+                        modifiers,
+                    );
                     dispatch_event(TouchEvent {
                         kind: TouchEventKind::TouchCancel,
                         target_id,

@@ -13,14 +13,15 @@ export * from './runtime-globals';
 export * from './components/navigation';
 export * from './components/scroll-view';
 export type {
-	ControlSpriteProps,
-	ControlState,
-	ControlStateValue,
-	ControlTextStyle,
+  ControlSpriteProps,
+  ControlState,
+  ControlStateValue,
+  ControlTextStyle,
 } from './components/control';
 export * from './components/button';
 export * from './components/checkbox';
 export * from './components/input';
+export * from './components/textarea';
 export * from './components/radio';
 export * from './components/select';
 export * from './components/slider';

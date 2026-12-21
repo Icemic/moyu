@@ -2,7 +2,11 @@ use std::sync::Arc;
 
 use moyu_pal::sync::{Mutex, RwLock};
 
-use super::{ImeEvent, KeyInput, NodeLock, NodeMap, WindowSystem};
+use crate::core::PointerButton;
+use crate::traits::{EditablePointerEvent, EditablePointerKind, EditablePointerSource};
+use crate::utils::hit_test::get_local_logical_position;
+
+use super::{ImeEvent, KeyInput, KeyboardModifiers, NodeLock, NodeMap, WindowSystem};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ImeState {
@@ -11,9 +15,19 @@ enum ImeState {
     Enabled { target_id: u32 },
 }
 
+#[derive(Debug, Clone, Copy)]
+struct PointerCapture {
+    pointer_id: i32,
+    target_id: u32,
+    button: PointerButton,
+    click_count: u8,
+}
+
 struct EditableManagerState {
     active_target: Option<u32>,
     ime: ImeState,
+    pointer_capture: Option<PointerCapture>,
+    last_ime_rect: Option<(i32, i32, u32, u32)>,
 }
 
 pub struct EditableManager {
@@ -36,6 +50,8 @@ impl EditableManager {
             state: Mutex::new(EditableManagerState {
                 active_target: None,
                 ime: ImeState::Disabled,
+                pointer_capture: None,
+                last_ime_rect: None,
             }),
         }
     }
@@ -66,7 +82,13 @@ impl EditableManager {
     /// Clears the active focus before notifying the node so callbacks observe the
     /// final manager state. A detached node is still considered successfully cleared.
     pub(super) fn blur_active(&self) -> bool {
-        let Some(node_id) = self.state.lock().active_target.take() else {
+        let (active, _) = {
+            let mut state = self.state.lock();
+            state.pointer_capture = None;
+            state.last_ime_rect = None;
+            (state.active_target.take(), state.ime)
+        };
+        let Some(node_id) = active else {
             return false;
         };
         let Some(node) = self.node_map.get(&node_id).map(|node| node.clone()) else {
@@ -80,10 +102,158 @@ impl EditableManager {
         true
     }
 
-    pub(super) fn handle_pointer_down(&self, target_id: u32) {
-        if !self.focus(target_id) {
-            self.blur_active();
+    pub(super) fn handle_pointer_press(
+        &self,
+        target_id: u32,
+        pointer_id: i32,
+        button: PointerButton,
+        click_count: u8,
+        stage_x: f32,
+        stage_y: f32,
+        source: EditablePointerSource,
+        modifiers: KeyboardModifiers,
+    ) {
+        if source == EditablePointerSource::TouchCompatibility {
+            return;
         }
+        let focused = self.focus(target_id);
+        if !focused {
+            self.blur_active();
+            return;
+        }
+
+        let event = EditablePointerEvent {
+            kind: EditablePointerKind::Press,
+            x: 0.0,
+            y: 0.0,
+            button,
+            modifiers,
+            click_count,
+            source,
+        };
+        if self.dispatch_pointer_event(target_id, stage_x, stage_y, event)
+            && button == PointerButton::Left
+        {
+            self.state.lock().pointer_capture = Some(PointerCapture {
+                pointer_id,
+                target_id,
+                button,
+                click_count,
+            });
+        }
+    }
+
+    pub(super) fn handle_pointer_move(
+        &self,
+        pointer_id: i32,
+        stage_x: f32,
+        stage_y: f32,
+        modifiers: KeyboardModifiers,
+    ) {
+        let Some(capture) = self
+            .state
+            .lock()
+            .pointer_capture
+            .filter(|capture| capture.pointer_id == pointer_id)
+        else {
+            return;
+        };
+        if self.resolve_focus_target(capture.target_id).is_none() {
+            self.state.lock().pointer_capture = None;
+            return;
+        }
+        let event = EditablePointerEvent {
+            kind: EditablePointerKind::Move,
+            x: 0.0,
+            y: 0.0,
+            button: capture.button,
+            modifiers,
+            click_count: capture.click_count,
+            source: EditablePointerSource::Pointer,
+        };
+        self.dispatch_pointer_event(capture.target_id, stage_x, stage_y, event);
+    }
+
+    pub(super) fn handle_pointer_up(
+        &self,
+        pointer_id: i32,
+        button: PointerButton,
+        stage_x: f32,
+        stage_y: f32,
+        modifiers: KeyboardModifiers,
+    ) {
+        let capture = {
+            let mut state = self.state.lock();
+            match state.pointer_capture {
+                Some(capture) if capture.pointer_id == pointer_id && capture.button == button => {
+                    state.pointer_capture.take()
+                }
+                _ => None,
+            }
+        };
+        let Some(capture) = capture else {
+            return;
+        };
+        let event = EditablePointerEvent {
+            kind: EditablePointerKind::Up,
+            x: 0.0,
+            y: 0.0,
+            button: capture.button,
+            modifiers,
+            click_count: capture.click_count,
+            source: EditablePointerSource::Pointer,
+        };
+        self.dispatch_pointer_event(capture.target_id, stage_x, stage_y, event);
+    }
+
+    pub(super) fn handle_pointer_cancel(
+        &self,
+        pointer_id: i32,
+        stage_x: f32,
+        stage_y: f32,
+        modifiers: KeyboardModifiers,
+    ) {
+        let capture = {
+            let mut state = self.state.lock();
+            match state.pointer_capture {
+                Some(capture) if capture.pointer_id == pointer_id => state.pointer_capture.take(),
+                _ => None,
+            }
+        };
+        let Some(capture) = capture else {
+            return;
+        };
+        let event = EditablePointerEvent {
+            kind: EditablePointerKind::Cancel,
+            x: 0.0,
+            y: 0.0,
+            button: capture.button,
+            modifiers,
+            click_count: capture.click_count,
+            source: EditablePointerSource::Pointer,
+        };
+        self.dispatch_pointer_event(capture.target_id, stage_x, stage_y, event);
+    }
+
+    fn dispatch_pointer_event(
+        &self,
+        target_id: u32,
+        stage_x: f32,
+        stage_y: f32,
+        mut event: EditablePointerEvent,
+    ) -> bool {
+        let Some(node) = self.node_map.get(&target_id).map(|node| node.clone()) else {
+            return false;
+        };
+        let (x, y) = {
+            let node = node.read();
+            get_local_logical_position(node.as_ref(), stage_x, stage_y)
+        };
+        event.x = x;
+        event.y = y;
+        let mut node = node.write();
+        node.as_editable_target_mut()
+            .is_some_and(|editable| editable.handle_pointer_event(&event))
     }
 
     pub(super) fn handle_keyboard_input(&self, input: &KeyInput) {
@@ -101,6 +271,20 @@ impl EditableManager {
         }
     }
 
+    /// Routes a preedit update carrying the platform cursor range to the enabled target.
+    pub(super) fn handle_ime_preedit(&self, text: &str, cursor: Option<(usize, usize)>) {
+        let Some(target_id) = self.enabled_target() else {
+            return;
+        };
+        let Some(node) = self.node_map.get(&target_id).map(|node| node.clone()) else {
+            return;
+        };
+        let mut node = node.write();
+        if let Some(editable) = node.as_editable_target_mut() {
+            editable.handle_ime_preedit(text, cursor);
+        }
+    }
+
     /// Routes composition data only to the editable owned by the enabled IME state.
     ///
     /// `ImeEvent::Enabled` is a platform lifecycle notification, not an acknowledgement
@@ -111,6 +295,7 @@ impl EditableManager {
         };
 
         if matches!(event, ImeEvent::Enabled) {
+            self.state.lock().last_ime_rect = None;
             self.update_ime_cursor_area(target_id);
         }
         if !matches!(event, ImeEvent::Preedit(_) | ImeEvent::Commit(_)) {
@@ -213,6 +398,9 @@ impl EditableManager {
         };
 
         if let Some(allowed) = ime_allowed {
+            if allowed {
+                self.state.lock().last_ime_rect = None;
+            }
             if let Err(error) = self.window_system.set_ime_allowed(allowed) {
                 log::warn!("failed to update the input method state: {error}");
             }
@@ -278,9 +466,15 @@ impl EditableManager {
         let height = (stage_rect.height() * scale * scale_factor)
             .max(0.0)
             .round() as u32;
+        let next = (x, y, width, height);
+        if self.state.lock().last_ime_rect == Some(next) {
+            return;
+        }
 
         if let Err(error) = self.window_system.set_ime_cursor_area(x, y, width, height) {
             log::debug!("failed to update the IME cursor area: {error}");
+        } else {
+            self.state.lock().last_ime_rect = Some(next);
         }
     }
 }

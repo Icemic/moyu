@@ -3162,9 +3162,9 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "huozi"
-version = "0.29.0"
+version = "0.30.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "76cd6e3879a642b708d9e8ba32934854416a2effa3879fb147f5a8bb8499fa70"
+checksum = "10ae50f9323cfa88721a3cbd00bc4f3deae85e8571101451e0878170335f134d"
 dependencies = [
  "ab_glyph_rasterizer",
  "anyhow",
@@ -6838,9 +6838,9 @@ dependencies = [
 
 [[package]]
 name = "smallvec"
-version = "1.16.6"
+version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
 name = "smawk"
@@ -7462,15 +7462,16 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tiqian"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de45ab0c940a30fccdcbdae168904c738c05011f67d295bbc0932eebe78b7a95"
+checksum = "4392e288ee33157c31006eb782be99e18bf6e49b10a693976fe51e50840c2b7e"
 dependencies = [
  "hashbrown 0.17.2",
  "icu_properties",
  "log",
  "once_cell",
  "portable-atomic-util",
+ "smallvec",
 ]
 
 [[package]]

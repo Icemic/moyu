@@ -49,6 +49,9 @@ impl Core {
             WindowSystemEvent::Ime { event } => {
                 self.editable.handle_ime(&event);
             }
+            WindowSystemEvent::ImePreedit { text, cursor } => {
+                self.editable.handle_ime_preedit(&text, cursor);
+            }
             WindowSystemEvent::Focused(focused) => {
                 if !focused {
                     self.editable.blur_active();

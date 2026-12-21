@@ -2,6 +2,8 @@ mod animation;
 mod backdrop;
 mod clip;
 mod filter;
+#[cfg(feature = "text")]
+mod input;
 pub mod pass;
 mod shader;
 mod sprite;
@@ -14,6 +16,8 @@ pub use animation::*;
 pub use backdrop::*;
 pub use clip::*;
 pub use filter::*;
+#[cfg(feature = "text")]
+pub use input::*;
 pub use shader::*;
 pub use sprite::*;
 #[cfg(feature = "text")]

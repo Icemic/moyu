@@ -294,9 +294,15 @@ impl WinitWindowSystem {
                     modifiers: snapshot,
                 })
             }
-            WindowEvent::Ime(ime) => Some(WindowSystemEvent::Ime {
-                event: ime_event_from_winit(ime),
-            }),
+            WindowEvent::Ime(ime) => match ime {
+                winit::event::Ime::Preedit(text, cursor) => Some(WindowSystemEvent::ImePreedit {
+                    text: text.clone(),
+                    cursor: *cursor,
+                }),
+                _ => Some(WindowSystemEvent::Ime {
+                    event: ime_event_from_winit(ime),
+                }),
+            },
             WindowEvent::Focused(focused) => Some(WindowSystemEvent::Focused(*focused)),
             WindowEvent::Resized(physical_size) => Some(WindowSystemEvent::Resized {
                 physical_width: physical_size.width,
