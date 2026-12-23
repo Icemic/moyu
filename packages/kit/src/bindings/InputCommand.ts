@@ -4,4 +4,10 @@ export type InputCommand =
   | { subCommand: 'getState' }
   | { subCommand: 'setValue'; value: string }
   | { subCommand: 'setSelection'; anchor: number; focus: number }
-  | { subCommand: 'selectAll' };
+  | { subCommand: 'selectAll' }
+  | { subCommand: 'copy' }
+  | { subCommand: 'cut' }
+  | { subCommand: 'paste' }
+  | { subCommand: 'undo' }
+  | { subCommand: 'redo' }
+  | { subCommand: 'clearHistory' };

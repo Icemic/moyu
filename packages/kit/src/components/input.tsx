@@ -98,6 +98,12 @@ export interface InputHandle {
   getState(): InputState;
   setSelection(anchor: number, focus: number): void;
   selectAll(): void;
+  copy(): void;
+  cut(): void;
+  paste(): void;
+  undo(): void;
+  redo(): void;
+  clearHistory(): void;
 }
 
 interface TextInputBaseProps extends InputProps {
@@ -155,6 +161,8 @@ export const TextInputBase = forwardRef<InputHandle, TextInputBaseProps>(functio
     isComposing: false,
     compositionText: '',
     selection: { anchor: initialValue.length, focus: initialValue.length },
+    canUndo: false,
+    canRedo: false,
   });
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -184,7 +192,9 @@ export const TextInputBase = forwardRef<InputHandle, TextInputBaseProps>(functio
       previous.isComposing === nextState.isComposing &&
       previous.compositionText === nextState.compositionText &&
       previous.selection.anchor === nextState.selection.anchor &&
-      previous.selection.focus === nextState.selection.focus
+      previous.selection.focus === nextState.selection.focus &&
+      previous.canUndo === nextState.canUndo &&
+      previous.canRedo === nextState.canRedo
     ) {
       return;
     }
@@ -274,6 +284,24 @@ export const TextInputBase = forwardRef<InputHandle, TextInputBaseProps>(functio
       },
       selectAll: () => {
         inputRef.current?.executeCommand({ subCommand: 'selectAll' });
+      },
+      copy: () => {
+        inputRef.current?.executeCommand({ subCommand: 'copy' });
+      },
+      cut: () => {
+        inputRef.current?.executeCommand({ subCommand: 'cut' });
+      },
+      paste: () => {
+        inputRef.current?.executeCommand({ subCommand: 'paste' });
+      },
+      undo: () => {
+        inputRef.current?.executeCommand({ subCommand: 'undo' });
+      },
+      redo: () => {
+        inputRef.current?.executeCommand({ subCommand: 'redo' });
+      },
+      clearHistory: () => {
+        inputRef.current?.executeCommand({ subCommand: 'clearHistory' });
       },
     }),
     [],

@@ -7,4 +7,8 @@ export type InputChangeSource =
   | 'deleteForward'
   | 'deleteWordBackward'
   | 'deleteWordForward'
-  | 'insertLineBreak';
+  | 'insertLineBreak'
+  | 'cut'
+  | 'paste'
+  | 'undo'
+  | 'redo';

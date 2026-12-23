@@ -4,6 +4,7 @@ mod clip;
 mod editable;
 mod filter;
 mod input;
+mod input_history;
 mod linear_layout;
 mod shader;
 mod shader_slot;

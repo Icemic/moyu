@@ -29,6 +29,8 @@ use wgpu::Buffer;
 use crate::events::InputEvent;
 use crate::text_runtime::text_runtime;
 
+use super::input_history::{EditHistory, EditMergeKind, HistorySnapshot};
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
@@ -55,6 +57,8 @@ pub struct InputState {
     pub is_composing: bool,
     pub composition_text: String,
     pub selection: InputSelection,
+    pub can_undo: bool,
+    pub can_redo: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -68,6 +72,10 @@ pub enum InputChangeSource {
     DeleteWordBackward,
     DeleteWordForward,
     InsertLineBreak,
+    Cut,
+    Paste,
+    Undo,
+    Redo,
 }
 
 #[derive(Debug, Serialize, Deserialize, TS)]
@@ -78,6 +86,12 @@ pub enum InputCommand {
     SetValue { value: String },
     SetSelection { anchor: i32, focus: i32 },
     SelectAll,
+    Copy,
+    Cut,
+    Paste,
+    Undo,
+    Redo,
+    ClearHistory,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize, TS)]
@@ -173,7 +187,9 @@ pub struct Input {
     display_editor: Option<PlainEditor>,
     composition: Option<String>,
     pending_clear: bool,
-    pending_select_end: bool,
+    pending_selection: Option<(i32, i32)>,
+    history: EditHistory,
+    pre_compose_snapshot: Option<HistorySnapshot>,
 
     multiline: bool,
     disabled: bool,
@@ -261,7 +277,9 @@ impl Input {
             display_editor: None,
             composition: None,
             pending_clear: false,
-            pending_select_end: false,
+            pending_selection: None,
+            history: EditHistory::new(),
+            pre_compose_snapshot: None,
             multiline: false,
             disabled: false,
             read_only: false,
@@ -351,6 +369,7 @@ impl Input {
         let selection = self.editor.raw_selection();
         let anchor = self.raw_to_committed_scalar(selection.anchor().offset().value());
         let focus = self.raw_to_committed_scalar(selection.focus().offset().value());
+        let history_enabled = !self.disabled && !self.read_only && !self.secure_text_entry;
         InputState {
             selection: InputSelection {
                 anchor: scalar_to_utf16(&value, anchor),
@@ -359,7 +378,78 @@ impl Input {
             value,
             is_composing: self.composition.is_some(),
             composition_text: self.composition.clone().unwrap_or_default(),
+            can_undo: history_enabled && self.history.can_undo(),
+            can_redo: history_enabled && self.history.can_redo(),
         }
+    }
+
+    fn history_snapshot(&self) -> HistorySnapshot {
+        let selection = self.editor.raw_selection();
+        let anchor = self.raw_to_committed_scalar(selection.anchor().offset().value());
+        let focus = self.raw_to_committed_scalar(selection.focus().offset().value());
+        HistorySnapshot {
+            text: self.committed_text(),
+            selection: (anchor, focus),
+        }
+    }
+
+    fn record_edit(&mut self, before: HistorySnapshot, kind: EditMergeKind) {
+        if self.secure_text_entry {
+            return;
+        }
+        let after = self.history_snapshot();
+        self.history.record(before, after, kind);
+    }
+
+    fn selected_text(&self) -> Option<String> {
+        let selection = self.editor.raw_selection();
+        let anchor = selection.anchor().offset().value();
+        let focus = selection.focus().offset().value();
+        let (start, end) = (anchor.min(focus), anchor.max(focus));
+        if start == end {
+            return None;
+        }
+        let raw = self.editor.raw_text();
+        let start_byte = scalar_to_byte(raw, start);
+        let end_byte = scalar_to_byte(raw, end);
+        Some(raw[start_byte..end_byte].to_owned())
+    }
+
+    fn apply_history_snapshot(&mut self, snapshot: HistorySnapshot, source: InputChangeSource) {
+        let prev = self.state();
+        self.editor.set_text(&snapshot.text);
+        self.pending_clear = false;
+        let (anchor, focus) = snapshot.selection;
+        {
+            let mut guard = text_runtime().lock();
+            if let Some(huozi) = guard.as_mut() {
+                self.set_selection_scalars(huozi, anchor, focus);
+                self.pending_selection = None;
+            } else {
+                self.pending_selection = Some((anchor, focus));
+            }
+        }
+        self.after_state_change(prev, None, Some(source));
+    }
+
+    fn undo(&mut self) {
+        if self.disabled || self.read_only || self.secure_text_entry || self.composition.is_some() {
+            return;
+        }
+        let Some(snapshot) = self.history.undo() else {
+            return;
+        };
+        self.apply_history_snapshot(snapshot, InputChangeSource::Undo);
+    }
+
+    fn redo(&mut self) {
+        if self.disabled || self.read_only || self.secure_text_entry || self.composition.is_some() {
+            return;
+        }
+        let Some(snapshot) = self.history.redo() else {
+            return;
+        };
+        self.apply_history_snapshot(snapshot, InputChangeSource::Redo);
     }
 
     fn sync_layout_style(&mut self) {
@@ -475,6 +565,8 @@ impl Input {
         }
         let prev = self.state();
         self.editor.set_text(&value);
+        self.history.clear();
+        self.pre_compose_snapshot = None;
         self.pending_clear = false;
         let scalar_len = value.chars().count() as i32;
         {
@@ -482,9 +574,9 @@ impl Input {
             if let Some(huozi) = guard.as_mut() {
                 self.editor
                     .move_to_offset(huozi, ScalarOffset::new(scalar_len));
-                self.pending_select_end = false;
+                self.pending_selection = None;
             } else {
-                self.pending_select_end = true;
+                self.pending_selection = Some((scalar_len, scalar_len));
             }
         }
         self.after_programmatic_change(prev);
@@ -548,10 +640,8 @@ impl Input {
 
     /// Updates layout, geometry caches and optionally the glyph vertices.
     fn layout_update(&mut self, huozi: &mut huozi::Huozi, render_glyphs: bool) {
-        if self.pending_select_end {
-            let len = self.editor.raw_text().chars().count() as i32;
-            self.editor.move_to_offset(huozi, ScalarOffset::new(len));
-            self.pending_select_end = false;
+        if let Some((anchor, focus)) = self.pending_selection.take() {
+            self.set_selection_scalars(huozi, anchor, focus);
         }
         if self.secure_text_entry {
             self.refresh_display_editor(huozi);
@@ -921,6 +1011,7 @@ impl Input {
         let prev = self.state();
         self.editor.clear_compose();
         self.composition = None;
+        self.pre_compose_snapshot = None;
         self.pending_clear = false;
         self.after_state_change(prev, Some(CompositionChange::End), None);
     }
@@ -949,6 +1040,9 @@ impl Input {
         match self.composition.clone() {
             None => {
                 let prev = self.state();
+                // Capture the pre-compose document and selection before set_compose
+                // replaces any active selection.
+                self.pre_compose_snapshot = Some(self.history_snapshot());
                 self.editor.set_compose(&text, cursor);
                 self.composition = Some(text);
                 self.after_state_change(prev, Some(CompositionChange::Start), None);
@@ -982,6 +1076,10 @@ impl Input {
         let prev = self.state();
         let was_composing = self.composition.is_some();
         if was_composing {
+            let before = self
+                .pre_compose_snapshot
+                .take()
+                .unwrap_or_else(|| self.history_snapshot());
             if self.editor.is_composing() {
                 if text.is_empty() {
                     self.editor.clear_compose();
@@ -995,13 +1093,16 @@ impl Input {
             }
             self.composition = None;
             self.pending_clear = false;
+            self.record_edit(before, EditMergeKind::Atomic);
             self.after_state_change(
                 prev,
                 Some(CompositionChange::End),
                 Some(InputChangeSource::InsertCompositionText),
             );
         } else if !text.is_empty() {
+            let before = self.history_snapshot();
             self.editor.insert_or_replace_selection(&text);
+            self.record_edit(before, EditMergeKind::Atomic);
             self.after_state_change(prev, None, Some(InputChangeSource::InsertCompositionText));
         }
     }
@@ -1018,7 +1119,19 @@ impl Input {
             self.cancel_composition_internal();
         }
         let prev = self.state();
+        let before = self.history_snapshot();
+        let merge_kind = if before.selection.0 != before.selection.1
+            || source != InputChangeSource::InsertText
+            || text.contains('\n')
+        {
+            EditMergeKind::Atomic
+        } else {
+            EditMergeKind::Insert {
+                ends_with_whitespace: text.chars().last().is_some_and(char::is_whitespace),
+            }
+        };
         self.editor.insert_or_replace_selection(&text);
+        self.record_edit(before, merge_kind);
         self.after_state_change(prev, None, Some(source));
     }
 
@@ -1034,11 +1147,23 @@ impl Input {
             self.cancel_composition_internal();
         }
         let prev = self.state();
+        let before = self.history_snapshot();
+        let merge_kind = if before.selection.0 != before.selection.1 {
+            EditMergeKind::Atomic
+        } else {
+            match source {
+                InputChangeSource::DeleteBackward => EditMergeKind::DeleteBackward,
+                InputChangeSource::DeleteForward => EditMergeKind::DeleteForward,
+                _ => EditMergeKind::Atomic,
+            }
+        };
         op(&mut self.editor);
+        self.record_edit(before, merge_kind);
         self.after_state_change(prev, None, Some(source));
     }
 
     fn navigate(&mut self, op: impl FnOnce(&mut PlainEditor, &mut huozi::Huozi)) {
+        self.history.break_merge();
         let prev = self.state();
         {
             let mut guard = text_runtime().lock();
@@ -1134,17 +1259,33 @@ impl Input {
         let primary = modifiers.meta || (modifiers.ctrl && !modifiers.alt);
         let shift = modifiers.shift;
         let read_only = self.read_only;
-        if primary && (input.key.eq_ignore_ascii_case("a")) {
-            let prev = self.state();
-            {
-                let mut guard = text_runtime().lock();
-                let Some(huozi) = guard.as_mut() else {
-                    return;
-                };
-                self.editor.select_all(huozi);
+        if primary && !modifiers.alt {
+            if input.key.eq_ignore_ascii_case("a") {
+                self.history.break_merge();
+                let prev = self.state();
+                {
+                    let mut guard = text_runtime().lock();
+                    let Some(huozi) = guard.as_mut() else {
+                        return;
+                    };
+                    self.editor.select_all(huozi);
+                }
+                self.after_state_change(prev, None, None);
+                return;
             }
-            self.after_state_change(prev, None, None);
-            return;
+            if !shift && input.key.eq_ignore_ascii_case("z") {
+                self.undo();
+                return;
+            }
+            if shift && input.key.eq_ignore_ascii_case("z") {
+                self.redo();
+                return;
+            }
+            #[cfg(not(macos))]
+            if !shift && modifiers.ctrl && !modifiers.meta && input.key.eq_ignore_ascii_case("y") {
+                self.redo();
+                return;
+            }
         }
         match input.key.as_str() {
             "Escape" | "Tab" => return,
@@ -1284,6 +1425,7 @@ impl Input {
                 if self.composition.is_some() {
                     self.cancel_composition_internal();
                 }
+                self.history.break_merge();
                 let prev = self.state();
                 {
                     let mut guard = text_runtime().lock();
@@ -1364,6 +1506,8 @@ impl Node for Input {
             "scroll": [self.scroll_x, self.scroll_y],
             "scrollTarget": [self.target_scroll_x, self.target_scroll_y],
             "contentSize": [self.content_size.0, self.content_size.1],
+            "canUndo": state.can_undo,
+            "canRedo": state.can_redo,
         }))
     }
 
@@ -1420,6 +1564,10 @@ impl Node for Input {
         }
         if old_secure != self.secure_text_entry {
             self.display_editor = None;
+            if self.secure_text_entry {
+                self.history.clear();
+                self.pre_compose_snapshot = None;
+            }
         }
 
         let style_changed = old_text_style != self.text_style;
@@ -1523,6 +1671,7 @@ impl EditableTarget for Input {
     fn did_blur(&mut self) {
         self.focused = false;
         self.pointer_down = false;
+        self.history.break_merge();
         let state = self.state();
         self.send_event(InputEvent::Blur { state });
     }
@@ -1565,6 +1714,33 @@ impl EditableTarget for Input {
     fn handle_pointer_event(&mut self, event: &EditablePointerEvent) -> bool {
         self.handle_pointer(event)
     }
+
+    fn copy_selection(&self) -> Option<String> {
+        if self.disabled || self.secure_text_entry || self.composition.is_some() {
+            return None;
+        }
+        self.selected_text()
+    }
+
+    fn cut_selection(&mut self) -> Option<String> {
+        if self.disabled || self.read_only || self.secure_text_entry || self.composition.is_some() {
+            return None;
+        }
+        let text = self.selected_text()?;
+        let prev = self.state();
+        let before = self.history_snapshot();
+        self.editor.delete();
+        self.record_edit(before, EditMergeKind::Atomic);
+        self.after_state_change(prev, None, Some(InputChangeSource::Cut));
+        Some(text)
+    }
+
+    fn paste_text(&mut self, text: &str) {
+        if self.disabled || self.read_only || self.composition.is_some() {
+            return;
+        }
+        self.insert_text_with_source(text, InputChangeSource::Paste);
+    }
 }
 
 impl NodeEventSource for Input {
@@ -1583,6 +1759,7 @@ impl Command for Input {
                 if self.composition.is_some() {
                     return Ok(None);
                 }
+                self.history.break_merge();
                 let value = self.committed_text();
                 let prev = self.state();
                 let anchor = anchor.max(0) as u32;
@@ -1605,6 +1782,7 @@ impl Command for Input {
                 if self.composition.is_some() {
                     return Ok(None);
                 }
+                self.history.break_merge();
                 let prev = self.state();
                 {
                     let mut guard = text_runtime().lock();
@@ -1614,6 +1792,61 @@ impl Command for Input {
                     self.editor.select_all(huozi);
                 }
                 self.after_state_change(prev, None, None);
+                Ok(None)
+            }
+            InputCommand::Copy => {
+                if let Some(text) = self.copy_selection()
+                    && let Some(core) = moyu_core::core::try_get_core()
+                    && let Err(error) = core.window_system().write_clipboard_text(&text)
+                {
+                    log::debug!("failed to write clipboard text: {error}");
+                }
+                Ok(None)
+            }
+            InputCommand::Cut => {
+                if !self.disabled
+                    && !self.read_only
+                    && let Some(text) = self.copy_selection()
+                    && let Some(core) = moyu_core::core::try_get_core()
+                {
+                    match core.window_system().write_clipboard_text(&text) {
+                        Ok(()) => {
+                            self.cut_selection();
+                        }
+                        Err(error) => {
+                            log::debug!("failed to write clipboard text: {error}");
+                        }
+                    }
+                }
+                Ok(None)
+            }
+            InputCommand::Paste => {
+                if !self.disabled
+                    && !self.read_only
+                    && self.composition.is_none()
+                    && let Some(core) = moyu_core::core::try_get_core()
+                {
+                    match core.window_system().read_clipboard_text() {
+                        Ok(Some(text)) => self.paste_text(&text),
+                        Ok(None) => {}
+                        Err(error) => {
+                            log::debug!("failed to read clipboard text: {error}");
+                        }
+                    }
+                }
+                Ok(None)
+            }
+            InputCommand::Undo => {
+                self.undo();
+                Ok(None)
+            }
+            InputCommand::Redo => {
+                self.redo();
+                Ok(None)
+            }
+            InputCommand::ClearHistory => {
+                self.history.clear();
+                self.pre_compose_snapshot = None;
                 Ok(None)
             }
         }
