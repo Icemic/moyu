@@ -51,4 +51,19 @@ pub trait EditableTarget: Node {
     fn handle_ime_preedit(&mut self, text: &str, _cursor: Option<(usize, usize)>) {
         self.handle_ime(&ImeEvent::Preedit(text.to_owned()));
     }
+
+    /// Returns the currently selected text to copy, or `None` if copying is
+    /// disallowed or the selection is empty.
+    fn copy_selection(&self) -> Option<String> {
+        None
+    }
+
+    /// Cuts the currently selected text and returns it, or `None` if cutting is
+    /// disallowed or the selection is empty.
+    fn cut_selection(&mut self) -> Option<String> {
+        None
+    }
+
+    /// Inserts pasted plain text at the current selection.
+    fn paste_text(&mut self, _text: &str) {}
 }

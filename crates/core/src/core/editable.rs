@@ -3,6 +3,7 @@ use std::sync::Arc;
 use moyu_pal::sync::{Mutex, RwLock};
 
 use crate::core::PointerButton;
+use crate::events::KeyboardEventKind;
 use crate::traits::{EditablePointerEvent, EditablePointerKind, EditablePointerSource};
 use crate::utils::hit_test::get_local_logical_position;
 
@@ -265,6 +266,76 @@ impl EditableManager {
         let Some(node) = self.node_map.get(&node_id).map(|node| node.clone()) else {
             return;
         };
+
+        // Route clipboard shortcuts through the window system without holding node
+        // or manager locks across platform clipboard calls.
+        if input.kind == KeyboardEventKind::KeyDown {
+            let modifiers = input.modifiers;
+            let primary = modifiers.meta || (modifiers.ctrl && !modifiers.alt);
+            if primary && !modifiers.shift && !modifiers.alt {
+                if input.key.eq_ignore_ascii_case("c") {
+                    let text = {
+                        let node = node.read();
+                        node.as_editable_target()
+                            .and_then(|editable| editable.copy_selection())
+                    };
+                    if let Some(text) = text
+                        && let Err(error) = self.window_system.write_clipboard_text(&text)
+                    {
+                        log::debug!("failed to write clipboard text: {error}");
+                    }
+                    return;
+                }
+                if input.key.eq_ignore_ascii_case("x") {
+                    let text = {
+                        let node = node.read();
+                        node.as_editable_target().and_then(|editable| {
+                            (!editable.is_disabled() && !editable.is_read_only())
+                                .then(|| editable.copy_selection())
+                                .flatten()
+                        })
+                    };
+                    if let Some(text) = text {
+                        match self.window_system.write_clipboard_text(&text) {
+                            Ok(()) => {
+                                let mut node = node.write();
+                                if let Some(editable) = node.as_editable_target_mut() {
+                                    editable.cut_selection();
+                                }
+                            }
+                            Err(error) => {
+                                log::debug!("failed to write clipboard text: {error}");
+                            }
+                        }
+                    }
+                    return;
+                }
+                if input.key.eq_ignore_ascii_case("v") {
+                    let can_paste = {
+                        let node = node.read();
+                        node.as_editable_target().is_some_and(|editable| {
+                            !editable.is_disabled() && !editable.is_read_only()
+                        })
+                    };
+                    if can_paste {
+                        match self.window_system.read_clipboard_text() {
+                            Ok(Some(text)) => {
+                                let mut node = node.write();
+                                if let Some(editable) = node.as_editable_target_mut() {
+                                    editable.paste_text(&text);
+                                }
+                            }
+                            Ok(None) => {}
+                            Err(error) => {
+                                log::debug!("failed to read clipboard text: {error}");
+                            }
+                        }
+                    }
+                    return;
+                }
+            }
+        }
+
         let mut node = node.write();
         if let Some(editable) = node.as_editable_target_mut() {
             editable.handle_keyboard_input(input);

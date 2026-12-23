@@ -16,6 +16,7 @@ use moyu_core::core::{
     WindowSystemError, WindowSystemEvent, WindowSystemResult,
 };
 use moyu_core::events::{KeyboardEventKind, KeyboardLocation, WheelEventDeltaMode};
+use moyu_pal::clipboard::PlatformClipboard;
 use moyu_pal::config::{WindowState, get_engine_config};
 use moyu_pal::sync::Mutex;
 #[cfg(desktop)]
@@ -141,6 +142,7 @@ pub struct WinitWindowSystem {
     /// The state the engine last asked for, kept so a new image set can be applied
     /// without waiting for the pointer to move.
     last_cursor: Mutex<MoyuCursor>,
+    clipboard: PlatformClipboard,
 }
 
 impl WinitWindowSystem {
@@ -152,6 +154,7 @@ impl WinitWindowSystem {
             pending_cursors: Mutex::new(None),
             cursors: Mutex::new(HashMap::new()),
             last_cursor: Mutex::new(MoyuCursor::default()),
+            clipboard: PlatformClipboard::new(),
         }
     }
 
@@ -495,6 +498,14 @@ impl WindowSystem for WinitWindowSystem {
             PhysicalSize::new(width, height),
         );
         Ok(())
+    }
+
+    fn read_clipboard_text(&self) -> WindowSystemResult<Option<String>> {
+        self.clipboard.read_text().map_err(Into::into)
+    }
+
+    fn write_clipboard_text(&self, text: &str) -> WindowSystemResult<()> {
+        self.clipboard.write_text(text).map_err(Into::into)
     }
 
     fn pre_present_notify(&self) {

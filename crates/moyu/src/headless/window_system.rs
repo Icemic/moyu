@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use moyu_core::base::{CursorIcon, CursorImage, MoyuCursor};
 use moyu_core::core::{SurfaceMetrics, WindowSystem, WindowSystemError, WindowSystemResult};
+use moyu_pal::clipboard::MemoryClipboard;
 use moyu_pal::config::WindowState;
 
 /// A window system that has no window, no input method and no surface.
@@ -21,6 +22,7 @@ pub struct HeadlessWindowSystem {
     /// Size the surface reports, in physical pixels.
     surface_size: (u32, u32),
     quit_requested: AtomicBool,
+    clipboard: MemoryClipboard,
 }
 
 impl HeadlessWindowSystem {
@@ -28,6 +30,7 @@ impl HeadlessWindowSystem {
         Self {
             surface_size,
             quit_requested: AtomicBool::new(false),
+            clipboard: MemoryClipboard::new(),
         }
     }
 
@@ -109,6 +112,14 @@ impl WindowSystem for HeadlessWindowSystem {
         _height: u32,
     ) -> WindowSystemResult<()> {
         Err(WindowSystemError::Unsupported)
+    }
+
+    fn read_clipboard_text(&self) -> WindowSystemResult<Option<String>> {
+        self.clipboard.read_text().map_err(Into::into)
+    }
+
+    fn write_clipboard_text(&self, text: &str) -> WindowSystemResult<()> {
+        self.clipboard.write_text(text).map_err(Into::into)
     }
 
     fn pre_present_notify(&self) {}

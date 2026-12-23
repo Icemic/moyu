@@ -57,6 +57,15 @@ impl std::error::Error for WindowSystemError {
     }
 }
 
+impl From<moyu_pal::clipboard::ClipboardError> for WindowSystemError {
+    fn from(error: moyu_pal::clipboard::ClipboardError) -> Self {
+        match error {
+            moyu_pal::clipboard::ClipboardError::Unsupported => Self::Unsupported,
+            moyu_pal::clipboard::ClipboardError::Platform(error) => Self::Platform(error),
+        }
+    }
+}
+
 /// Result of a [`WindowSystem`] call.
 pub type WindowSystemResult<T> = Result<T, WindowSystemError>;
 
@@ -118,6 +127,17 @@ pub trait WindowSystem: Send + Sync + 'static {
         width: u32,
         height: u32,
     ) -> WindowSystemResult<()>;
+
+    /// Read plain text from the system clipboard. Returns `Ok(None)` when the
+    /// clipboard is empty or holds non-text data.
+    fn read_clipboard_text(&self) -> WindowSystemResult<Option<String>> {
+        Err(WindowSystemError::Unsupported)
+    }
+
+    /// Write plain text to the system clipboard.
+    fn write_clipboard_text(&self, _text: &str) -> WindowSystemResult<()> {
+        Err(WindowSystemError::Unsupported)
+    }
 
     /// Notify the platform that a frame is about to be presented.
     fn pre_present_notify(&self);
