@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
-import { Button, type InputChangeSource, type InputState, Input, TextArea } from '@momoyu-ink/kit';
-import { useState } from 'react';
+import { Button, type InputChangeSource, type InputHandle, type InputState, Input, TextArea } from '@momoyu-ink/kit';
+import { useRef, useState } from 'react';
 import { Panel } from '../components/chrome';
 import { BUTTON_SPRITE, BUTTON_TEXT_STYLE, COLOR, INPUT_BACKGROUND, INPUT_CARET, TEXT } from '../theme';
 
@@ -17,11 +17,12 @@ const INPUT_TEXT_STYLE = {
 const PLACEHOLDER_COLOR = COLOR.dim;
 
 function stateSummary(state: InputState): string {
-  return `value="${state.value}" · display="${state.value}${state.compositionText}" · selection=${state.selection.anchor}..${state.selection.focus} · composition="${state.compositionText}"`;
+  return `value="${state.value}" · display="${state.value}${state.compositionText}" · selection=${state.selection.anchor}..${state.selection.focus} · composition="${state.compositionText}" · undo=${state.canUndo} · redo=${state.canRedo}`;
 }
 
 export function InputPage() {
   const { t } = useLingui();
+  const basicInputRef = useRef<InputHandle>(null);
   const [controlledValue, setControlledValue] = useState(t`受控初始值`);
   const [controlledState, setControlledState] = useState<InputState | null>(null);
   const [readOnly, setReadOnly] = useState(true);
@@ -37,12 +38,13 @@ export function InputPage() {
       <Panel
         title={t`基础输入与 IME`}
         width={1504}
-        height={520}
-        note={t`支持任意位置光标、选区、拖拽、双击选词、三击选行、键盘导航和中文输入法候选窗。`}
+        height={590}
+        note={t`支持任意位置光标、选区、拖拽、双击选词、三击选行、剪贴板、撤销/重做、键盘导航和中文输入法候选窗。`}
       >
         <vbox gap={18}>
           <text {...TEXT.caption} text={t`非受控输入（autoFocus）`} />
           <Input
+            ref={basicInputRef}
             defaultValue="Moyu <纯文本> "
             placeholder={t`请输入内容`}
             placeholderColor={PLACEHOLDER_COLOR}
@@ -62,6 +64,44 @@ export function InputPage() {
             onCompositionUpdate={(state) => recordEvent('compositionUpdate', state)}
             onCompositionEnd={(state) => recordEvent('compositionEnd', state)}
           />
+          <hbox gap={12}>
+            <Button
+              sprite={{ ...BUTTON_SPRITE, targetWidth: 160, targetHeight: 48 }}
+              text="Copy"
+              textStyle={BUTTON_TEXT_STYLE}
+              onPress={() => basicInputRef.current?.copy()}
+            />
+            <Button
+              sprite={{ ...BUTTON_SPRITE, targetWidth: 160, targetHeight: 48 }}
+              text="Cut"
+              textStyle={BUTTON_TEXT_STYLE}
+              onPress={() => basicInputRef.current?.cut()}
+            />
+            <Button
+              sprite={{ ...BUTTON_SPRITE, targetWidth: 160, targetHeight: 48 }}
+              text="Paste"
+              textStyle={BUTTON_TEXT_STYLE}
+              onPress={() => basicInputRef.current?.paste()}
+            />
+            <Button
+              sprite={{ ...BUTTON_SPRITE, targetWidth: 160, targetHeight: 48 }}
+              text="Undo"
+              textStyle={BUTTON_TEXT_STYLE}
+              onPress={() => basicInputRef.current?.undo()}
+            />
+            <Button
+              sprite={{ ...BUTTON_SPRITE, targetWidth: 160, targetHeight: 48 }}
+              text="Redo"
+              textStyle={BUTTON_TEXT_STYLE}
+              onPress={() => basicInputRef.current?.redo()}
+            />
+            <Button
+              sprite={{ ...BUTTON_SPRITE, targetWidth: 200, targetHeight: 48 }}
+              text="Clear History"
+              textStyle={BUTTON_TEXT_STYLE}
+              onPress={() => basicInputRef.current?.clearHistory()}
+            />
+          </hbox>
           <text {...TEXT.caption} text={t`第二个输入框（用于焦点切换与选区）`} />
           <Input
             defaultValue={t`第二个输入框`}
