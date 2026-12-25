@@ -40,8 +40,8 @@
 ### Rust 构建与测试
 
 - 使用 `cargo build` 检查 Rust 代码。
-- **不要**用 `cargo test` 作为一般性检查手段——本仓库不提供单元测试。
-- **例外**：根 `package.json` 的 `generate:bindings` 脚本会运行 `cargo test export_bindings --workspace`，这是 `ts-rs` 的绑定导出机制（非单元测试）。只有在需要重新生成 `packages/kit/src/bindings/` 时才运行该脚本。
+- 使用 `cargo test` 测试相关代码。注意，你要加的是**对当前项目功能的测试**，而不是测试 Rust 编译器是否编译多了某个静态转换，或者某个外部库的什么功能。如果没什么要测的，就不要写任何测试。
+- 在必要的时候，可以增加少量测试以保证关键逻辑的可靠性；无须为每个功能点都增加测试；无须考虑测试覆盖。
 
 ---
 
@@ -286,7 +286,7 @@ Rust 侧用 `ts-rs` 的 `#[derive(TS)]` 标注需要导出的结构体/枚举。
 yarn generate:bindings
 ```
 
-该命令会清空 `packages/kit/src/bindings/`、运行 `cargo test export_bindings --workspace`，再用 `eslint --fix` 格式化。**修改了跨 JS/Rust 边界的类型后务必执行**。
+该命令会清空 `packages/kit/src/bindings/`、运行 `cargo test export_bindings --workspace`，再用 `eslint --fix` 格式化。**修改了跨 JS/Rust 边界的类型后务必执行**。**你必须使用 yarn 运行，不能手工执行内部步骤**。
 
 ### 资源管理
 
