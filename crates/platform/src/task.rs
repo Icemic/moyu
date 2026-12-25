@@ -15,9 +15,8 @@ pub type JoinHandle<T> = tokio::task::JoinHandle<T>;
 static HANDLE: InvisibleHand<Arc<Handle>> = InvisibleHand::new();
 
 #[cfg(native)]
-pub(crate) fn setup_async_runtime() -> VisibleHand<Arc<Handle>> {
-    let handle = Arc::new(tokio::runtime::Handle::current());
-    HANDLE.set(handle).expect("Failed to set handle.");
+pub(crate) fn setup_async_runtime(handle: Handle) -> VisibleHand<Arc<Handle>> {
+    HANDLE.set(Arc::new(handle)).expect("Failed to set handle.");
     HANDLE.intervent()
 }
 

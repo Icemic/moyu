@@ -120,29 +120,13 @@ impl WinitApplication {
 
     #[cfg(native)]
     fn refresh_frame_interval(&mut self) {
-        let reported = self
-            .window_system()
-            .window()
-            .current_monitor()
-            .and_then(|monitor| monitor.refresh_rate_millihertz());
-        let refresh_rate = match reported {
-            // Windows reports 0 or 1 Hz for the hardware default. winit uses millihertz.
-            #[cfg(windows)]
-            Some(rate @ (0 | 1_000)) => {
-                static WARNED: std::sync::Once = std::sync::Once::new();
-                WARNED.call_once(|| {
-                    log::warn!("Monitor reported {rate} mHz (hardware default); using 60 Hz");
-                });
-                60_000
-            }
-            Some(rate) if rate > 0 => rate,
-            _ => 60_000,
-        };
+        let next_frame_interval = moyu_winit::monitor_frame_interval(self.window_system().window());
         if !self.initialized {
-            log::info!("Monitor refresh rate: {refresh_rate} mHz");
+            log::info!(
+                "Monitor refresh rate: {:.1} Hz",
+                1.0 / next_frame_interval.as_secs_f64()
+            );
         }
-
-        let next_frame_interval = Duration::from_secs_f64(1000.0 / refresh_rate as f64);
 
         if self.frame_interval != next_frame_interval {
             log::info!(
@@ -211,15 +195,23 @@ impl WinitApplication {
 impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
     fn new_events(&mut self, _event_loop: &ActiveEventLoop, cause: StartCause) {
         #[cfg(native)]
-        if matches!(cause, StartCause::ResumeTimeReached { .. })
-            && self.initialized
-            && self.next_redraw_at.is_some()
-        {
-            let window_system = self.window_system();
-            let metrics = window_system.surface_metrics();
+        if matches!(cause, StartCause::ResumeTimeReached { .. }) && self.initialized {
+            let now = Instant::now();
+            if let Some(vm) = moyu_runtime::try_get_vm()
+                && vm
+                    .next_timer_deadline()
+                    .is_some_and(|deadline| deadline <= now)
+            {
+                vm.tick();
+            }
 
-            if metrics.physical_width > 0 && metrics.physical_height > 0 {
-                window_system.request_redraw();
+            if self.next_redraw_at.is_some_and(|deadline| deadline <= now) {
+                let window_system = self.window_system();
+                let metrics = window_system.surface_metrics();
+
+                if metrics.physical_width > 0 && metrics.physical_height > 0 {
+                    window_system.request_redraw();
+                }
             }
         }
     }
@@ -366,13 +358,17 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
 
         #[cfg(native)]
         {
-            let control_flow = if self.initialized {
-                self.next_redraw_at
-                    .map(ControlFlow::WaitUntil)
-                    .unwrap_or(ControlFlow::Wait)
-            } else {
-                ControlFlow::Wait
+            let timer_deadline = moyu_runtime::try_get_vm().and_then(|vm| vm.next_timer_deadline());
+            let next_wake = match (
+                self.initialized.then_some(self.next_redraw_at).flatten(),
+                timer_deadline,
+            ) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
             };
+            let control_flow = next_wake
+                .map(ControlFlow::WaitUntil)
+                .unwrap_or(ControlFlow::Wait);
             event_loop.set_control_flow(control_flow);
         }
     }

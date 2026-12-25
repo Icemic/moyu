@@ -33,9 +33,12 @@ pub fn is_headless() -> bool {
 
 #[cfg(native)]
 pub fn setup() -> VisibleHand<Arc<Handle>> {
-    use crate::task;
+    crate::task::setup_async_runtime(Handle::current())
+}
 
-    task::setup_async_runtime()
+#[cfg(native)]
+pub fn setup_with_runtime(handle: Handle) -> VisibleHand<Arc<Handle>> {
+    crate::task::setup_async_runtime(handle)
 }
 
 #[cfg(web)]

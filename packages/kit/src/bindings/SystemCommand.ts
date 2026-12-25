@@ -17,4 +17,7 @@ export type SystemCommand =
   | { subCommand: 'readFile'; path: string; format?: ReadFormat }
   | { subCommand: 'getParams' }
   | { subCommand: 'openUrl'; url: string }
+  | { subCommand: 'startDragWindow' }
+  | { subCommand: 'readClipboard' }
+  | { subCommand: 'writeClipboard'; text: string }
   | { subCommand: 'quit' };

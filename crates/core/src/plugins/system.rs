@@ -145,6 +145,11 @@ pub enum SystemCommand {
     OpenUrl {
         url: String,
     },
+    StartDragWindow,
+    ReadClipboard,
+    WriteClipboard {
+        text: String,
+    },
     Quit,
 }
 
@@ -310,6 +315,16 @@ impl Command for SystemPlugin {
                     ));
                 }
                 webbrowser::open(&url)?;
+            }
+            SystemCommand::StartDragWindow => {
+                self.core.window_system().start_drag_window()?;
+            }
+            SystemCommand::ReadClipboard => {
+                let text = self.core.window_system().read_clipboard_text()?;
+                return Ok(Some(to_js(&text)?));
+            }
+            SystemCommand::WriteClipboard { text } => {
+                self.core.window_system().write_clipboard_text(&text)?;
             }
             SystemCommand::Quit => {
                 self.core.quit();

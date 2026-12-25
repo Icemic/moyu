@@ -5,7 +5,7 @@ use std::ptr::null_mut;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use moyu_pal::config::get_engine_config;
 use moyu_pal::dir::entry_dir;
@@ -46,14 +46,13 @@ pub struct QuickVM {
     context: Context,
     /// emited timer ids to be executed in the next tick
     timer_tasks: Arc<Mutex<Vec<Rc<TimerTask>>>>,
-    instant: Instant,
     call_tasks: Arc<Mutex<VecDeque<(String, Vec<OwnedJsValue>, Sender<()>)>>>,
     async_tasks: Arc<Mutex<VecDeque<Box<dyn FnOnce(&Self) + Send>>>>,
     /// Promise resolvers registry - only accessed in QuickJS thread
     promise_resolvers: Arc<Mutex<HashMap<u64, PromiseResolvers>>>,
     /// Promise resolution task queue
     promise_tasks: Arc<Mutex<VecDeque<PromiseTask>>>,
-    wake_pending: AtomicBool,
+    wake_pending: Arc<AtomicBool>,
     to_be_closed: bool,
 }
 
@@ -62,7 +61,7 @@ pub struct TimerTask {
     kind: TimerTaskKind,
     timer_id: i32,
     duration: i32,
-    duration_until: u32,
+    deadline: Instant,
     callback: JsFunction,
 }
 
@@ -137,10 +136,11 @@ impl QuickVM {
         register_ops(&context);
 
         let timer_tasks = Arc::new(Mutex::new(Vec::new()));
-        let instant = Instant::now();
+        let wake_pending = Arc::new(AtomicBool::new(false));
 
         {
             let timer_tasks = timer_tasks.clone();
+            let wake_pending = wake_pending.clone();
             context
                 .add_callback("setTimeout", move |callback: JsFunction, duration: i32| {
                     let timer_id = unsafe {
@@ -148,17 +148,23 @@ impl QuickVM {
                         TIMER_ID
                     };
 
-                    let duration_until = duration as u32 + instant.elapsed().as_millis() as u32;
+                    let delay = Duration::from_millis(duration.max(0) as u64);
+                    let deadline = Instant::now() + delay;
 
                     let task = Rc::new(TimerTask {
                         kind: TimerTaskKind::Timeout,
                         timer_id,
                         duration,
-                        duration_until,
+                        deadline,
                         callback,
                     });
 
                     timer_tasks.lock().unwrap().push(task);
+
+                    // Wake the host event loop so WaitUntil incorporates the new deadline.
+                    if !wake_pending.swap(true, Ordering::Relaxed) {
+                        crate::invoke_vm_wake_hook();
+                    }
 
                     timer_id
                 })
@@ -167,6 +173,7 @@ impl QuickVM {
 
         {
             let timer_tasks = timer_tasks.clone();
+            let wake_pending = wake_pending.clone();
             context
                 .add_callback("setInterval", move |callback: JsFunction, duration: i32| {
                     let timer_id = unsafe {
@@ -174,17 +181,23 @@ impl QuickVM {
                         TIMER_ID
                     };
 
-                    let duration_until = duration as u32 + instant.elapsed().as_millis() as u32;
+                    let delay = Duration::from_millis(duration.max(0) as u64);
+                    let deadline = Instant::now() + delay;
 
                     let task = Rc::new(TimerTask {
                         kind: TimerTaskKind::Interval,
                         timer_id,
                         duration,
-                        duration_until,
+                        deadline,
                         callback,
                     });
 
                     timer_tasks.lock().unwrap().push(task);
+
+                    // Wake the host event loop so WaitUntil incorporates the new deadline.
+                    if !wake_pending.swap(true, Ordering::Relaxed) {
+                        crate::invoke_vm_wake_hook();
+                    }
 
                     timer_id
                 })
@@ -223,12 +236,11 @@ impl QuickVM {
         Self {
             context,
             timer_tasks,
-            instant,
             call_tasks: Arc::new(Mutex::new(VecDeque::new())),
             async_tasks: Arc::new(Mutex::new(VecDeque::new())),
             promise_resolvers: Arc::new(Mutex::new(HashMap::new())),
             promise_tasks: Arc::new(Mutex::new(VecDeque::new())),
-            wake_pending: AtomicBool::new(false),
+            wake_pending,
             to_be_closed: false,
         }
     }
@@ -512,6 +524,16 @@ impl QuickVM {
         }
     }
 
+    /// Earliest deadline among pending JS `setTimeout` and `setInterval` timers.
+    pub fn next_timer_deadline(&self) -> Option<Instant> {
+        self.timer_tasks
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|task| task.deadline)
+            .min()
+    }
+
     /// Tick the VM, executing all pending timers
     pub fn tick(&self) -> bool {
         if self.to_be_closed {
@@ -523,14 +545,11 @@ impl QuickVM {
         self.run_microtask_checkpoint();
 
         // filter out all tasks that are ready to be executed
+        let now = Instant::now();
         let timer_tasks = self.timer_tasks.lock().unwrap();
         let mut tasks_to_execute = timer_tasks
             .iter()
-            .filter_map(|task| {
-                let matched = task.duration_until <= self.instant.elapsed().as_millis() as u32;
-
-                if matched { Some(task.clone()) } else { None }
-            })
+            .filter_map(|task| (task.deadline <= now).then(|| task.clone()))
             .collect::<Vec<_>>();
 
         // drop the lock before executing the tasks to avoid deadlocks
@@ -544,23 +563,25 @@ impl QuickVM {
 
             // remove the task from the list
             let mut timer_tasks = self.timer_tasks.lock().unwrap();
-            if let Some(index) = timer_tasks
+            let removed = if let Some(index) = timer_tasks
                 .iter()
                 .position(|value| value.timer_id == task.timer_id)
             {
                 timer_tasks.remove(index);
-            }
+                true
+            } else {
+                false
+            };
 
-            // if the task is an interval, add it to the list again
-            if task.kind == TimerTaskKind::Interval {
-                let duration_until =
-                    task.duration as u32 + self.instant.elapsed().as_millis() as u32;
+            // Re-queue only if the interval was not cancelled during its callback.
+            if removed && task.kind == TimerTaskKind::Interval {
+                let deadline = Instant::now() + Duration::from_millis(task.duration.max(0) as u64);
 
                 timer_tasks.push(Rc::new(TimerTask {
                     kind: TimerTaskKind::Interval,
                     timer_id: task.timer_id,
                     duration: task.duration,
-                    duration_until,
+                    deadline,
                     callback: task.callback.clone(),
                 }));
             }
@@ -600,5 +621,213 @@ unsafe extern "C" fn host_promise_rejection_tracker(
                 .js_to_string()
                 .unwrap_or("Unknown reason".to_string())
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::AtomicUsize;
+    use std::sync::{Mutex, Once};
+    use std::time::{Duration, Instant};
+
+    use moyu_pal::config::{MoyuConfig, setup_with_config};
+
+    use super::*;
+
+    static TEST_MUTEX: Mutex<()> = Mutex::new(());
+    static INIT: Once = Once::new();
+    static WAKE_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+    fn init_vm_env() {
+        INIT.call_once(|| {
+            let _ = setup_with_config(MoyuConfig {
+                entry: Some("./index.json".to_string()),
+                ..Default::default()
+            });
+            crate::set_vm_wake_hook(Arc::new(|| {
+                WAKE_COUNT.fetch_add(1, Ordering::SeqCst);
+            }));
+        });
+    }
+
+    fn read_log(vm: &QuickVM) -> Vec<String> {
+        let joined = vm
+            .context()
+            .eval("globalThis.__log.join('|')", false)
+            .unwrap()
+            .js_to_string()
+            .unwrap();
+        if joined.is_empty() {
+            Vec::new()
+        } else {
+            joined.split('|').map(str::to_string).collect()
+        }
+    }
+
+    fn wait_for_tick(vm: &QuickVM, predicate: impl Fn() -> bool) {
+        let limit = Instant::now() + Duration::from_secs(2);
+        while !predicate() {
+            assert!(Instant::now() < limit, "timed out waiting for timer tick");
+            std::thread::sleep(Duration::from_millis(5));
+            vm.tick();
+        }
+    }
+
+    #[test]
+    fn set_timeout_orders_execution_updates_deadline_and_wakes_host() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        init_vm_env();
+
+        let vm = QuickVM::new();
+        let before_wake = WAKE_COUNT.load(Ordering::SeqCst);
+
+        vm.context()
+            .eval(
+                r#"
+                globalThis.__log = [];
+                setTimeout(() => globalThis.__log.push("slow"), 80);
+                setTimeout(() => globalThis.__log.push("fast"), 20);
+                "#,
+                false,
+            )
+            .unwrap();
+
+        assert_eq!(WAKE_COUNT.load(Ordering::SeqCst), before_wake + 1);
+        let first_deadline = vm.next_timer_deadline().expect("timer deadline expected");
+        assert!(first_deadline > Instant::now());
+
+        // Ticking immediately must not fire pending timers prematurely.
+        vm.tick();
+        assert!(read_log(&vm).is_empty());
+
+        wait_for_tick(&vm, || !read_log(&vm).is_empty());
+        assert_eq!(read_log(&vm), vec!["fast"]);
+        assert!(vm.next_timer_deadline().is_some());
+
+        wait_for_tick(&vm, || read_log(&vm).len() == 2);
+        assert_eq!(read_log(&vm), vec!["fast", "slow"]);
+        assert!(vm.next_timer_deadline().is_none());
+    }
+
+    #[test]
+    fn clear_timeout_cancels_timer_and_clears_deadline() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        init_vm_env();
+
+        let vm = QuickVM::new();
+        vm.context()
+            .eval(
+                r#"
+                globalThis.__log = [];
+                const id = setTimeout(() => globalThis.__log.push("fired"), 15);
+                clearTimeout(id);
+                "#,
+                false,
+            )
+            .unwrap();
+
+        assert!(vm.next_timer_deadline().is_none());
+        std::thread::sleep(Duration::from_millis(35));
+        vm.tick();
+        assert!(read_log(&vm).is_empty());
+    }
+
+    #[test]
+    fn set_interval_repeats_interleaves_microtasks_and_stops_on_clear() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        init_vm_env();
+
+        let vm = QuickVM::new();
+        vm.context()
+            .eval(
+                r#"
+                globalThis.__log = [];
+                let count = 0;
+                const id = setInterval(() => {
+                    count += 1;
+                    const n = count;
+                    globalThis.__log.push("tick" + n);
+                    Promise.resolve().then(() => globalThis.__log.push("micro" + n));
+                    if (count === 2) {
+                        clearInterval(id);
+                    }
+                }, 15);
+                "#,
+                false,
+            )
+            .unwrap();
+
+        wait_for_tick(&vm, || vm.next_timer_deadline().is_none());
+        assert_eq!(read_log(&vm), vec!["tick1", "micro1", "tick2", "micro2"]);
+    }
+
+    #[test]
+    fn on_vm_thread_and_zero_or_negative_timeout_execute_in_tick() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        init_vm_env();
+
+        let vm = QuickVM::new();
+        vm.context()
+            .eval(
+                r#"
+                globalThis.__log = [];
+                setTimeout(() => globalThis.__log.push("neg"), -10);
+                setTimeout(() => globalThis.__log.push("zero"), 0);
+                "#,
+                false,
+            )
+            .unwrap();
+
+        let before_wake = WAKE_COUNT.load(Ordering::SeqCst);
+        vm.on_vm_thread(|vm_ref| {
+            vm_ref
+                .context()
+                .eval("globalThis.__log.push('host')", false)
+                .unwrap();
+        });
+        assert!(WAKE_COUNT.load(Ordering::SeqCst) >= before_wake);
+
+        vm.tick();
+        let log = read_log(&vm);
+        assert_eq!(log.first().map(String::as_str), Some("host"));
+        assert_eq!(log.len(), 3);
+        assert!(log.iter().any(|entry| entry == "neg"));
+        assert!(log.iter().any(|entry| entry == "zero"));
+        assert!(vm.next_timer_deadline().is_none());
+    }
+
+    #[test]
+    fn chained_timeout_inside_callback_rearms_wake_and_deadline() {
+        let _guard = TEST_MUTEX.lock().unwrap();
+        init_vm_env();
+
+        let vm = QuickVM::new();
+        let wake_before_first = WAKE_COUNT.load(Ordering::SeqCst);
+
+        vm.context()
+            .eval(
+                r#"
+                globalThis.__log = [];
+                setTimeout(() => {
+                    globalThis.__log.push("first");
+                    setTimeout(() => globalThis.__log.push("second"), 40);
+                }, 10);
+                "#,
+                false,
+            )
+            .unwrap();
+
+        assert_eq!(WAKE_COUNT.load(Ordering::SeqCst), wake_before_first + 1);
+        let wake_before_chain = WAKE_COUNT.load(Ordering::SeqCst);
+
+        wait_for_tick(&vm, || !read_log(&vm).is_empty());
+        assert_eq!(read_log(&vm), vec!["first"]);
+        // tick() reset wake_pending before running the callback, so the chained timer must wake again.
+        assert_eq!(WAKE_COUNT.load(Ordering::SeqCst), wake_before_chain + 1);
+        assert!(vm.next_timer_deadline().is_some());
+
+        wait_for_tick(&vm, || read_log(&vm).len() == 2);
+        assert_eq!(read_log(&vm), vec!["first", "second"]);
+        assert!(vm.next_timer_deadline().is_none());
     }
 }

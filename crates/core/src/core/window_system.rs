@@ -100,6 +100,10 @@ pub trait WindowSystem: Send + Sync + 'static {
     ) -> WindowSystemResult<()>;
     /// Move the window to the center of its monitor.
     fn move_to_center(&self) -> WindowSystemResult<()>;
+    /// Start an interactive OS window drag using the current pointer gesture.
+    fn start_drag_window(&self) -> WindowSystemResult<()> {
+        Err(WindowSystemError::Unsupported)
+    }
     /// Give the window input focus.
     fn focus_window(&self);
     /// Show the cursor for the current state.

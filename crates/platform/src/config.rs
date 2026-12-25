@@ -298,14 +298,13 @@ pub async fn setup() {
     let mut args = pico_args::Arguments::from_env();
 
     #[cfg(desktop)]
-    let entry = {
-        args.opt_value_from_str("--entry")
-            .unwrap()
-            .unwrap_or_else(|| {
-                log::info!("No --entry argument provided, defaulting to ./index.json");
-                "./index.json".to_string()
-            })
-    };
+    let entry = args
+        .opt_value_from_str("--entry")
+        .unwrap()
+        .unwrap_or_else(|| {
+            log::info!("No --entry argument provided, defaulting to ./index.json");
+            "./index.json".to_string()
+        });
 
     // On Android the embedding activity can pass the entry through the launch intent,
     // which is how a dynamically generated entry (for example a local preview
@@ -341,7 +340,7 @@ pub async fn setup() {
         .get("__moyu_params")
         .map(|v| v.as_string().unwrap());
 
-    load_config(entry, params)
+    setup_with_entry(&entry, params)
         .await
         .unwrap_or_else(|error| show_fatal_error_and_exit(&error));
 }
@@ -352,11 +351,27 @@ pub async fn setup() {
 /// A caller that already knows where the project lives — the Godot extension takes the
 /// path from its node — uses this instead of [`setup`]: the error is returned rather
 /// than bringing the process down, so the caller can report it its own way.
-pub async fn setup_with_entry(entry: &str) -> Result<(), String> {
-    load_config(entry.to_string(), None).await
+pub async fn setup_with_entry(entry: &str, params: Option<String>) -> Result<(), String> {
+    load_config_from_entry(entry, params)
+        .await
+        .and_then(setup_with_config)
 }
 
-async fn load_config(mut entry: String, params: Option<String>) -> Result<(), String> {
+/// Normalize and install a programmatically constructed [`MoyuConfig`] into `MOYU_ENV`.
+/// Returns `Err` if configuration has already been initialized.
+pub fn setup_with_config(mut config: MoyuConfig) -> Result<(), String> {
+    config.normalize_multi_res_assets();
+    MOYU_ENV
+        .set(config)
+        .map_err(|_| "Engine configuration has already been initialized.".to_string())?;
+    log::info!("Configuration loaded");
+    Ok(())
+}
+
+/// Load a [`MoyuConfig`] from an entry file or URL without touching global `MOYU_ENV`
+/// or terminating the process on failure.
+async fn load_config_from_entry(entry: &str, params: Option<String>) -> Result<MoyuConfig, String> {
+    let mut entry = entry.to_string();
     loop {
         let entry_dir = parse_entry_dir(&entry);
         log::info!("loading entry file: {}", entry_dir);
@@ -390,10 +405,7 @@ async fn load_config(mut entry: String, params: Option<String>) -> Result<(), St
                     config.params = params.clone();
                 }
 
-                config.normalize_multi_res_assets();
-                MOYU_ENV.set(config).unwrap();
-                log::info!("Configuration loaded");
-                return Ok(());
+                return Ok(config);
             }
             Err(err) => {
                 log::error!("config file ({entry_dir}) cannot be loaded: {err:?}");

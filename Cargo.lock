@@ -4177,6 +4177,7 @@ dependencies = [
  "moyu_scenario",
  "moyu_steam",
  "moyu_video",
+ "moyu_winit",
  "tokio",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -4565,6 +4566,19 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "moyu_winit"
+version = "0.25.1"
+dependencies = [
+ "anyhow",
+ "cfg_aliases",
+ "log",
+ "moyu_core",
+ "moyu_pal",
+ "wgpu",
+ "winit",
 ]
 
 [[package]]

@@ -23,6 +23,7 @@ members = [
   "crates/spine",
   "crates/spine-abi",
   "crates/devtool",
+  "crates/winit",
 ]
 resolver = "2"
 
@@ -89,6 +90,7 @@ moyu_spine = {path = "crates/spine"}
 moyu_spine_abi = {path = "crates/spine-abi"}
 moyu_steam = {path = "crates/steam"}
 moyu_video = {path = "crates/video"}
+moyu_winit = {path = "crates/winit"}
 
 [patch.crates-io]
 # huozi = {path = "../huozi-rs"}
