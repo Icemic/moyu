@@ -22,7 +22,7 @@ ts-rs = {workspace = true}
 
 moyu_core = {workspace = true, features = ["js_runtime"]}
 moyu_macros = {workspace = true}
-moyu_pal = {workspace = true}
+moyu_pal = {workspace = true, features = ["symphonia"]}
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3"

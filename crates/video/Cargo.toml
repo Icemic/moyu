@@ -16,7 +16,7 @@ arc-swap = {workspace = true}
 log = {workspace = true}
 symphonia = {workspace = true}
 
-moyu_pal = {workspace = true}
+moyu_pal = {workspace = true, features = ["symphonia"]}
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 cpal = {workspace = true}

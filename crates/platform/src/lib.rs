@@ -6,6 +6,7 @@ mod file_log;
 pub mod fs;
 pub mod logger;
 pub mod platform;
+#[cfg(feature = "symphonia")]
 pub mod symphonia;
 pub mod sync;
 pub mod task;
