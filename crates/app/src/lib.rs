@@ -29,11 +29,12 @@ use moyu_nodes::nodes::Input;
 #[cfg(feature = "text")]
 use moyu_nodes::nodes::Text;
 use moyu_nodes::nodes::{
-    Animation, Backdrop, Clip, Editable, Filter, HBox, Shader, ShaderSlot, Sprite, VBox, Video,
+    Animation, Backdrop, Clip, Editable, Filter, HBox, Rect, Shader, ShaderSlot, Sprite, VBox,
+    Video,
 };
 use moyu_nodes::renderer::{
-    AnimationRenderer, BackdropRenderer, ClipRenderer, OffscreenPassRenderer, ShaderRenderer,
-    ShaderSlotRenderer, SpriteRenderer, VideoRenderer,
+    AnimationRenderer, BackdropRenderer, ClipRenderer, OffscreenPassRenderer, RectRenderer,
+    ShaderRenderer, ShaderSlotRenderer, SpriteRenderer, VideoRenderer,
 };
 #[cfg(feature = "text")]
 use moyu_nodes::renderer::{InputRenderer, TextGpu, TextRenderer};
@@ -63,6 +64,7 @@ pub fn register_builtins(core: &Arc<Core>) {
     core.register_node_type::<moyu_core::nodes::Container>("container");
     core.register_node_type::<VBox>("vbox");
     core.register_node_type::<HBox>("hbox");
+    core.register_node_type::<Rect>("rect");
     core.register_node_type::<Sprite>("sprite");
     #[cfg(feature = "text")]
     core.register_node_type::<Text>("text");
@@ -88,6 +90,10 @@ pub fn register_builtins(core: &Arc<Core>) {
     let format = graphics.output_format();
     let sample_count = graphics.sample_count();
 
+    graphics.register_renderer(
+        "rect",
+        Box::new(RectRenderer::new(device, format, sample_count)),
+    );
     graphics.register_renderer(
         "sprite",
         Box::new(SpriteRenderer::new(device, format, sample_count)),

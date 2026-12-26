@@ -11,8 +11,8 @@ struct InstanceInput {
     @location(6) local_bounds: vec4<f32>,
     @location(7) uv_bounds: vec4<f32>,
     @location(8) tint: vec4<f32>,
-    // (box_width, box_height, border_radius, unused)
-    @location(9) clip_params: vec4<f32>,
+    // (top_left, top_right, bottom_right, bottom_left)
+    @location(9) border_radii: vec4<f32>,
 };
 
 // Instance layout of the tiling pipeline: adds the repeat counts and mirror flag
@@ -35,7 +35,8 @@ struct PlainVertexOutput {
     @location(0) tex_coords: vec2<f32>,
     @location(1) tint: vec4<f32>,
     @location(2) local_pos: vec2<f32>,
-    @location(3) clip_params: vec4<f32>,
+    @location(3) box_size: vec2<f32>,
+    @location(4) border_radii: vec4<f32>,
 };
 
 // The tiling pipeline carries the slice bounds and pattern coordinates so the
@@ -92,8 +93,10 @@ fn vs_main(
 
     out.tex_coords = mix(instance.uv_bounds.xy, instance.uv_bounds.zw, model.position.xy);
     out.tint = instance.tint;
-    out.local_pos = model.position.xy * instance.clip_params.xy;
-    out.clip_params = instance.clip_params;
+    let box_size = abs(instance.local_bounds.zw - instance.local_bounds.xy);
+    out.local_pos = model.position.xy * box_size;
+    out.box_size = box_size;
+    out.border_radii = instance.border_radii;
     return out;
 }
 
@@ -129,11 +132,13 @@ var samp: sampler;
 fn fs_main(in: PlainVertexOutput) -> @location(0) vec4<f32> {
     let t = textureSample(texture, samp, in.tex_coords);
     var alpha = in.tint.a;
-    let radius = in.clip_params.z;
-    if (radius > 0.0) {
-        let half_size = in.clip_params.xy * 0.5;
-        let r = min(radius, min(half_size.x, half_size.y));
+    let r_in = max(in.border_radii, vec4<f32>(0.0));
+    if (max(max(r_in.x, r_in.y), max(r_in.z, r_in.w)) > 0.0) {
+        let half_size = in.box_size * 0.5;
         let p = in.local_pos - half_size;
+        let right = select(r_in.w, r_in.z, p.x >= 0.0);
+        let top = select(r_in.x, r_in.y, p.x >= 0.0);
+        let r = min(select(top, right, p.y >= 0.0), min(half_size.x, half_size.y));
         let q = abs(p) - half_size + vec2<f32>(r, r);
         let dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - r;
         let aa = max(fwidth(dist), 0.75);

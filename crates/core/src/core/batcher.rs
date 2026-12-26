@@ -39,6 +39,8 @@ struct LayerEntry {
 
 struct PlannerLayer {
     mask: u64,
+    /// When every item in this layer shares the same key, overlap checks can short-circuit.
+    uniform_key: Option<LayerKey>,
     items: Vec<LayerEntry>,
 }
 
@@ -77,10 +79,16 @@ impl LayerPlanner {
         while self.layers.len() <= target_layer {
             self.layers.push(PlannerLayer {
                 mask: 0,
+                uniform_key: None,
                 items: Vec::new(),
             });
         }
         let layer = &mut self.layers[target_layer];
+        if layer.items.is_empty() {
+            layer.uniform_key = Some(key);
+        } else if layer.uniform_key != Some(key) {
+            layer.uniform_key = None;
+        }
         layer.mask |= mask;
         layer.items.push(LayerEntry { bounds, mask, key });
         target_layer
@@ -99,6 +107,24 @@ impl LayerPlanner {
         for layer_idx in (0..self.layers.len()).rev() {
             let layer = &self.layers[layer_idx];
             if (layer.mask & mask) == 0 {
+                continue;
+            }
+            if layer.uniform_key == Some(key) {
+                if layer_idx == 0 {
+                    return min_layer;
+                }
+                for item in &layer.items {
+                    if (item.mask & mask) == 0 {
+                        continue;
+                    }
+                    let overlaps = match item.bounds {
+                        None => true,
+                        Some(item_bounds) => bounds_overlap(bounds, item_bounds),
+                    };
+                    if overlaps {
+                        return min_layer.max(layer_idx);
+                    }
+                }
                 continue;
             }
             for item in &layer.items {
@@ -489,5 +515,30 @@ mod tests {
             compute_cell_mask(Some(Bound::new(0.0, 0.0, 800.0, 800.0)), stage),
             u64::MAX
         );
+    }
+
+    #[test]
+    fn uniform_key_fast_path_handles_dense_same_key_and_elevates_mixed() {
+        let stage = (1280.0, 720.0);
+        let mut planner = LayerPlanner::new();
+        let bunny_key = instanced(1, 1);
+        let overlay_key = instanced(2, 0);
+
+        for i in 0..1000u32 {
+            let x = (i % 10) as f32 * 5.0;
+            let y = (i % 10) as f32 * 5.0;
+            let layer = planner.place(bunny_key, Some(Bound::new(x, y, x + 25.0, y + 32.0)), stage);
+            assert_eq!(layer, 0);
+        }
+
+        let overlay = planner.place(overlay_key, Some(Bound::new(0.0, 0.0, 50.0, 50.0)), stage);
+        assert_eq!(overlay, 1);
+
+        let disjoint = planner.place(
+            bunny_key,
+            Some(Bound::new(500.0, 500.0, 525.0, 532.0)),
+            stage,
+        );
+        assert_eq!(disjoint, 0);
     }
 }

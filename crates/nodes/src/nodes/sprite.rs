@@ -1,16 +1,17 @@
 use anyhow::Result;
 use arc_swap::ArcSwapOption;
-use moyu_macros::Node;
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-use wgpu::Buffer;
-
 use moyu_core::apply_patch;
+use moyu_core::core::render_command::InstanceData;
 use moyu_core::nodes::NodeBase;
 use moyu_core::traits::{Focusable, FocusablePayload, Node, NodeBaseTrait};
 use moyu_core::utils::convert::{JSValue, from_js};
 use moyu_core::utils::patch::Patch;
+use moyu_macros::Node;
 use moyu_resource::types::{Asset, AssetId};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::BorderRadius;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -73,13 +74,15 @@ pub struct Sprite {
     pub target_height: u32,
     /// (for normal mode with target dimensions) how the image fits the target box
     pub fit: SpriteFit,
-    /// uniform rounded-corner clip radius in stage logical pixels (`0` disables rounding)
-    pub border_radius: f32,
+    /// uniform or per-corner rounded clip radius in stage logical pixels
+    pub border_radius: BorderRadius,
 
     /// whether hit testing samples the texture alpha instead of only the rectangle
     pub alpha_hit_test: bool,
 
-    pub instance_buffer: Option<Buffer>,
+    pub cached_instances: Option<InstanceData>,
+    pub cached_instance_stride: u32,
+    pub cached_instance_count: u32,
 
     #[base]
     node_base: NodeBase,
@@ -99,9 +102,11 @@ impl Sprite {
             target_width: 0,
             target_height: 0,
             fit: SpriteFit::Fill,
-            border_radius: 0.0,
+            border_radius: BorderRadius::default(),
             alpha_hit_test: false,
-            instance_buffer: None,
+            cached_instances: None,
+            cached_instance_stride: 0,
+            cached_instance_count: 0,
             node_base: NodeBase::new(label),
         }
     }
@@ -186,7 +191,7 @@ pub struct SpriteProps {
     pub target_width: Patch<f32>,
     pub target_height: Patch<f32>,
     pub fit: Patch<SpriteFit>,
-    pub border_radius: Patch<f32>,
+    pub border_radius: Patch<BorderRadius>,
     pub alpha_hit_test: Patch<bool>,
 }
 
@@ -280,8 +285,7 @@ impl Node for Sprite {
         }, 0);
 
         apply_patch!(props.fit => self.fit, SpriteFit::Fill);
-        apply_patch!(props.border_radius => self.border_radius, 0.0_f32);
-        self.border_radius = self.border_radius.max(0.0);
+        apply_patch!(props.border_radius => self.border_radius, BorderRadius::default());
 
         apply_patch!(props.alpha_hit_test => self.alpha_hit_test, false);
 

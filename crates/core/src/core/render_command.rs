@@ -18,7 +18,7 @@ pub fn next_batch_resource_id() -> u64 {
 /// Sized to fit `RectInstance` (192B), `SpriteInstance` (128B), and `ShadowInstance` (96B).
 pub const INLINE_INSTANCE_CAPACITY: usize = 192;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum InstanceData {
     Inline {
         buf: [u8; INLINE_INSTANCE_CAPACITY],

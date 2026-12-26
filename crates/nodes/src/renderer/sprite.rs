@@ -3,7 +3,9 @@ use weak_table::WeakKeyHashMap;
 use wgpu::{util::DeviceExt, *};
 
 use moyu_core::base::{MVPMatrix, VertexDesc};
-use moyu_core::core::render_command::RenderCommand;
+use moyu_core::core::render_command::{
+    InstanceData as CmdInstanceData, InstancedDrawCommand, RenderCommand, next_batch_resource_id,
+};
 use moyu_core::traits::{Node, NodeBaseTrait, RendererUpdatePayload};
 use moyu_core::traits::{RenderCommandSender, Renderer};
 use moyu_resource::types::{Asset, AssetId, AssetKind, Texture, TextureStatus};
@@ -24,9 +26,9 @@ pub struct SpriteInstance {
     pub local_bounds: [f32; 4],
     pub uv_bounds: [f32; 4],
     pub tint: [f32; 4],
-    /// (box_width, box_height, border_radius, unused): rounded-corner clip metrics
-    /// in local logical pixels; `border_radius <= 0` disables SDF corner clipping.
-    pub clip_params: [f32; 4],
+    /// Per-corner rounded-corner clip radii `[top_left, top_right, bottom_right, bottom_left]`
+    /// in local logical pixels; all zeros disables SDF corner clipping.
+    pub border_radii: [f32; 4],
 }
 
 /// Instance layout of the tiling pipeline; only `repeat` and `mirror` nodes use it.
@@ -115,15 +117,6 @@ enum InstanceData {
     Tiling(Vec<SpriteTilingInstance>),
 }
 
-impl InstanceData {
-    fn bytes(&self) -> &[u8] {
-        match self {
-            InstanceData::Plain(instances) => bytemuck::cast_slice(instances),
-            InstanceData::Tiling(instances) => bytemuck::cast_slice(instances),
-        }
-    }
-}
-
 #[repr(C)]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct SpriteVertex {
@@ -161,14 +154,14 @@ fn calculate_sprite_instance(
 
     let local_bounds = [w0, h0, w1, h1];
     let uv_bounds = [x0, y0, x1, y1];
-    build_sprite_instance(node, local_bounds, uv_bounds, 0.0)
+    build_sprite_instance(node, local_bounds, uv_bounds, [0.0; 4])
 }
 
 fn build_sprite_instance(
     node: &dyn Node,
     local_bounds: [f32; 4],
     uv_bounds: [f32; 4],
-    border_radius: f32,
+    border_radii: [f32; 4],
 ) -> SpriteInstance {
     let global_transform = node.base().global_transform();
     let tint = node.base().tint();
@@ -179,8 +172,6 @@ fn build_sprite_instance(
         tint.b as f32,
         tint.a as f32 * opacity,
     ];
-    let box_w = (local_bounds[2] - local_bounds[0]).abs();
-    let box_h = (local_bounds[3] - local_bounds[1]).abs();
 
     SpriteInstance {
         transform_0: [
@@ -210,7 +201,7 @@ fn build_sprite_instance(
         local_bounds,
         uv_bounds,
         tint: tint_vec,
-        clip_params: [box_w, box_h, border_radius.max(0.0), 0.0],
+        border_radii,
     }
 }
 
@@ -222,7 +213,7 @@ fn calculate_fitted_sprite_instance(
     target_w: f32,
     target_h: f32,
     fit: SpriteFit,
-    border_radius: f32,
+    border_radii: [f32; 4],
 ) -> SpriteInstance {
     let [ax0, ay0, ax1, ay1] = *area;
     let src_w = (tex_width * (ax1 - ax0)).max(1.0);
@@ -263,17 +254,19 @@ fn calculate_fitted_sprite_instance(
         }
     };
 
-    build_sprite_instance(node, local_bounds, uv_bounds, border_radius)
+    build_sprite_instance(node, local_bounds, uv_bounds, border_radii)
 }
 
 pub struct SpriteRenderer {
+    pipeline_id: u64,
     pipeline: RenderPipeline,
+    tile_pipeline_id: u64,
     tile_pipeline: RenderPipeline,
     bind_group_layout: BindGroupLayout,
     sampler: Sampler,
     quad_buffer: Buffer,
     index_buffer: Buffer,
-    bind_group_map: WeakKeyHashMap<Weak<AssetId>, BindGroup>,
+    bind_group_map: WeakKeyHashMap<Weak<AssetId>, (u64, BindGroup)>,
     last_sweep: u64,
 }
 
@@ -423,7 +416,9 @@ impl SpriteRenderer {
         });
 
         Self {
+            pipeline_id: next_batch_resource_id(),
             pipeline,
+            tile_pipeline_id: next_batch_resource_id(),
             tile_pipeline,
             bind_group_layout,
             sampler,
@@ -534,7 +529,7 @@ impl Renderer for SpriteRenderer {
         node: &mut dyn Node,
         device: &Device,
         _: &Queue,
-        render_queue: &RenderCommandSender,
+        _render_queue: &RenderCommandSender,
         payload: &RendererUpdatePayload,
     ) {
         // (image_logical_size * image_scale_factor) / (screen_logical_size * screen_scale_factor) * coordinate_factor
@@ -561,6 +556,7 @@ impl Renderer for SpriteRenderer {
             if node.base_mut().pop_update_vertices() {
                 let instances = match node.mode {
                     SpriteMode::Normal => {
+                        let radii = node.border_radius.to_corners();
                         let inst = if node.target_width > 0 && node.target_height > 0 {
                             calculate_fitted_sprite_instance(
                                 node,
@@ -570,18 +566,13 @@ impl Renderer for SpriteRenderer {
                                 node.target_width as f32,
                                 node.target_height as f32,
                                 node.fit,
-                                node.border_radius,
+                                radii,
                             )
                         } else {
                             let [x0, y0, x1, y1] = node.area;
                             let w = tex_width * (x1 - x0);
                             let h = tex_height * (y1 - y0);
-                            build_sprite_instance(
-                                node,
-                                [0.0, 0.0, w, h],
-                                node.area,
-                                node.border_radius,
-                            )
+                            build_sprite_instance(node, [0.0, 0.0, w, h], node.area, radii)
                         };
                         InstanceData::Plain(vec![inst])
                     }
@@ -769,34 +760,43 @@ impl Renderer for SpriteRenderer {
                     }
                 };
 
-                let buf = instances.bytes();
-                let current_size = node.instance_buffer.as_ref().map(|b| b.size()).unwrap_or(0);
+                let (stride, count, bytes): (u32, u32, &[u8]) = match &instances {
+                    InstanceData::Plain(items) => {
+                        let stride = std::mem::size_of::<SpriteInstance>();
+                        let count = match node.mode {
+                            SpriteMode::Normal => items.len(),
+                            // The center slice is last, so blank draws the first 8 and skips it.
+                            SpriteMode::Nineslice => {
+                                if node.nine_slice_mode == NineSliceMode::Blank {
+                                    items.len().min(8)
+                                } else {
+                                    items.len()
+                                }
+                            }
+                        };
+                        (
+                            stride as u32,
+                            count as u32,
+                            bytemuck::cast_slice(&items[..count]),
+                        )
+                    }
+                    InstanceData::Tiling(items) => (
+                        std::mem::size_of::<SpriteTilingInstance>() as u32,
+                        items.len() as u32,
+                        bytemuck::cast_slice(items),
+                    ),
+                };
 
-                if node.instance_buffer.is_none() || current_size < buf.len() as u64 {
-                    let instance_buffer =
-                        device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                            label: Some("Sprite Instance Buffer"),
-                            contents: buf,
-                            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                        });
-
-                    node.instance_buffer = Some(instance_buffer);
-                } else {
-                    render_queue
-                        .send(RenderCommand::WriteBuffer {
-                            buffer: node.instance_buffer.as_ref().unwrap().clone(),
-                            offset: 0,
-                            data: buf.to_vec(),
-                            use_staging_belt: true,
-                        })
-                        .unwrap();
-                }
+                node.cached_instances = Some(CmdInstanceData::from_slice(bytes));
+                node.cached_instance_stride = stride;
+                node.cached_instance_count = count;
             }
 
             // create bind group if not exist
             if !self.bind_group_map.contains_key(texture_id) {
                 let bind_group = self.get_bind_group(device, &texture);
-                self.bind_group_map.insert(texture_id.clone(), bind_group);
+                self.bind_group_map
+                    .insert(texture_id.clone(), (next_batch_resource_id(), bind_group));
             }
         }
 
@@ -812,55 +812,47 @@ impl Renderer for SpriteRenderer {
     fn finish(&self) {}
 
     fn collect_commands(&self, node: &dyn Node, render_queue: &RenderCommandSender) {
-        let mut bind_group = None;
-        let mut instance_buffer = None;
-        let mut instance_count = 0;
-        let mut pipeline = &self.pipeline;
-
-        if let Some(sprite) = node.as_any().downcast_ref::<Sprite>() {
-            if let Some(texture_id) = sprite.texture_id.load().as_ref() {
-                bind_group = self.bind_group_map.get(texture_id);
-                instance_buffer = sprite.instance_buffer.clone();
-                // Only repeat and mirror need the tiling entry points and the wider
-                // instance layout they consume; every other draw stays on the plain
-                // pipeline.
-                pipeline = match sprite.mode {
-                    SpriteMode::Normal => &self.pipeline,
-                    SpriteMode::Nineslice => match sprite.nine_slice_mode {
-                        NineSliceMode::Repeat | NineSliceMode::Mirror => &self.tile_pipeline,
-                        NineSliceMode::Stretch | NineSliceMode::Blank => &self.pipeline,
-                    },
-                };
-                instance_count = match sprite.mode {
-                    SpriteMode::Normal => 1,
-                    // The center slice is last, so blank draws the first 8 and skips it.
-                    SpriteMode::Nineslice => {
-                        if sprite.nine_slice_mode == NineSliceMode::Blank {
-                            8
-                        } else {
-                            9
-                        }
-                    }
-                };
-            }
-        } else {
-            unreachable!()
+        let sprite = node.as_any().downcast_ref::<Sprite>().unwrap();
+        let Some(texture_id) = sprite.texture_id.load().as_ref().cloned() else {
+            return;
+        };
+        let Some((bind_group_id, bind_group)) = self.bind_group_map.get(&texture_id) else {
+            return;
+        };
+        let Some(instances) = sprite.cached_instances.as_ref() else {
+            return;
+        };
+        if sprite.cached_instance_count == 0 {
+            return;
         }
 
-        if let (Some(bind_group), Some(instance_buffer)) = (bind_group, instance_buffer) {
-            render_queue
-                .send(RenderCommand::Draw {
-                    pipeline: pipeline.clone(),
-                    bind_group: Some(bind_group.clone()),
-                    extra_bind_groups: vec![],
-                    vertex_buffer: Some(self.quad_buffer.clone()),
-                    index_buffer: Some(self.index_buffer.clone()),
-                    instance_buffer: Some(instance_buffer),
-                    count: 6,
-                    instance_count,
-                    bounds: Some(*node.base().global_content_bounds()),
-                })
-                .unwrap();
-        }
+        // Only repeat and mirror need the tiling entry points and the wider
+        // instance layout they consume; every other draw stays on the plain
+        // pipeline.
+        let (pipeline_id, pipeline) = match sprite.mode {
+            SpriteMode::Normal => (self.pipeline_id, &self.pipeline),
+            SpriteMode::Nineslice => match sprite.nine_slice_mode {
+                NineSliceMode::Repeat | NineSliceMode::Mirror => {
+                    (self.tile_pipeline_id, &self.tile_pipeline)
+                }
+                NineSliceMode::Stretch | NineSliceMode::Blank => (self.pipeline_id, &self.pipeline),
+            },
+        };
+
+        render_queue
+            .send(RenderCommand::DrawInstanced(InstancedDrawCommand {
+                pipeline_id,
+                pipeline: pipeline.clone(),
+                bind_group_id: *bind_group_id,
+                bind_group: Some(bind_group.clone()),
+                vertex_buffer: self.quad_buffer.clone(),
+                index_buffer: self.index_buffer.clone(),
+                index_count: 6,
+                bounds: Some(*node.base().global_content_bounds()),
+                instances: instances.clone(),
+                instance_stride: sprite.cached_instance_stride,
+                instance_count: sprite.cached_instance_count,
+            }))
+            .unwrap();
     }
 }

@@ -5,6 +5,7 @@ mod filter;
 #[cfg(feature = "text")]
 mod input;
 pub mod pass;
+mod rect;
 mod shader;
 mod sprite;
 #[cfg(feature = "text")]
@@ -18,6 +19,7 @@ pub use clip::*;
 pub use filter::*;
 #[cfg(feature = "text")]
 pub use input::*;
+pub use rect::*;
 pub use shader::*;
 pub use sprite::*;
 #[cfg(feature = "text")]
