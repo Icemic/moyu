@@ -1,0 +1,49 @@
+[package]
+authors = ["Icemic <bingfeng.web@gmail.com>"]
+description = "Embeddable GUI host library built on the Moyu engine."
+edition = "2024"
+license = "MPL-2.0"
+name = "myui"
+repository = "https://github.com/DeepSpaceMill/moyu"
+version.workspace = true
+
+[dependencies]
+anyhow = {workspace = true}
+log = {workspace = true}
+raw-window-handle = "0.6"
+serde = {workspace = true}
+ts-rs = {workspace = true}
+wgpu = {workspace = true}
+winit = {workspace = true}
+
+moyu_core = {workspace = true}
+moyu_debugger = {workspace = true}
+moyu_macros = {workspace = true}
+moyu_nodes = {workspace = true, default-features = false, features = ["text"]}
+moyu_ops = {workspace = true, features = ["text"]}
+moyu_pal = {workspace = true}
+moyu_winit = {workspace = true}
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+moyu_core = {workspace = true, features = ["js_runtime"]}
+moyu_runtime = {workspace = true}
+tokio = {workspace = true, features = ["rt-multi-thread"]}
+
+[target.'cfg(windows)'.dependencies]
+windows = {version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_WindowsAndMessaging",
+]}
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = {workspace = true}
+wasm-bindgen-futures = {workspace = true}
+web-sys = {workspace = true, features = ["Window", "Element", "Document", "HtmlElement", "HtmlCanvasElement"]}
+
+[target.'cfg(target_os = "android")'.dependencies]
+winit = {workspace = true, features = ["android-game-activity"]}
+
+[build-dependencies]
+cfg_aliases = {workspace = true}

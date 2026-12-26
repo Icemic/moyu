@@ -23,6 +23,7 @@ members = [
   "crates/spine",
   "crates/spine-abi",
   "crates/devtool",
+  "crates/myui",
   "crates/winit",
 ]
 resolver = "2"

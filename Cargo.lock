@@ -4440,7 +4440,6 @@ dependencies = [
  "env_logger",
  "fast-glob",
  "jni",
- "lazy_static",
  "log",
  "log-panics",
  "native-dialog",
@@ -4608,6 +4607,33 @@ name = "multiversion_no_op"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
+
+[[package]]
+name = "myui"
+version = "0.25.1"
+dependencies = [
+ "anyhow",
+ "cfg_aliases",
+ "log",
+ "moyu_core",
+ "moyu_debugger",
+ "moyu_macros",
+ "moyu_nodes",
+ "moyu_ops",
+ "moyu_pal",
+ "moyu_runtime",
+ "moyu_winit",
+ "raw-window-handle",
+ "serde",
+ "tokio",
+ "ts-rs",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+ "windows 0.62.2",
+ "winit",
+]
 
 [[package]]
 name = "naga"
