@@ -12,4 +12,6 @@ export const primitives: Primitives[] = [
   'backdrop',
   'animation',
   'video',
+  'live2d',
+  'spine',
 ];

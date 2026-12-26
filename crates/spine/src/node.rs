@@ -175,7 +175,11 @@ pub enum SpineCommand {
         #[ts(optional)]
         mix: Option<f32>,
     },
-    ClearTracks,
+    /// Clears every track; a positive `mix` fades out instead of stopping.
+    ClearTracks {
+        #[ts(optional)]
+        mix: Option<f32>,
+    },
     /// Sets the mix duration used when no specific pair is configured.
     SetDefaultMix {
         duration: f32,
@@ -383,8 +387,10 @@ impl Command for SpineNode {
                     result?;
                     Ok(None)
                 }
-                SpineCommand::ClearTracks => {
-                    let result = self.with_context(|context, model| context.clear_tracks(model))?;
+                SpineCommand::ClearTracks { mix } => {
+                    let result = self.with_context(|context, model| {
+                        context.clear_tracks(model, mix.unwrap_or(0.0))
+                    })?;
                     result?;
                     Ok(None)
                 }

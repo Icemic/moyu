@@ -60,7 +60,7 @@ type QueryPageFn = unsafe extern "C" fn(u32, i32, *mut PageDesc) -> i32;
 type UpdateFn = unsafe extern "C" fn(u32, *const UpdateDesc) -> i32;
 type FrameFn = unsafe extern "C" fn(u32, *mut FrameDesc) -> i32;
 type ClearTrackFn = unsafe extern "C" fn(u32, i32, f32) -> i32;
-type ClearTracksFn = unsafe extern "C" fn(u32) -> i32;
+type ClearTracksFn = unsafe extern "C" fn(u32, f32) -> i32;
 type SetDefaultMixFn = unsafe extern "C" fn(u32, f32) -> i32;
 type ResetToSetupPoseFn = unsafe extern "C" fn(u32) -> i32;
 type ResetPhysicsFn = unsafe extern "C" fn(u32) -> i32;
@@ -302,8 +302,8 @@ impl PluginContext {
         self.check(unsafe { (self.clear_track)(model, track, mix) })
     }
 
-    pub fn clear_tracks(&self, model: u32) -> PluginResult<()> {
-        self.check(unsafe { (self.clear_tracks)(model) })
+    pub fn clear_tracks(&self, model: u32, mix: f32) -> PluginResult<()> {
+        self.check(unsafe { (self.clear_tracks)(model, mix) })
     }
 
     pub fn set_default_mix(&self, model: u32, duration: f32) -> PluginResult<()> {

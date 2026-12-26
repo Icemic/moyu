@@ -26,7 +26,7 @@ export type SpineCommand =
       time?: number;
     }
   | { subCommand: 'clearTrack'; track: number; mix?: number }
-  | { subCommand: 'clearTracks' }
+  | { subCommand: 'clearTracks'; mix?: number }
   | { subCommand: 'setDefaultMix'; duration: number }
   | { subCommand: 'setMix'; from: string; to: string; duration: number }
   | { subCommand: 'setAttachment'; slot: string; name: string }
