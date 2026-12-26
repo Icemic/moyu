@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::collections::HashMap;
 #[cfg(native)]
 use std::future::Future;
 #[cfg(native)]
@@ -53,10 +54,19 @@ pub struct ShaderPassBuiltins {
     pub stage_size: [f32; 2],
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum PipelineCacheKey {
+    Builtin { sample_count: u32 },
+    Custom { source: String, sample_count: u32 },
+}
+
 pub struct ShaderPass {
     format: TextureFormat,
     sample_count: u32,
     bind_group_layout: BindGroupLayout,
+    pipeline_layout: PipelineLayout,
+    vertex_module: ShaderModule,
+    pipeline_cache: HashMap<PipelineCacheKey, RenderPipeline>,
     sampler: Sampler,
     dummy_view: TextureView,
 }
@@ -198,10 +208,27 @@ impl ShaderPass {
         });
         let dummy_view = dummy_texture.create_view(&TextureViewDescriptor::default());
 
+        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: Some("Shader Pipeline Layout"),
+            bind_group_layouts: &[
+                Some(&MVPMatrix::bind_group_layout(device)),
+                Some(&bind_group_layout),
+            ],
+            immediate_size: 0,
+        });
+
+        let vertex_module = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("Shader Vertex Module"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("shaders/shader_vertex.wgsl").into()),
+        });
+
         Self {
             format,
             sample_count,
             bind_group_layout,
+            pipeline_layout,
+            vertex_module,
+            pipeline_cache: HashMap::new(),
             sampler,
             dummy_view,
         }
@@ -272,32 +299,38 @@ impl ShaderPass {
     }
 
     pub fn compile_pipeline(
-        &self,
+        &mut self,
         device: &Device,
         shader_source: &ShaderNodeSource,
         sample_count: u32,
     ) -> Result<RenderPipeline, String> {
-        let vertex_module = device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("Shader Vertex Module"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("shaders/shader_vertex.wgsl").into()),
-        });
-
-        let fragment_source = match shader_source {
-            ShaderNodeSource::Builtin { .. } => {
-                Cow::Borrowed(include_str!("shaders/shader_transition_builtin.wgsl"))
-            }
+        let (cache_key, fragment_source) = match shader_source {
+            ShaderNodeSource::Builtin { .. } => (
+                PipelineCacheKey::Builtin { sample_count },
+                Cow::Borrowed(include_str!("shaders/shader_transition_builtin.wgsl")),
+            ),
             ShaderNodeSource::Raw { content, .. }
             | ShaderNodeSource::File {
                 content: Some(content),
                 ..
-            } => Cow::Owned(format!(
-                "{}\n\n{content}",
-                include_str!("shaders/shader_raw_helpers.wgsl")
-            )),
+            } => (
+                PipelineCacheKey::Custom {
+                    source: content.clone(),
+                    sample_count,
+                },
+                Cow::Owned(format!(
+                    "{}\n\n{content}",
+                    include_str!("shaders/shader_raw_helpers.wgsl")
+                )),
+            ),
             ShaderNodeSource::File { content: None, .. } => {
                 return Err("shader file content is not loaded".to_owned());
             }
         };
+
+        if let Some(cached) = self.pipeline_cache.get(&cache_key) {
+            return Ok(cached.clone());
+        }
 
         #[cfg(native)]
         let error_scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -307,20 +340,11 @@ impl ShaderPass {
             source: wgpu::ShaderSource::Wgsl(fragment_source),
         });
 
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            label: Some("Shader Pipeline Layout"),
-            bind_group_layouts: &[
-                Some(&MVPMatrix::bind_group_layout(device)),
-                Some(&self.bind_group_layout),
-            ],
-            immediate_size: 0,
-        });
-
         let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
             label: Some("Shader Pipeline"),
-            layout: Some(&pipeline_layout),
+            layout: Some(&self.pipeline_layout),
             vertex: VertexState {
-                module: &vertex_module,
+                module: &self.vertex_module,
                 entry_point: Some("vs_main"),
                 buffers: &[],
                 compilation_options: Default::default(),
@@ -355,6 +379,7 @@ impl ShaderPass {
             }
         }
 
+        self.pipeline_cache.insert(cache_key, pipeline.clone());
         Ok(pipeline)
     }
 
