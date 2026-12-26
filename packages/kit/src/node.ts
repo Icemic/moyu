@@ -1,6 +1,7 @@
 import type { Command } from './commands';
 import type { BubbleEvent } from './events/base';
 import * as moyu from './moyu';
+import type { NodeBounds } from './moyu';
 import { STATE } from './state';
 
 export class Node {
@@ -65,6 +66,10 @@ export class Node {
 
   public executeCommand(payload: Command) {
     return moyu.executeNodeCommand(this.nodeId, payload);
+  }
+
+  public getBounds(): NodeBounds {
+    return moyu.getNodeBounds(this.nodeId);
   }
 }
 

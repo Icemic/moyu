@@ -1,7 +1,7 @@
 export * from './react';
 import * as moyu from './moyu';
 import './sandbox';
-export { executeNodeCommand, executePluginCommand } from './moyu';
+export { executeNodeCommand, executePluginCommand, getNodeBounds, type NodeBounds } from './moyu';
 export * from './spring';
 export type * from './declaration';
 export * from './events';
@@ -26,6 +26,8 @@ export * from './components/radio';
 export * from './components/select';
 export * from './components/slider';
 export * from './components/window-drag-region';
+export * from './components/portal';
+export * from './components/box-shadow';
 export * from './debug';
 export * from './hooks';
 export * from './system';

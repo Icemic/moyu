@@ -58,6 +58,17 @@ export function updateProps(nodeId: number, props: Record<string, any>) {
   moyu.pushCommand('update_props', [nodeId, props]);
 }
 
+export interface NodeBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function getNodeBounds(nodeId: number): NodeBounds {
+  return moyu.pushCommand('get_node_bounds', [nodeId]) as NodeBounds;
+}
+
 export function focusEditable(nodeId: number) {
   moyu.pushCommand('focus_editable', [nodeId]);
 }
