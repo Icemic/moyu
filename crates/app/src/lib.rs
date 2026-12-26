@@ -98,7 +98,10 @@ pub fn register_builtins(core: &Arc<Core>) {
         "sprite",
         Box::new(SpriteRenderer::new(device, format, sample_count)),
     );
-    graphics.register_renderer("clip", Box::new(ClipRenderer::new(device, format)));
+    graphics.register_renderer(
+        "clip",
+        Box::new(ClipRenderer::new(device, format, sample_count)),
+    );
     graphics.register_renderer(
         "filter",
         Box::new(OffscreenPassRenderer::new(device, format, sample_count)),
