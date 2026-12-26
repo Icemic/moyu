@@ -4417,6 +4417,7 @@ dependencies = [
  "moyu_nodes",
  "moyu_pal",
  "moyu_runtime",
+ "serde",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

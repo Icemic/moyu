@@ -228,3 +228,28 @@ pub fn update_props(node_id: u32, mut props: JSValue) -> Result<(), std::string:
 
     Ok(())
 }
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+struct NodeBounds {
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+}
+
+/// Return a node's current stage-space bounding box (`global_content_bounds`).
+#[cfg_attr(web, wasm_bindgen)]
+#[cfg_attr(native, moyu_bindgen)]
+pub fn get_node_bounds(node_id: u32) -> Result<JSValue, std::string::String> {
+    let core = get_core();
+    let node_map = core.node_map();
+    let node = get_node(&node_map, node_id)?;
+    let bounds = *node.read().base().global_content_bounds();
+    let rect = NodeBounds {
+        x: bounds.min_x(),
+        y: bounds.min_y(),
+        width: bounds.width(),
+        height: bounds.height(),
+    };
+    moyu_core::utils::convert::to_js(&rect).map_err(|e| e.to_string())
+}

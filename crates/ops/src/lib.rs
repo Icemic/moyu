@@ -83,6 +83,7 @@ fn receive_command(
         "remove_child" => remove_child(context, command_args),
         "remove_child_at" => remove_child_at(context, command_args),
         "update_props" => update_props(context, command_args),
+        "get_node_bounds" => get_node_bounds(context, command_args),
         "focus_editable" => focus_editable(context, command_args),
         "blur_editable" => blur_editable(context, command_args),
         _ => Err(anyhow::anyhow!("Unknown command '{}'", command_name)),
