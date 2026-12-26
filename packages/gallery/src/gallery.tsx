@@ -21,6 +21,7 @@ import { LayoutsPage } from './pages/layouts';
 import { Live2dPage } from './pages/live2d';
 import { PrimitivesPage } from './pages/primitives';
 import { RawShadersPage } from './pages/raw-shaders';
+import { RectPage } from './pages/rect';
 import { ShaderTransitionsPage } from './pages/shader-transitions';
 import { SpinePage } from './pages/spine';
 import { SpringTransitionsPage } from './pages/spring-transitions';
@@ -121,6 +122,12 @@ export function Gallery() {
       title: t`基础组件`,
       description: t`Sprite、Text、Clip、Animation 与通用节点属性。`,
       component: PrimitivesPage,
+    },
+    {
+      key: 'rect',
+      title: t`Rect 与圆角合批`,
+      description: t`矢量盒图元、渐变、四边描边、内外阴影、圆角裁剪与 50 卡片合批验收。`,
+      component: RectPage,
     },
     { key: 'layouts', title: t`布局`, description: t`VBox、HBox、测量、对齐与动态重排。`, component: LayoutsPage },
     {

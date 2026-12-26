@@ -10,14 +10,22 @@ import type { LayoutEvent } from './bindings/LayoutEvent';
 import type { NodeProps } from './bindings/NodeProps';
 import type { VBoxProps } from './bindings/VBoxProps';
 import type { HBoxProps } from './bindings/HBoxProps';
+import type { BorderRadius } from './bindings/BorderRadius';
+import type { BorderWidth } from './bindings/BorderWidth';
 import type { ClipProps } from './bindings/ClipProps';
 import type { EditableEvent } from './bindings/EditableEvent';
 import type { EditableProps } from './bindings/EditableProps';
+import type { GradientStop } from './bindings/GradientStop';
 import type { InputEvent } from './bindings/InputEvent';
 import type { InputProps } from './bindings/InputProps';
 import type { FilterProps } from './bindings/FilterProps';
 import type { BackdropProps } from './bindings/BackdropProps';
+import type { RectGradient } from './bindings/RectGradient';
+import type { RectProps } from './bindings/RectProps';
+import type { RectShadow } from './bindings/RectShadow';
 import type { SpriteProps } from './bindings/SpriteProps';
+
+export type { BorderRadius, BorderWidth, GradientStop, RectGradient, RectProps, RectShadow };
 import type { TextProps } from './bindings/TextProps';
 import type { TextInteractionEvent } from './bindings/TextInteractionEvent';
 import type { TextLayoutEvent } from './bindings/TextLayoutEvent';
@@ -138,6 +146,7 @@ export type MoyuSpineAttributes = SpineProps &
     onHit?: (event: Extract<SpineEvent, { type: 'hit' }>) => void;
     onError?: (event: Extract<SpineEvent, { type: 'error' }>) => void;
   };
+export type MoyuRectAttributes = RectProps & MoyuNodeAttributes;
 export type MoyuSpriteAttributes = SpriteProps & MoyuNodeAttributes;
 export type MoyuTextAttributes = TextProps &
   MoyuNodeAttributes & {
@@ -169,6 +178,7 @@ export declare namespace JSX {
     container: DetailedMoyuProps<MoyuContainerAttributes>;
     vbox: DetailedMoyuProps<MoyuVBoxAttributes>;
     hbox: DetailedMoyuProps<MoyuHBoxAttributes>;
+    rect: DetailedMoyuProps<MoyuRectAttributes>;
     sprite: DetailedMoyuProps<MoyuSpriteAttributes>;
     text: DetailedMoyuProps<MoyuTextAttributes>;
     clip: DetailedMoyuProps<MoyuClipAttributes>;

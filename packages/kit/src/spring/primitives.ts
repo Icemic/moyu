@@ -5,6 +5,7 @@ export const primitives: Primitives[] = [
   'container',
   'vbox',
   'hbox',
+  'rect',
   'sprite',
   'text',
   'clip',
