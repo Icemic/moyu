@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+1. New `myui` crate for generic standalone/embeddable GUI purpose.
+
+### Changed
+
+1. Cache compiled shader pipelines to improve performance.
+
 ## [0.25.1] - 2026-12-23
 
 ### Added
