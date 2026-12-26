@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: original react code */
 import React from 'react';
-import type { Component, ReactElement } from 'react';
+import type { Component, ReactElement, ReactNode, ReactPortal } from 'react';
 import Reconciler from 'react-reconciler';
 import type { HostConfig } from 'react-reconciler';
 import { DefaultEventPriority, NoEventPriority } from 'react-reconciler/constants.js';
@@ -282,6 +282,15 @@ export interface RootOptions {
 }
 
 const MoyuRenderer = Reconciler(hostConfig);
+
+/**
+ * Mount React children into a target Moyu `Node` container while preserving
+ * React Context, refs, and event propagation along the React tree.
+ */
+export function createPortal(children: ReactNode, container: Node, key?: string | null): ReactPortal {
+  // `@types/react-reconciler`'s ReactPortal omits `type`/`props` declared on `@types/react`'s ReactPortal.
+  return MoyuRenderer.createPortal(children, container, null, key ?? null) as unknown as ReactPortal;
+}
 
 export function createRoot(options?: RootOptions): RootHandle {
   const rootNode = Node.rootNode();
