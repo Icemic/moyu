@@ -1,5 +1,6 @@
 use std::num::NonZeroU64;
 
+use serde::Serialize;
 use wgpu::util::StagingBelt;
 use wgpu::{BindGroup, Buffer, CommandEncoder, Device, RenderPipeline};
 
@@ -10,7 +11,8 @@ const GRID_DIM: usize = 8;
 const INSTANCE_ALIGN: u64 = 16;
 const MIN_ARENA_CAPACITY: u64 = 64 * 1024;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BatchStats {
     pub input_draws: u32,
     pub output_draws: u32,

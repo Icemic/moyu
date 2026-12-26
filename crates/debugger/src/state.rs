@@ -1,6 +1,7 @@
 //! Engine facts exposed through `engine:state`.
 
 use moyu_core::base::SurfaceSize;
+use moyu_core::core::batcher::BatchStats;
 use moyu_core::core::try_get_core;
 use moyu_core::state::PointerSnapshot;
 use moyu_pal::config::get_engine_config;
@@ -30,6 +31,8 @@ pub struct EngineStateSnapshot {
     pub frame: u64,
     /// Rate the update loop has been running at, over the last meter interval.
     pub fps: f32,
+    /// Batching draw call counts recorded on the most recent presented frame.
+    pub batch_stats: BatchStats,
     /// Whether rendering is paused.
     pub paused: bool,
     /// What pointers are doing, as node ids.
@@ -53,9 +56,13 @@ impl EngineStateSnapshot {
         let core = try_get_core()?;
         // Graphics come and go with the surface, so a missing one reports zeros rather
         // than failing the whole snapshot.
-        let (frame, fps) = match core.graphics() {
-            Some(graphics) => (graphics.frame(), graphics.fps()),
-            None => (0, 0.0),
+        let (frame, fps, batch_stats) = match core.graphics() {
+            Some(graphics) => (
+                graphics.frame(),
+                graphics.fps(),
+                graphics.last_frame_batch_stats(),
+            ),
+            None => (0, 0.0, BatchStats::default()),
         };
 
         Some(Self {
@@ -69,6 +76,7 @@ impl EngineStateSnapshot {
             headless: moyu_pal::platform::is_headless(),
             frame,
             fps,
+            batch_stats,
             paused: core.is_paused(),
             pointer: core.pointer_snapshot(),
             focus: FocusSnapshot {
