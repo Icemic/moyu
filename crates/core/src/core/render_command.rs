@@ -1,8 +1,70 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use wgpu::{BindGroup, Buffer, RenderPipeline, TextureView};
 
-use crate::base::Rect;
+use crate::base::{Bound, Rect};
+
+static NEXT_BATCH_RESOURCE_ID: AtomicU64 = AtomicU64::new(1);
+
+/// Returns a process-wide unique non-zero ID for batching pipelines and bind groups.
+/// `0` is reserved for absent optional bind groups.
+pub fn next_batch_resource_id() -> u64 {
+    NEXT_BATCH_RESOURCE_ID.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Inline byte capacity for single-instance payloads without heap allocation.
+/// Sized to fit `RectInstance` (192B), `SpriteInstance` (128B), and `ShadowInstance` (96B).
+pub const INLINE_INSTANCE_CAPACITY: usize = 192;
+
+#[derive(Debug)]
+pub enum InstanceData {
+    Inline {
+        buf: [u8; INLINE_INSTANCE_CAPACITY],
+        len: u8,
+    },
+    Heap(Vec<u8>),
+}
+
+impl InstanceData {
+    pub fn from_slice(bytes: &[u8]) -> Self {
+        if bytes.len() <= INLINE_INSTANCE_CAPACITY {
+            let mut buf = [0u8; INLINE_INSTANCE_CAPACITY];
+            buf[..bytes.len()].copy_from_slice(bytes);
+            Self::Inline {
+                buf,
+                len: bytes.len() as u8,
+            }
+        } else {
+            Self::Heap(bytes.to_vec())
+        }
+    }
+
+    pub fn as_slice(&self) -> &[u8] {
+        match self {
+            Self::Inline { buf, len } => &buf[..*len as usize],
+            Self::Heap(vec) => vec.as_slice(),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct InstancedDrawCommand {
+    pub pipeline_id: u64,
+    pub pipeline: RenderPipeline,
+    /// Stable ID for optional `@group(1)` bind group (`0` when `None`).
+    pub bind_group_id: u64,
+    pub bind_group: Option<BindGroup>,
+    pub vertex_buffer: Buffer,
+    pub index_buffer: Buffer,
+    pub index_count: u32,
+    /// Stage-space AABB used for occlusion layering. `None` forces a full-stage barrier.
+    pub bounds: Option<Bound>,
+    pub instances: InstanceData,
+    pub instance_stride: u32,
+    pub instance_count: u32,
+}
 
 /// 滤镜配置（可序列化，用于 JS 互操作）
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, TS)]
@@ -61,7 +123,7 @@ pub enum RenderCommand {
     /// 标准绘制指令
     Draw {
         pipeline: RenderPipeline,
-        bind_group: BindGroup,
+        bind_group: Option<BindGroup>,
         extra_bind_groups: Vec<BindGroup>,
         vertex_buffer: Option<Buffer>,
         index_buffer: Option<Buffer>,
@@ -72,7 +134,12 @@ pub enum RenderCommand {
         count: u32,
         /// 实例数 (默认为 1)
         instance_count: u32,
+        /// Stage-space AABB used for occlusion layering. `None` forces a full-stage barrier.
+        bounds: Option<Bound>,
     },
+
+    /// Instanced draw eligible for topological layer batching.
+    DrawInstanced(InstancedDrawCommand),
 
     /// 裁剪指令
     BeginClip {

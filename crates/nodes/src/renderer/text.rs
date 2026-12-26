@@ -592,13 +592,14 @@ impl Renderer for TextRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: self.gpu.pipeline.clone(),
-                    bind_group: self.gpu.bind_group.clone(),
+                    bind_group: Some(self.gpu.bind_group.clone()),
                     extra_bind_groups: vec![],
                     vertex_buffer: Some(vertex_buffer.clone()),
                     index_buffer: Some(index_buffer.clone()),
                     instance_buffer: None,
                     count: num_indices,
                     instance_count: 1,
+                    bounds: Some(*node.base().global_content_bounds()),
                 })
                 .unwrap();
         }

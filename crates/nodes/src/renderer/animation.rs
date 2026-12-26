@@ -396,13 +396,14 @@ impl Renderer for AnimationRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: self.pipeline.clone(),
-                    bind_group: bind_group.clone(),
+                    bind_group: Some(bind_group.clone()),
                     extra_bind_groups: vec![],
                     vertex_buffer: Some(vertex_buffer.clone()),
                     index_buffer: Some(self.index_buffer.clone()),
                     instance_buffer: None,
                     count: QUAD_INDICES_COUNT,
                     instance_count: 1,
+                    bounds: Some(*node.base().global_content_bounds()),
                 })
                 .unwrap();
         }

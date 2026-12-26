@@ -1,3 +1,4 @@
+pub mod batcher;
 mod editable;
 pub mod filter_registry;
 mod global;

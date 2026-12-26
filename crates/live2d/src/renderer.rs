@@ -1273,13 +1273,14 @@ impl Renderer for Live2dRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: self.fill_pipeline.clone(),
-                    bind_group: mask.commands[first.uniform].uniform_group.clone(),
+                    bind_group: Some(mask.commands[first.uniform].uniform_group.clone()),
                     extra_bind_groups: Vec::new(),
                     vertex_buffer: Some(self.fill_buffer.clone()),
                     index_buffer: None,
                     instance_buffer: None,
                     count: 6,
                     instance_count: 1,
+                    bounds: None,
                 })
                 .ok();
 
@@ -1300,13 +1301,14 @@ impl Renderer for Live2dRenderer {
                 render_queue
                     .send(RenderCommand::Draw {
                         pipeline: self.mask_pipeline.clone(),
-                        bind_group: command.uniform_group.clone(),
+                        bind_group: Some(command.uniform_group.clone()),
                         extra_bind_groups: vec![texture.clone()],
                         vertex_buffer: Some(slot.vertex_buffer.clone()),
                         index_buffer: Some(slot.index_buffer.clone()),
                         instance_buffer: None,
                         count: item.count,
                         instance_count: 1,
+                        bounds: None,
                     })
                     .ok();
             }
@@ -1334,13 +1336,14 @@ impl Renderer for Live2dRenderer {
                 .send(RenderCommand::Draw {
                     pipeline: self.draw_pipelines[item.bucket][usize::from(item.double_sided)]
                         .clone(),
-                    bind_group: slot.uniform_group.clone(),
+                    bind_group: Some(slot.uniform_group.clone()),
                     extra_bind_groups: vec![texture.clone(), mask_group.clone()],
                     vertex_buffer: Some(slot.vertex_buffer.clone()),
                     index_buffer: Some(slot.index_buffer.clone()),
                     instance_buffer: None,
                     count: item.count,
                     instance_count: 1,
+                    bounds: Some(*node.base().global_content_bounds()),
                 })
                 .ok();
         }

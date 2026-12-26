@@ -1,4 +1,4 @@
-use moyu_core::base::MVPMatrix;
+use moyu_core::base::{Bound, MVPMatrix};
 use moyu_core::utils::coordinates::calculate_surface_physical_coordinates;
 use wgpu::util::DeviceExt;
 use wgpu::*;
@@ -373,13 +373,14 @@ impl Renderer for OffscreenPassRenderer {
         render_queue
             .send(RenderCommand::Draw {
                 pipeline: self.pipeline.clone(),
-                bind_group: filter.bind_group.clone().unwrap(),
+                bind_group: Some(filter.bind_group.clone().unwrap()),
                 extra_bind_groups: vec![],
                 vertex_buffer: None,
                 index_buffer: None,
                 instance_buffer: None,
                 count: 6,
                 instance_count: 1,
+                bounds: Some(Bound::from(rect)),
             })
             .unwrap();
     }

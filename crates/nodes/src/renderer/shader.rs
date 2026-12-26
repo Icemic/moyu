@@ -1597,13 +1597,14 @@ impl Renderer for ShaderRenderer {
                 render_queue
                     .send(RenderCommand::Draw {
                         pipeline: pipeline.clone(),
-                        bind_group: bind_group.clone(),
+                        bind_group: Some(bind_group.clone()),
                         extra_bind_groups: vec![],
                         vertex_buffer: None,
                         index_buffer: None,
                         instance_buffer: None,
                         count: 6,
                         instance_count: 1,
+                        bounds: Some(Bound::from(shader.shader_rect)),
                     })
                     .unwrap();
             }
@@ -1628,13 +1629,14 @@ impl Renderer for ShaderRenderer {
                             render_queue
                                 .send(RenderCommand::Draw {
                                     pipeline: self.single_sample_present_pipeline.clone(),
-                                    bind_group: snapshot_bind_group.clone(),
+                                    bind_group: Some(snapshot_bind_group.clone()),
                                     extra_bind_groups: vec![],
                                     vertex_buffer: None,
                                     index_buffer: None,
                                     instance_buffer: None,
                                     count: 6,
                                     instance_count: 1,
+                                    bounds: None,
                                 })
                                 .unwrap();
 
@@ -1651,13 +1653,14 @@ impl Renderer for ShaderRenderer {
                     render_queue
                         .send(RenderCommand::Draw {
                             pipeline: self.present_pipeline.clone(),
-                            bind_group: bind_group.clone(),
+                            bind_group: Some(bind_group.clone()),
                             extra_bind_groups: vec![],
                             vertex_buffer: None,
                             index_buffer: None,
                             instance_buffer: None,
                             count: 6,
                             instance_count: 1,
+                            bounds: Some(Bound::from(shader.shader_rect)),
                         })
                         .unwrap();
 
@@ -1687,13 +1690,14 @@ impl Renderer for ShaderRenderer {
                             render_queue
                                 .send(RenderCommand::Draw {
                                     pipeline: self.single_sample_present_pipeline.clone(),
-                                    bind_group: snapshot_bind_group.clone(),
+                                    bind_group: Some(snapshot_bind_group.clone()),
                                     extra_bind_groups: vec![],
                                     vertex_buffer: None,
                                     index_buffer: None,
                                     instance_buffer: None,
                                     count: 6,
                                     instance_count: 1,
+                                    bounds: None,
                                 })
                                 .unwrap();
 
@@ -1730,13 +1734,14 @@ impl Renderer for ShaderRenderer {
                     render_queue
                         .send(RenderCommand::Draw {
                             pipeline: pipeline.clone(),
-                            bind_group: bind_group.clone(),
+                            bind_group: Some(bind_group.clone()),
                             extra_bind_groups: vec![],
                             vertex_buffer: None,
                             index_buffer: None,
                             instance_buffer: None,
                             count: 6,
                             instance_count: 1,
+                            bounds: None,
                         })
                         .unwrap();
 
@@ -1747,13 +1752,14 @@ impl Renderer for ShaderRenderer {
                     render_queue
                         .send(RenderCommand::Draw {
                             pipeline: self.present_pipeline.clone(),
-                            bind_group: present_bind_group.clone(),
+                            bind_group: Some(present_bind_group.clone()),
                             extra_bind_groups: vec![],
                             vertex_buffer: None,
                             index_buffer: None,
                             instance_buffer: None,
                             count: 6,
                             instance_count: 1,
+                            bounds: Some(Bound::from(shader.shader_rect)),
                         })
                         .unwrap();
                 }

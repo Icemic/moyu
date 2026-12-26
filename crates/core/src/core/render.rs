@@ -14,6 +14,9 @@ use wgpu::util::{DeviceExt, StagingBelt};
 use wgpu::{COPY_BYTES_PER_ROW_ALIGNMENT, Device, Instance, Queue};
 
 use crate::base::*;
+use crate::core::batcher::{
+    BatchBucket, BatchStats, DrawBatcher, InstanceBufferArena, StandaloneDraw,
+};
 use crate::core::render_command::RenderCommand;
 use crate::core::render_output::FrameOutput;
 use crate::core::render_state::RenderState;
@@ -91,6 +94,12 @@ pub struct Graphics {
 
     /// Texture pool for filter intermediate textures
     texture_pool: RefCell<crate::core::texture_pool::TexturePool>,
+
+    /// Frame-shared GPU instance buffer arena for batched instanced draws.
+    instance_arena: RefCell<InstanceBufferArena>,
+
+    /// Batching statistics captured from the most recently submitted frame.
+    last_frame_batch_stats: Mutex<BatchStats>,
 }
 
 unsafe impl Send for Graphics {}
@@ -243,7 +252,13 @@ impl Graphics {
             snapshot_buffer: Arc::new(Mutex::new(None)),
             filter_registry,
             texture_pool: RefCell::new(crate::core::texture_pool::TexturePool::new()),
+            instance_arena: RefCell::new(InstanceBufferArena::new()),
+            last_frame_batch_stats: Mutex::new(BatchStats::default()),
         }
+    }
+
+    pub fn last_frame_batch_stats(&self) -> BatchStats {
+        *self.last_frame_batch_stats.lock()
     }
 
     pub fn register_renderer(&self, name: &str, renderer: Box<dyn Renderer>) {
@@ -640,6 +655,9 @@ impl Graphics {
         }
 
         let mut staging_belt = self.staging_belt.borrow_mut();
+        let mut instance_arena = self.instance_arena.borrow_mut();
+        let mut batcher = DrawBatcher::new();
+        let mut frame_stats = BatchStats::default();
 
         let mut current_pass: Option<wgpu::RenderPass> = None;
 
@@ -724,6 +742,8 @@ impl Graphics {
                     // Handle ReleaseSurface even during a skip cycle to avoid
                     // blocking the main thread's Suspended handler indefinitely.
                     RenderCommand::ReleaseSurface { done } => {
+                        batcher.clear();
+                        instance_arena.reset_epoch();
                         drop(current_pass.take());
                         frame_target.take();
                         encoder.take();
@@ -750,6 +770,9 @@ impl Graphics {
                     stage_logical_size: stage,
                     scale_factor: scale,
                 } => {
+                    batcher.clear();
+                    instance_arena.reset_epoch();
+                    frame_stats = BatchStats::default();
                     let target = match self.output.acquire(&self.device) {
                         Some(target) => target,
                         None => {
@@ -856,6 +879,20 @@ impl Graphics {
                 RenderCommand::EndFrame { timestamp: _ } => {
                     draw_count = 0;
 
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
+
                     drop(current_pass.take());
 
                     staging_belt.finish();
@@ -927,6 +964,9 @@ impl Graphics {
                             .chain(std::iter::once(encoder.take().unwrap().finish())),
                     );
 
+                    *self.last_frame_batch_stats.lock() = frame_stats;
+                    instance_arena.reset_epoch();
+
                     if let Some(snapshot) = pending_snapshot {
                         self.snapshot_buffer.lock().replace(snapshot);
                     }
@@ -989,6 +1029,7 @@ impl Graphics {
                     instance_buffer,
                     count,
                     instance_count,
+                    bounds,
                 } => {
                     if state
                         .get_current_scissor_rect()
@@ -997,52 +1038,45 @@ impl Graphics {
                         continue;
                     }
 
-                    // 确保有活动的 pass
-                    let need_create_pass = current_pass.is_none();
-                    if need_create_pass {
-                        current_pass = Some(begin_main_render_pass(
-                            &mut encoder.as_mut().unwrap(),
-                            &state.get_current_view().unwrap(),
-                            state.get_current_resolve_view(),
-                            state.get_current_viewport(),
-                            color,
-                            false,
-                        ));
+                    batcher.push_draw(
+                        StandaloneDraw {
+                            pipeline,
+                            bind_group,
+                            extra_bind_groups,
+                            vertex_buffer,
+                            index_buffer,
+                            instance_buffer,
+                            count,
+                            instance_count,
+                            bounds,
+                        },
+                        stage_logical_size,
+                    );
+                }
+                RenderCommand::DrawInstanced(cmd) => {
+                    if state
+                        .get_current_scissor_rect()
+                        .is_some_and(|rect| rect[2] == 0 || rect[3] == 0)
+                    {
+                        continue;
                     }
 
-                    let render_pass = current_pass.as_mut().unwrap();
-                    if need_create_pass {
-                        // 设置 MVP bind group（只需设置一次）
-                        render_pass.set_bind_group(0, &self.mvp_bind_group, &[]);
-                    }
-
-                    if let Some(rect) = state.get_current_scissor_rect() {
-                        let w = rect[2].max(1);
-                        let h = rect[3].max(1);
-                        render_pass.set_scissor_rect(rect[0], rect[1], w, h);
-                    }
-
-                    render_pass.set_pipeline(&pipeline);
-                    render_pass.set_bind_group(1, &bind_group, &[]);
-                    for (i, bg) in extra_bind_groups.iter().enumerate() {
-                        render_pass.set_bind_group((2 + i) as u32, bg, &[]);
-                    }
-
-                    if let Some(vertex_buffer) = vertex_buffer {
-                        render_pass.set_vertex_buffer(0, vertex_buffer.slice(..));
-                    }
-                    if let Some(instance_buffer) = instance_buffer {
-                        render_pass.set_vertex_buffer(1, instance_buffer.slice(..));
-                    }
-                    if let Some(index_buffer) = index_buffer {
-                        render_pass
-                            .set_index_buffer(index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-                        render_pass.draw_indexed(0..count, 0, 0..instance_count);
-                    } else {
-                        render_pass.draw(0..count, 0..instance_count);
-                    }
+                    batcher.push_instanced(cmd, stage_logical_size);
                 }
                 RenderCommand::BeginClip { rect } => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     // 确保有活动的 pass
                     if current_pass.is_none() {
                         current_pass = Some(begin_main_render_pass(
@@ -1073,6 +1107,19 @@ impl Graphics {
                     render_pass.set_scissor_rect(rect.0, rect.1, rect.2, rect.3);
                 }
                 RenderCommand::EndClip => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     // scissor_stack.pop();
                     state.pop_scissor_rect();
                     if let Some(rect) = state.get_current_scissor_rect() {
@@ -1099,11 +1146,25 @@ impl Graphics {
                     }
                 }
                 RenderCommand::Barrier => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     // 结束当前 pass 并提交
                     drop(current_pass.take());
                     staging_belt.finish();
                     queue.submit(std::iter::once(belt_encoder.take().unwrap().finish()));
                     queue.submit(std::iter::once(encoder.take().unwrap().finish()));
+                    instance_arena.reset_epoch();
 
                     // 创建新的 encoder（暂不开始 pass，等待纹理操作）
                     encoder = Some(device.create_command_encoder(
@@ -1126,6 +1187,19 @@ impl Graphics {
                     rect: region,
                     filters,
                 } => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     // 此时 current_pass 应该是 None（刚执行完 Barrier）
                     if current_pass.is_some() {
                         drop(current_pass.take());
@@ -1260,6 +1334,8 @@ impl Graphics {
                     self.recreate_surface();
                 }
                 RenderCommand::ReleaseSurface { done } => {
+                    batcher.clear();
+                    instance_arena.reset_epoch();
                     drop(current_pass.take());
                     frame_target.take();
                     encoder.take();
@@ -1279,6 +1355,19 @@ impl Graphics {
                     rect,
                     content_origin,
                 } => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     if let Some(pass) = current_pass.take() {
                         drop(pass);
                     }
@@ -1327,6 +1416,19 @@ impl Graphics {
                         .set_bind_group(0, &self.mvp_bind_group, &[]);
                 }
                 RenderCommand::EndRenderTargetPass => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     if let Some(pass) = current_pass.take() {
                         drop(pass);
                     }
@@ -1352,6 +1454,19 @@ impl Graphics {
                     resolve_view,
                     rect,
                 } => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     if let Some(pass) = current_pass.take() {
                         drop(pass);
                     }
@@ -1403,6 +1518,19 @@ impl Graphics {
                     rect,
                     filters,
                 } => {
+                    flush_batcher(
+                        &mut batcher,
+                        &mut instance_arena,
+                        &mut frame_stats,
+                        &mut current_pass,
+                        &mut encoder,
+                        &mut belt_encoder,
+                        &mut staging_belt,
+                        &device,
+                        &state,
+                        &self.mvp_bind_group,
+                        color,
+                    );
                     if let Some(pass) = current_pass.take() {
                         drop(pass);
                     }
@@ -1487,5 +1615,115 @@ impl Graphics {
 impl Drop for Graphics {
     fn drop(&mut self) {
         self.queue.submit(vec![]);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn flush_batcher(
+    batcher: &mut DrawBatcher,
+    instance_arena: &mut InstanceBufferArena,
+    frame_stats: &mut BatchStats,
+    current_pass: &mut Option<wgpu::RenderPass<'_>>,
+    encoder: &mut Option<wgpu::CommandEncoder>,
+    belt_encoder: &mut Option<wgpu::CommandEncoder>,
+    staging_belt: &mut StagingBelt,
+    device: &Device,
+    state: &RenderState,
+    mvp_bind_group: &wgpu::BindGroup,
+    clear_color: wgpu::Color,
+) {
+    if batcher.is_empty() {
+        return;
+    }
+
+    let (layers, stats) = batcher.take_layers();
+    frame_stats.input_draws += stats.input_draws;
+    frame_stats.output_draws += stats.output_draws;
+    frame_stats.instanced_inputs += stats.instanced_inputs;
+    frame_stats.instanced_outputs += stats.instanced_outputs;
+
+    let need_create_pass = current_pass.is_none();
+    if need_create_pass {
+        let mut pass = encoder
+            .as_mut()
+            .unwrap()
+            .begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("Main Render Pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: state.get_current_view().unwrap(),
+                    depth_slice: None,
+                    resolve_target: state.get_current_resolve_view(),
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                ..Default::default()
+            })
+            .forget_lifetime();
+        let viewport = state.get_current_viewport();
+        pass.set_viewport(viewport[0], viewport[1], viewport[2], viewport[3], 0.0, 1.0);
+        pass.set_bind_group(0, mvp_bind_group, &[]);
+        *current_pass = Some(pass);
+    }
+    let _ = clear_color;
+
+    let render_pass = current_pass.as_mut().unwrap();
+    if let Some(rect) = state.get_current_scissor_rect() {
+        let w = rect[2].max(1);
+        let h = rect[3].max(1);
+        render_pass.set_scissor_rect(rect[0], rect[1], w, h);
+    }
+
+    let belt_enc = belt_encoder.as_mut().unwrap();
+    for layer in layers {
+        for bucket in layer {
+            match bucket {
+                BatchBucket::Instanced {
+                    pipeline,
+                    bind_group,
+                    vertex_buffer,
+                    index_buffer,
+                    index_count,
+                    instance_bytes,
+                    instance_count,
+                    ..
+                } => {
+                    let (shared_buf, start, end) =
+                        instance_arena.write(device, staging_belt, belt_enc, &instance_bytes);
+                    render_pass.set_pipeline(&pipeline);
+                    if let Some(bg) = bind_group.as_ref() {
+                        render_pass.set_bind_group(1, bg, &[]);
+                    }
+                    render_pass.set_vertex_buffer(0, vertex_buffer.slice(..));
+                    render_pass.set_vertex_buffer(1, shared_buf.slice(start..end));
+                    render_pass.set_index_buffer(index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+                    render_pass.draw_indexed(0..index_count, 0, 0..instance_count);
+                }
+                BatchBucket::Standalone(draw) => {
+                    render_pass.set_pipeline(&draw.pipeline);
+                    if let Some(bg) = draw.bind_group.as_ref() {
+                        render_pass.set_bind_group(1, bg, &[]);
+                    }
+                    for (i, bg) in draw.extra_bind_groups.iter().enumerate() {
+                        render_pass.set_bind_group((2 + i) as u32, bg, &[]);
+                    }
+                    if let Some(vb) = draw.vertex_buffer {
+                        render_pass.set_vertex_buffer(0, vb.slice(..));
+                    }
+                    if let Some(ib) = draw.instance_buffer {
+                        render_pass.set_vertex_buffer(1, ib.slice(..));
+                    }
+                    if let Some(index_buffer) = draw.index_buffer {
+                        render_pass
+                            .set_index_buffer(index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+                        render_pass.draw_indexed(0..draw.count, 0, 0..draw.instance_count);
+                    } else {
+                        render_pass.draw(0..draw.count, 0..draw.instance_count);
+                    }
+                }
+            }
+        }
     }
 }

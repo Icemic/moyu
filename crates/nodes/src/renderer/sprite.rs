@@ -851,13 +851,14 @@ impl Renderer for SpriteRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: pipeline.clone(),
-                    bind_group: bind_group.clone(),
+                    bind_group: Some(bind_group.clone()),
                     extra_bind_groups: vec![],
                     vertex_buffer: Some(self.quad_buffer.clone()),
                     index_buffer: Some(self.index_buffer.clone()),
                     instance_buffer: Some(instance_buffer),
                     count: 6,
                     instance_count,
+                    bounds: Some(*node.base().global_content_bounds()),
                 })
                 .unwrap();
         }

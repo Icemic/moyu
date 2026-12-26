@@ -63,10 +63,7 @@ impl InputRenderer {
         let overlay_bind_group_layout = MVPMatrix::bind_group_layout(device);
         let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: Some("Input Overlay Pipeline Layout"),
-            bind_group_layouts: &[
-                Some(&overlay_bind_group_layout),
-                Some(&text_gpu.bind_group_layout),
-            ],
+            bind_group_layouts: &[Some(&overlay_bind_group_layout)],
             immediate_size: 0,
         });
         let overlay_pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -387,6 +384,8 @@ impl Renderer for InputRenderer {
             })
             .unwrap();
 
+        let bounds = Some(*node.base().global_content_bounds());
+
         if node.selection_num_indices > 0
             && let (Some(vertex_buffer), Some(index_buffer)) = (
                 node.selection_vertex_buffer.as_ref(),
@@ -396,13 +395,14 @@ impl Renderer for InputRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: self.overlay_pipeline.clone(),
-                    bind_group: self.text_gpu.bind_group.clone(),
+                    bind_group: None,
                     extra_bind_groups: vec![],
                     vertex_buffer: Some(vertex_buffer.clone()),
                     index_buffer: Some(index_buffer.clone()),
                     instance_buffer: None,
                     count: node.selection_num_indices,
                     instance_count: 1,
+                    bounds,
                 })
                 .unwrap();
         }
@@ -414,13 +414,14 @@ impl Renderer for InputRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: self.text_gpu.pipeline.clone(),
-                    bind_group: self.text_gpu.bind_group.clone(),
+                    bind_group: Some(self.text_gpu.bind_group.clone()),
                     extra_bind_groups: vec![],
                     vertex_buffer: Some(vertex_buffer.clone()),
                     index_buffer: Some(index_buffer.clone()),
                     instance_buffer: None,
                     count: node.num_indices,
                     instance_count: 1,
+                    bounds,
                 })
                 .unwrap();
         }
@@ -434,13 +435,14 @@ impl Renderer for InputRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: self.overlay_pipeline.clone(),
-                    bind_group: self.text_gpu.bind_group.clone(),
+                    bind_group: None,
                     extra_bind_groups: vec![],
                     vertex_buffer: Some(vertex_buffer.clone()),
                     index_buffer: Some(index_buffer.clone()),
                     instance_buffer: None,
                     count: node.caret_num_indices,
                     instance_count: 1,
+                    bounds,
                 })
                 .unwrap();
         }

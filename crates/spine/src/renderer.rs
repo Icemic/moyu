@@ -815,13 +815,14 @@ impl Renderer for SpineRenderer {
             render_queue
                 .send(RenderCommand::Draw {
                     pipeline: self.pipelines[item.bucket].clone(),
-                    bind_group: gpu.uniform_group.clone(),
+                    bind_group: Some(gpu.uniform_group.clone()),
                     extra_bind_groups: vec![texture.clone()],
                     vertex_buffer: Some(batch.vertex_buffer.clone()),
                     index_buffer: Some(batch.index_buffer.clone()),
                     instance_buffer: None,
                     count: item.index_count,
                     instance_count: 1,
+                    bounds: Some(*node.base().global_content_bounds()),
                 })
                 .ok();
         }
