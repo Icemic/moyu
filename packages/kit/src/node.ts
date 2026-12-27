@@ -1,3 +1,4 @@
+import { enqueuePropsUpdate, flushPropsBatch } from './batch';
 import type { Command } from './commands';
 import type { BubbleEvent } from './events/base';
 import * as moyu from './moyu';
@@ -49,6 +50,7 @@ export class Node {
   // }
 
   public removeChild(child: Node) {
+    flushPropsBatch();
     moyu.removeChild(this.nodeId, child.nodeId);
     moyu.destroyInstance(child.nodeId);
   }
@@ -60,7 +62,7 @@ export class Node {
 
     // skip empty props
     if (Object.keys(restProps).length > 0) {
-      moyu.updateProps(this.nodeId, restProps);
+      enqueuePropsUpdate(this.nodeId, restProps);
     }
   }
 

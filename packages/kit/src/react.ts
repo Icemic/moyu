@@ -4,6 +4,7 @@ import type { Component, ReactElement, ReactNode, ReactPortal } from 'react';
 import Reconciler from 'react-reconciler';
 import type { HostConfig } from 'react-reconciler';
 import { DefaultEventPriority, NoEventPriority } from 'react-reconciler/constants.js';
+import { beginReactCommitBatch, endReactCommitBatch } from './batch';
 import type { DetailedMoyuProps, MoyuNodeAttributes } from './declaration';
 import { Node } from './node';
 
@@ -108,14 +109,12 @@ const hostConfig: HostConfig<
   },
 
   prepareForCommit(_containerInfo) {
-    // console.debug('prepareForCommit');
+    beginReactCommitBatch();
     return null;
   },
 
   resetAfterCommit(_container) {
-    // console.debug('resetAfterCommit');
-    // TODO: this is not necessary in continuous rendering
-    // container.redraw();
+    endReactCommitBatch();
   },
 
   preparePortalMount: () => {
