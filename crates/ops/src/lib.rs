@@ -83,6 +83,8 @@ fn receive_command(
         "remove_child" => remove_child(context, command_args),
         "remove_child_at" => remove_child_at(context, command_args),
         "update_props" => update_props(context, command_args),
+        "update_props_batch" => update_props_batch(context, command_args),
+        "update_transforms_batch" => update_transforms_batch(context, command_args),
         "get_node_bounds" => get_node_bounds(context, command_args),
         "focus_editable" => focus_editable(context, command_args),
         "blur_editable" => blur_editable(context, command_args),

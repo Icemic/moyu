@@ -319,8 +319,28 @@ impl NodeBase {
         self._update_id += 1;
     }
     #[inline]
+    pub fn set_anchor_x(&mut self, x: f32) {
+        self.anchor.x = x;
+        self._update_id += 1;
+    }
+    #[inline]
+    pub fn set_anchor_y(&mut self, y: f32) {
+        self.anchor.y = y;
+        self._update_id += 1;
+    }
+    #[inline]
     pub fn set_pivot(&mut self, x: f32, y: f32) {
         self.pivot.x = x;
+        self.pivot.y = y;
+        self._update_id += 1;
+    }
+    #[inline]
+    pub fn set_pivot_x(&mut self, x: f32) {
+        self.pivot.x = x;
+        self._update_id += 1;
+    }
+    #[inline]
+    pub fn set_pivot_y(&mut self, y: f32) {
         self.pivot.y = y;
         self._update_id += 1;
     }
