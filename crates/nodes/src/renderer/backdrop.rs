@@ -14,6 +14,43 @@ pub struct BackdropParams {
     pub position: [f32; 2],
     pub size: [f32; 2],
     pub tint: [f32; 4],
+    pub inv_xform_0: [f32; 4],
+    pub box_xform: [f32; 4],
+    pub radii: [f32; 4],
+}
+
+fn build_backdrop_params(
+    backdrop: &crate::nodes::backdrop::Backdrop,
+    rect: moyu_core::base::Rect,
+) -> Option<BackdropParams> {
+    let gt = backdrop.base().global_transform();
+    let a = gt.x_axis.x;
+    let b = gt.x_axis.y;
+    let c = gt.y_axis.x;
+    let d = gt.y_axis.y;
+    let det = a * d - b * c;
+    if det.abs() <= 1e-6 {
+        return None;
+    }
+    let inv_det = 1.0 / det;
+    Some(BackdropParams {
+        position: [rect.x(), rect.y()],
+        size: [rect.width(), rect.height()],
+        tint: [
+            backdrop.base().tint().r,
+            backdrop.base().tint().g,
+            backdrop.base().tint().b,
+            backdrop.base().tint().a * backdrop.base().global_opacity(),
+        ],
+        inv_xform_0: [d * inv_det, -b * inv_det, -c * inv_det, a * inv_det],
+        box_xform: [
+            gt.w_axis.x,
+            gt.w_axis.y,
+            *backdrop.base().width(),
+            *backdrop.base().height(),
+        ],
+        radii: backdrop.border_radius.to_corners(),
+    })
 }
 
 pub struct BackdropRenderer {
@@ -167,6 +204,11 @@ impl Renderer for BackdropRenderer {
 
         let rect = bounds.into_rect();
 
+        let Some(params) = build_backdrop_params(backdrop, rect) else {
+            backdrop.rect = None;
+            return;
+        };
+
         let (_, _, width, height) = calculate_surface_physical_coordinates(
             &rect,
             payload.stage_logical_size,
@@ -220,17 +262,6 @@ impl Renderer for BackdropRenderer {
             });
             let final_view = final_texture.create_view(&TextureViewDescriptor::default());
 
-            let params = BackdropParams {
-                position: [rect.x(), rect.y()],
-                size: [rect.width(), rect.height()],
-                tint: [
-                    backdrop.base().tint().r,
-                    backdrop.base().tint().g,
-                    backdrop.base().tint().b,
-                    backdrop.base().tint().a * backdrop.base().global_opacity(),
-                ],
-            };
-
             let params_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("Blit Params Buffer"),
                 contents: bytemuck::bytes_of(&params),
@@ -269,17 +300,6 @@ impl Renderer for BackdropRenderer {
             backdrop.rect = Some(rect);
 
             if let Some(params_buffer) = &backdrop.buffer {
-                let params = BackdropParams {
-                    position: [rect.x(), rect.y()],
-                    size: [rect.width(), rect.height()],
-                    tint: [
-                        backdrop.base().tint().r,
-                        backdrop.base().tint().g,
-                        backdrop.base().tint().b,
-                        backdrop.base().tint().a * backdrop.base().global_opacity(),
-                    ],
-                };
-
                 let buf = bytemuck::bytes_of(&params);
 
                 render_queue
