@@ -29,6 +29,7 @@ export * from './bindings/ResolvedArgument';
 export * from './bindings/ResolvedCommandLine';
 export * from './bindings/ResolvedSystemCallLine';
 export * from './bindings/ShaderEvent';
+export * from './bindings/SystemAppearanceEvent';
 export * from './bindings/TextLine';
 export * from './bindings/TextInteractionEvent';
 export * from './bindings/TextLayoutEvent';

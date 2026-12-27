@@ -13,6 +13,7 @@ export type SystemCommand =
   | { subCommand: 'getWindowInnerSize' }
   | { subCommand: 'getStageSize' }
   | { subCommand: 'getPlatform' }
+  | { subCommand: 'getSystemAppearance' }
   | { subCommand: 'takeSnapshot'; width?: number; height?: number; keepAspectRatio?: boolean }
   | { subCommand: 'readFile'; path: string; format?: ReadFormat }
   | { subCommand: 'getParams' }
