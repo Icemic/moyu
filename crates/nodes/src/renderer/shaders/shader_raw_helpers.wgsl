@@ -5,7 +5,7 @@ struct RenderUniform {
 
 struct HiddenUniform {
     max_uv: vec2<f32>,
-    padding: vec2<f32>,
+    uv_offset: vec2<f32>,
 }
 
 struct BuiltinsUniform {
@@ -43,7 +43,7 @@ var channel2: texture_2d<f32>;
 var channel3: texture_2d<f32>;
 
 fn moyu_sample_uv_internal(uv: vec2<f32>) -> vec2<f32> {
-    return uv * moyu_hidden_uniform_internal.max_uv;
+    return moyu_hidden_uniform_internal.uv_offset + uv * moyu_hidden_uniform_internal.max_uv;
 }
 
 fn sampleChannel0(uv: vec2<f32>) -> vec4<f32> {

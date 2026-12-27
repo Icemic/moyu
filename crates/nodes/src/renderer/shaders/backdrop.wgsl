@@ -26,6 +26,8 @@ struct BlitParams {
     box_xform: vec4<f32>,
     // (top_left, top_right, bottom_right, bottom_left).
     radii: vec4<f32>,
+    // Sub-rect UV mapping inside capture_rect: (u_offset, v_offset, u_scale, v_scale).
+    uv_rect: vec4<f32>,
 }
 
 @group(1) @binding(0)
@@ -69,7 +71,7 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
     let pos = params.position + uv * params.size;
     // 应用 MVP 变换
     output.position = mvp.mvp * vec4<f32>(pos, 0.0, 1.0);
-    output.uv = uv;
+    output.uv = params.uv_rect.xy + uv * params.uv_rect.zw;
     output.stage_pos = pos;
     return output;
 }

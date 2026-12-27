@@ -648,8 +648,12 @@ impl ShaderRenderer {
         }
 
         if let Some(buffer) = shader.hidden_uniform_buffer.as_ref() {
-            self.pass
-                .write_hidden_uniform(render_queue, buffer, shader.render_sample_max_uv);
+            self.pass.write_hidden_uniform(
+                render_queue,
+                buffer,
+                shader.render_sample_max_uv,
+                [0.0, 0.0],
+            );
         }
 
         if let Some(buffer) = shader.builtins_uniform_buffer.as_ref() {
@@ -1165,8 +1169,12 @@ impl ShaderRenderer {
         }
 
         if let Some(buffer) = shader.hidden_uniform_buffer.as_ref() {
-            self.pass
-                .write_hidden_uniform(render_queue, buffer, shader.render_sample_max_uv);
+            self.pass.write_hidden_uniform(
+                render_queue,
+                buffer,
+                shader.render_sample_max_uv,
+                [0.0, 0.0],
+            );
         }
 
         let Some(render_uniform_buffer) = shader.render_uniform_buffer.as_ref() else {
@@ -1228,6 +1236,7 @@ impl ShaderRenderer {
                         render_queue,
                         snapshot_hidden_uniform_buffer,
                         shader.snapshot_sample_max_uv,
+                        [0.0, 0.0],
                     );
 
                     shader.snapshot_bind_group = Some(self.create_present_bind_group(
@@ -1276,6 +1285,7 @@ impl ShaderRenderer {
                         render_queue,
                         snapshot_hidden_uniform_buffer,
                         shader.snapshot_sample_max_uv,
+                        [0.0, 0.0],
                     );
 
                     shader.snapshot_bind_group = Some(self.create_present_bind_group(

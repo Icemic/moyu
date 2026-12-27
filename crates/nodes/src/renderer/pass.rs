@@ -28,7 +28,7 @@ struct ShaderRenderUniform {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct ShaderHiddenUniform {
     max_uv: [f32; 2],
-    padding: [f32; 2],
+    uv_offset: [f32; 2],
 }
 
 #[repr(C)]
@@ -404,7 +404,7 @@ impl ShaderPass {
                 label: Some("Shader Sample Uniform Buffer"),
                 contents: bytemuck::bytes_of(&ShaderHiddenUniform {
                     max_uv: [1.0, 1.0],
-                    padding: [0.0, 0.0],
+                    uv_offset: [0.0, 0.0],
                 }),
                 usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             }));
@@ -541,10 +541,11 @@ impl ShaderPass {
         render_queue: &RenderCommandSender,
         buffer: &Buffer,
         max_uv: [f32; 2],
+        uv_offset: [f32; 2],
     ) {
         let uniform = ShaderHiddenUniform {
             max_uv,
-            padding: [0.0, 0.0],
+            uv_offset,
         };
 
         render_queue
