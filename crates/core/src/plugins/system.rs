@@ -128,6 +128,7 @@ pub enum SystemCommand {
     GetWindowInnerSize,
     GetStageSize,
     GetPlatform,
+    GetSystemAppearance,
     TakeSnapshot {
         width: Option<u32>,
         height: Option<u32>,
@@ -218,6 +219,10 @@ impl Command for SystemPlugin {
             }
             SystemCommand::GetPlatform => {
                 return Ok(Some(to_js(&PLATFORM_INFO)?));
+            }
+            SystemCommand::GetSystemAppearance => {
+                let appearance = self.core.system_appearance();
+                return Ok(Some(to_js(&appearance)?));
             }
             SystemCommand::TakeSnapshot {
                 width,

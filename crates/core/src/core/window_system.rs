@@ -20,7 +20,7 @@ use wgpu::{Instance, Surface};
 
 use crate::base::{CursorImage, MoyuCursor};
 use crate::core::input::{KeyInput, KeyboardModifiers, PointerButton, TouchPhase};
-use crate::events::WheelEventDeltaMode;
+use crate::events::{SystemTheme, WheelEventDeltaMode};
 
 /// Physical size and scale factor of the current surface.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -83,6 +83,14 @@ pub trait WindowSystem: Send + Sync + 'static {
     fn window_state(&self) -> WindowState;
     /// Whether the window currently has input focus.
     fn has_focus(&self) -> bool;
+    /// Current operating system light/dark theme for this window, if available.
+    fn system_theme(&self) -> Option<SystemTheme> {
+        None
+    }
+    /// Current operating system accent color (`#rrggbb`), if available.
+    fn system_accent_color(&self) -> Option<String> {
+        None
+    }
 
     /// Ask for the next frame to be rendered.
     fn request_redraw(&self);
@@ -197,6 +205,8 @@ pub enum WindowSystemEvent {
     },
     /// The device scale factor changed.
     ScaleFactorChanged { scale_factor: f64 },
+    /// The operating system light/dark theme changed.
+    ThemeChanged(SystemTheme),
 
     /// The session resumed after a suspend.
     Resumed,

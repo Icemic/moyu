@@ -28,7 +28,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::base::*;
+use crate::events::{SystemAppearance, SystemAppearanceEvent};
 use crate::state::{MOUSE_IDENTIFIER, PointerSnapshot, PointerState};
+use crate::utils::dispatch_event::dispatch_event;
 use crate::{nodes::Container, traits::*};
 
 pub use self::global::*;
@@ -69,6 +71,7 @@ pub struct Core {
     editable: EditableManager,
 
     pub(crate) window_state: ArcSwap<WindowState>,
+    pub(crate) system_appearance: ArcSwap<SystemAppearance>,
     pub(crate) cursor_state: ArcSwap<MoyuCursor>,
     pub(crate) modifiers_state: ArcSwap<KeyboardModifiers>,
 
@@ -182,6 +185,11 @@ impl Core {
             stage_transform.clone(),
         );
 
+        let initial_appearance = SystemAppearance {
+            theme: window_system.system_theme(),
+            accent_color: window_system.system_accent_color(),
+        };
+
         Self {
             window_system,
             graphics: ArcSwapOption::empty(),
@@ -198,6 +206,7 @@ impl Core {
             editable,
 
             window_state: ArcSwap::new(Arc::new(WindowState::Idle)),
+            system_appearance: ArcSwap::new(Arc::new(initial_appearance)),
             cursor_state: ArcSwap::new(Arc::new(MoyuCursor::default())),
             modifiers_state: ArcSwap::new(Arc::new(KeyboardModifiers::default())),
             is_paused: AtomicBool::new(false),
@@ -530,6 +539,28 @@ impl Core {
 
     pub fn get_window_state(&self) -> WindowState {
         **self.window_state.load()
+    }
+
+    /// Snapshot of the cached operating system appearance (theme and accent color).
+    pub fn system_appearance(&self) -> SystemAppearance {
+        self.system_appearance.load().as_ref().clone()
+    }
+
+    /// Re-query the window system for OS theme and accent color, dispatching
+    /// `systemAppearanceChanged` when the value differs from the cached snapshot.
+    pub fn refresh_system_appearance(&self) {
+        let next = SystemAppearance {
+            theme: self.window_system.system_theme(),
+            accent_color: self.window_system.system_accent_color(),
+        };
+        self.update_system_appearance(next);
+    }
+
+    pub(crate) fn update_system_appearance(&self, next: SystemAppearance) {
+        let prev = self.system_appearance.swap(Arc::new(next.clone()));
+        if *prev != next {
+            dispatch_event(SystemAppearanceEvent::from(next));
+        }
     }
 
     /// set window state, should be called in main thread

@@ -679,6 +679,16 @@ impl<E: Send + 'static, H: AppHandler<E>> ApplicationHandler<MyuiEvent<E>>
                     ws.sync_overlay_to_host();
                     ws.sync_window_visuals();
                     ws.request_redraw();
+                    if let Some(core) = try_get_core() {
+                        core.refresh_system_appearance();
+                    }
+                }
+                WindowEvent::ThemeChanged(_) => {
+                    if let Some(system_event) = ws.convert_window_event(&event)
+                        && let Some(core) = try_get_core()
+                    {
+                        core.handle_window_system_event(system_event);
+                    }
                 }
                 _ => {
                     let _ = self.intercept_event(EventTarget::Backdrop, &event);

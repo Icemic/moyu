@@ -14,6 +14,7 @@ pub use events::{
 #[cfg(native)]
 pub use window::monitor_frame_interval;
 pub use window::{
-    create_surface, move_to_center, request_window_size, set_ime_cursor_area, set_window_state,
-    start_drag_window, surface_metrics, window_position, window_state,
+    create_surface, from_winit_theme, move_to_center, request_window_size, set_ime_cursor_area,
+    set_window_state, start_drag_window, surface_metrics, window_position, window_state,
+    window_theme,
 };

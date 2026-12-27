@@ -13,6 +13,7 @@ use moyu_core::base::{CursorImage, MoyuCursor};
 use moyu_core::core::{
     KeyboardModifiers, SurfaceMetrics, WindowSystem, WindowSystemEvent, WindowSystemResult,
 };
+use moyu_core::events::SystemTheme;
 use moyu_pal::clipboard::PlatformClipboard;
 use moyu_pal::config::{WindowState, get_engine_config};
 use moyu_pal::sync::Mutex;
@@ -179,6 +180,14 @@ impl WindowSystem for WinitWindowSystem {
 
     fn has_focus(&self) -> bool {
         self.window.has_focus()
+    }
+
+    fn system_theme(&self) -> Option<SystemTheme> {
+        moyu_winit::window_theme(&self.window)
+    }
+
+    fn system_accent_color(&self) -> Option<String> {
+        moyu_pal::appearance::read_system_accent_color()
     }
 
     fn request_redraw(&self) {

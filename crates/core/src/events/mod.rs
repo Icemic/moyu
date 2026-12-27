@@ -1,3 +1,4 @@
+mod appearance;
 mod beforeunload;
 mod custom;
 mod focus;
@@ -11,6 +12,7 @@ mod resize;
 mod touch;
 mod wheel;
 
+pub use appearance::*;
 pub use beforeunload::*;
 pub use custom::*;
 pub use focus::*;

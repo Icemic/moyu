@@ -108,6 +108,9 @@ pub fn convert_window_event(
                 scale_factor: *scale_factor,
             })
         }
+        WindowEvent::ThemeChanged(theme) => Some(WindowSystemEvent::ThemeChanged(
+            crate::window::from_winit_theme(*theme),
+        )),
         WindowEvent::CloseRequested => Some(WindowSystemEvent::CloseRequested),
         WindowEvent::RedrawRequested => Some(WindowSystemEvent::Frame),
         _ => None,

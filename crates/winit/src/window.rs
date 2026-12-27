@@ -6,11 +6,12 @@ use std::time::Duration;
 
 use anyhow::anyhow;
 use moyu_core::core::{SurfaceMetrics, WindowSystemError, WindowSystemResult};
+use moyu_core::events::SystemTheme;
 use moyu_pal::config::WindowState;
 #[cfg(desktop)]
 use winit::dpi::{LogicalSize, Size};
 use winit::dpi::{PhysicalPosition, PhysicalSize};
-use winit::window::{Fullscreen, Window};
+use winit::window::{Fullscreen, Theme, Window};
 
 /// Query the physical dimensions and DPI scale factor of `window`.
 pub fn surface_metrics(window: &Window) -> SurfaceMetrics {
@@ -26,6 +27,19 @@ pub fn surface_metrics(window: &Window) -> SurfaceMetrics {
 pub fn window_position(window: &Window) -> (i32, i32) {
     let position = window.inner_position().unwrap_or_default();
     (position.x, position.y)
+}
+
+/// Map a `winit` window theme to the engine's [`SystemTheme`].
+pub fn from_winit_theme(theme: Theme) -> SystemTheme {
+    match theme {
+        Theme::Light => SystemTheme::Light,
+        Theme::Dark => SystemTheme::Dark,
+    }
+}
+
+/// Query the operating system theme currently reported for `window`.
+pub fn window_theme(window: &Window) -> Option<SystemTheme> {
+    window.theme().map(from_winit_theme)
 }
 
 /// Query the current [`WindowState`] of `window`.

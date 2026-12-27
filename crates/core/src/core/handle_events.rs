@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use crate::core::{SurfaceSize, WindowSystemEvent};
 use crate::events::{
     AnimationFrameCallbackEvent, BeforeUnloadEvent, FocusEvent, FocusEventKind, FullScreenEvent,
-    FullscreenEventKind, ResizeEvent,
+    FullscreenEventKind, ResizeEvent, SystemAppearance,
 };
 #[cfg(desktop)]
 use crate::state::MOUSE_IDENTIFIER;
@@ -53,7 +53,9 @@ impl Core {
                 self.editable.handle_ime_preedit(&text, cursor);
             }
             WindowSystemEvent::Focused(focused) => {
-                if !focused {
+                if focused {
+                    self.refresh_system_appearance();
+                } else {
                     self.editable.blur_active();
                 }
                 dispatch_event(FocusEvent {
@@ -73,6 +75,13 @@ impl Core {
             WindowSystemEvent::ScaleFactorChanged { scale_factor } => {
                 self.stage_size.write().set_scale_factor(scale_factor);
                 self.surface_size.write().set_scale_factor(scale_factor);
+            }
+            WindowSystemEvent::ThemeChanged(theme) => {
+                let next = SystemAppearance {
+                    theme: Some(theme),
+                    accent_color: self.window_system.system_accent_color(),
+                };
+                self.update_system_appearance(next);
             }
             WindowSystemEvent::CloseRequested => {
                 dispatch_event(BeforeUnloadEvent {});

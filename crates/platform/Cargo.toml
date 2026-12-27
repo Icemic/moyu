@@ -79,7 +79,7 @@ android_logger = "0.15.1"
 jni = "0.22.4"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = {version = "0.62", features = ["Win32_System_Console"]}
+windows = {version = "0.62", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Registry"]}
 
 [build-dependencies]
 cfg_aliases = {workspace = true}
