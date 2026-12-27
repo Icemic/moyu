@@ -4,6 +4,9 @@
   "stageSize": "1280x720",
   "windowTitle": "BunnyMark",
   "entryFilename": "index.js",
+  "fontFile": "fonts/bunnymark-ui.otf",
+  "presentMode": "autonovsync",
+  "limitFPS": false,
   "showFPS": true,
   "skipSplash": true
 }

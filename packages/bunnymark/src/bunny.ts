@@ -7,8 +7,11 @@ export interface Bounds {
   bottom: number;
 }
 
+export type SpawnSide = 'left' | 'right';
+
 export default class Bunny {
   public id: number;
+  public variantIndex: number;
   public gravity: number;
   public speedX: number;
   public speedY: number;
@@ -16,46 +19,23 @@ export default class Bunny {
     x: 0,
     y: 0,
   };
-  public bounds: Bounds = {
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-  };
-  public constructor(id: number, bounds: Bounds) {
+  public bounds: Bounds;
+
+  public constructor(id: number, variantIndex: number, bounds: Bounds, spawnSide: SpawnSide) {
     this.id = id;
-    /**
-     * The amount of gravity
-     * @type {Number}
-     */
+    this.variantIndex = variantIndex;
     this.gravity = 0.75;
-
-    /**
-     * Horizontal speed
-     * @type {Number}
-     */
-    this.speedX = Math.random() * 10;
-
-    /**
-     * Vertical speed
-     * @type {Number}
-     */
-    this.speedY = Math.random() * 10 - 5;
-
-    /**
-     * Reference to the bounds object
-     * @type {Object}
-     */
     this.bounds = bounds;
 
-    // Set the anchor position
-    //   this.anchor.x = 0.5;
-    //   this.anchor.y = 1;
+    // Spawn from the upper left or right edge and launch inward like Pixi's BunnyMark.
+    this.position.x = spawnSide === 'left' ? bounds.left : bounds.right;
+    this.position.y = bounds.top + Math.random() * 140;
+
+    const vx = 2 + Math.random() * 10;
+    this.speedX = spawnSide === 'left' ? vx : -vx;
+    this.speedY = Math.random() * 10 - 6;
   }
-  /**
-   * Update the position of the bunny
-   * @method update
-   */
+
   public update(deltaFrame: number) {
     this.position.x += this.speedX * deltaFrame;
     this.position.y += this.speedY * deltaFrame;
@@ -79,18 +59,10 @@ export default class Bunny {
       this.speedY = 0;
       this.position.y = this.bounds.top;
     }
-
-    moyu.updateProps(this.id, {
-      x: this.position.x,
-      y: this.position.y,
-    });
   }
 
-  /**
-   * Don't use after this.
-   * @method destroy
-   */
-  public destroy() {
-    moyu.removeChild(0, this.id);
+  public destroy(containerId: number) {
+    moyu.removeChild(containerId, this.id);
+    moyu.destroyInstance(this.id);
   }
 }
