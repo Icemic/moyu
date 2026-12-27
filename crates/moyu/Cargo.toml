@@ -48,7 +48,7 @@ moyu_video = {workspace = true}
 moyu_winit = {workspace = true}
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-mimalloc = "0.1.47"
+mimalloc = "3.7.3"
 
 tokio = {workspace = true, features = ["rt-multi-thread", "macros", "parking_lot"]}
 

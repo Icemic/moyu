@@ -39,6 +39,9 @@ debug = 1
 [profile.release]
 panic = "abort"
 
+[profile.dev.package.libmimalloc-sys]
+opt-level = 3
+
 [build]
 # rustc-wrapper = "/usr/local/bin/sccache"
 
