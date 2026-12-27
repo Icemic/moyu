@@ -29,20 +29,28 @@ msgstr "· 初期レイアウト：A、B、C の順に並び、B の幅は 150 �
 msgid "· 删除 B 并重排：B 从树中移除，C 移动到 A 之前。"
 msgstr "· B を削除して並べ替え：B をツリーから削除し、C を A の前へ移動します。"
 
-#: src/pages/live2d.tsx:855
-#: src/pages/spine.tsx:510
-#: src/pages/spine.tsx:607
-#: src/pages/spine.tsx:614
-#: src/pages/spine.tsx:617
-#: src/pages/spine.tsx:620
-#: src/pages/spine.tsx:627
-#: src/pages/spine.tsx:630
+#: src/pages/live2d.tsx:819
+#: src/pages/spine.tsx:489
+#: src/pages/spine.tsx:584
+#: src/pages/spine.tsx:591
+#: src/pages/spine.tsx:594
+#: src/pages/spine.tsx:595
+#: src/pages/spine.tsx:601
+#: src/pages/spine.tsx:604
 msgid "（无）"
 msgstr "（なし）"
 
-#: src/pages/spine.tsx:580
+#: src/pages/spine.tsx:557
 msgid "（默认）"
 msgstr "（デフォルト）"
+
+#: src/pages/rect.tsx:264
+msgid "[16, 16, 0, 0] 零离屏封面"
+msgstr "[16, 16, 0, 0] オフスクリーン不要カバー"
+
+#: src/pages/rect.tsx:167
+msgid "<BoxShadow> 已底层切到 <rect>；点击右侧卡片体验弹簧抬升与圆角过渡。"
+msgstr "<BoxShadow> は <rect> ベースに移行済み。右のカードをクリックするとスプリング浮上と角丸遷移を確認できます。"
 
 #: src/pages/layouts.tsx:26
 msgid "1. 自动 VBox"
@@ -64,6 +72,14 @@ msgstr "4. 固定 VBox：520 × 560"
 msgid "5. 固定 HBox：780 × 420"
 msgstr "5. 固定 HBox：780 × 420"
 
+#: src/pages/rect.tsx:309
+msgid "50 × (外阴影 + rect 卡片 + 子 rect 角标 + 封面 sprite + text)，互不重叠时由合批器跨卡片自动合并阴影与矩形。"
+msgstr "50 × (外シャドウ + rect カード + 子 rect バッジ + カバー sprite + text)。重なりがない場合、バッチャーがカード跨ぎでシャドウと矩形を自動統合します。"
+
+#: src/pages/rect.tsx:306
+msgid "50 卡片嵌套网格（遮挡分层合批验收）"
+msgstr "50 カードのネストグリッド（遮蔽階層バッチング検証）"
+
 #: src/pages/layouts.tsx:146
 msgid "6. 直接子项的 x/y 是视觉偏移"
 msgstr "6. 直下の子要素の x/y は表示上のオフセット"
@@ -80,15 +96,15 @@ msgstr "8. onLayout による計測値の取得"
 msgid "9. 动态尺寸 / 隐藏 / 删除 / 重排"
 msgstr "9. 動的サイズ / 非表示 / 削除 / 並べ替え"
 
-#: src/pages/steam.tsx:301
+#: src/pages/steam.tsx:293
 msgid "ACH_TRAVEL_FAR_ACCUM · 累计 Stat，只能推进；2640 / 5280 feet"
 msgstr "ACH_TRAVEL_FAR_ACCUM · 累積 Stat、進行のみ可能；2640 / 5280 feet"
 
-#: src/gallery.tsx:189
+#: src/gallery.tsx:196
 msgid "Achievement 与 Steamworks API 手动测试。"
 msgstr "Achievement と Steamworks API の手動テスト。"
 
-#: src/pages/steam.tsx:221
+#: src/pages/steam.tsx:213
 msgid "Achievement 页面显示的数值进度来自后台绑定的 Stat，写入后需要 StoreStats。"
 msgstr "Achievement ページに表示される数値進捗は、バックエンドで紐付けられた Stat から取得されます。書き込み後は StoreStats が必要です。"
 
@@ -100,7 +116,7 @@ msgstr "alphaHitTest オン"
 msgid "Animation 帧动画"
 msgstr "Animation フレームアニメーション"
 
-#: src/pages/steam.tsx:56
+#: src/pages/steam.tsx:48
 msgid "API name 来自 App ID 480 的真实后台配置。"
 msgstr "API name は App ID 480 の実際のバックエンド設定を使用しています。"
 
@@ -108,7 +124,7 @@ msgstr "API name は App ID 480 の実際のバックエンド設定を使用し
 msgid "APNG 格式帧动画；tint 同样作用于动画帧。"
 msgstr "APNG 形式のフレームアニメーションです。tint はアニメーションフレームにも適用されます。"
 
-#: src/pages/steam.tsx:354
+#: src/pages/steam.tsx:346
 msgid "App 480 没有可确认的 Timeline 与 float stat 配置，因此不伪造成功参数。"
 msgstr "App 480 には確認可能な Timeline と float stat の設定がないため、成功するような偽のパラメーターは使用しません。"
 
@@ -136,15 +152,19 @@ msgstr "backdrop より後に描画された内容は鮮明なままです"
 msgid "Backdrop 捕获其身后已绘制的画面并应用滤镜；在它之后绘制的内容不受影响。"
 msgstr "Backdrop は背後に描画済みの画面をキャプチャしてフィルターを適用します。それより後に描画される内容には影響しません。"
 
-#: src/gallery.tsx:152
+#: src/gallery.tsx:159
 msgid "Backdrop 背景滤镜"
 msgstr "Backdrop 背景フィルター"
+
+#: src/pages/rect.tsx:93
+msgid "border-box 描边语义；点击大圆角矩形四角透明区域不会计入命中次数。"
+msgstr "border-box 枠線セマンティクス。大角丸矩形の四隅の透明領域をクリックしてもヒット回数に加算されません。"
 
 #: src/pages/controls.tsx:35
 msgid "Button 按钮"
 msgstr "Button ボタン"
 
-#: src/gallery.tsx:129
+#: src/gallery.tsx:136
 msgid "Button、Checkbox、Radio、Select、Slider 与 ScrollView。"
 msgstr "Button、Checkbox、Radio、Select、Slider、ScrollView。"
 
@@ -160,37 +180,33 @@ msgstr "Clip クリッピング"
 msgid "Container 变换"
 msgstr "Container 変形"
 
-#: src/gallery.tsx:141
+#: src/gallery.tsx:148
 msgid "cursor 配置、状态查表、default 回退、热点与运行期开启切换。"
 msgstr "cursor 設定、状態ごとの参照、default へのフォールバック、ホットスポット、実行時の有効化。"
 
-#: src/pages/input.tsx:159
+#: src/pages/input.tsx:249
 msgid "disabled：点击后不获得焦点"
 msgstr "disabled：クリックしてもフォーカスされません"
 
 #. placeholder {0}: event.animation || '-'
 #. placeholder {1}: event.id.entry
 #. placeholder {2}: event.id.epoch
-#: src/pages/spine.tsx:320
+#: src/pages/spine.tsx:310
 msgid "dispose {0} (entry {1} · epoch {2})"
 msgstr "dispose {0} (entry {1} · epoch {2})"
 
-#: src/gallery.tsx:135
-msgid "Input / TextArea、选区、光标、多行滚动、IME、焦点与受控状态。"
-msgstr "Input / TextArea、選択、キャレット、複数行スクロール、IME、フォーカスと制御状態。"
-
 #. placeholder {0}: event.message
-#: src/pages/spine.tsx:297
+#: src/pages/spine.tsx:288
 msgid "error: {0}"
 msgstr "error: {0}"
 
 #. placeholder {0}: event.name
 #. placeholder {1}: event.track
-#: src/pages/spine.tsx:312
+#: src/pages/spine.tsx:303
 msgid "event {0} on track {1}"
 msgstr "event {0} on track {1}"
 
-#: src/gallery.tsx:146
+#: src/gallery.tsx:153
 msgid "Filter 滤镜"
 msgstr "Filter フィルター"
 
@@ -199,23 +215,27 @@ msgid "HBox onLayout：{measured}"
 msgstr "HBox onLayout：{measured}"
 
 #. placeholder {0}: event.name
-#: src/pages/spine.tsx:305
+#: src/pages/spine.tsx:296
 msgid "hit: {0}"
 msgstr "hit: {0}"
 
-#: src/pages/spine.tsx:596
+#: src/pages/spine.tsx:573
 msgid "hitArea 属性（按下即上报命中）"
 msgstr "hitArea プロパティ（押下でヒットを通知）"
 
-#: src/gallery.tsx:134
+#: src/gallery.tsx:142
+msgid "Input / TextArea、选区、光标、多行滚动、IME、焦点与受控状态。"
+msgstr "Input / TextArea、選択、キャレット、複数行スクロール、IME、フォーカスと制御状態。"
+
+#: src/gallery.tsx:141
 msgid "Input 输入框"
 msgstr "Input 入力欄"
 
-#: src/gallery.tsx:177
+#: src/gallery.tsx:184
 msgid "Live2D 模型、动作、表情、参数与遮罩渲染。"
 msgstr "Live2D モデル、モーション、表情、パラメータ、マスク描画。"
 
-#: src/gallery.tsx:176
+#: src/gallery.tsx:183
 msgid "Live2D（仅桌面端）"
 msgstr "Live2D（デスクトップのみ）"
 
@@ -243,23 +263,27 @@ msgstr "RadioGroup は同じグループの排他的な選択を一元管理し�
 msgid "Raw WGSL 着色器"
 msgstr "Raw WGSL シェーダー"
 
-#: src/gallery.tsx:171
+#: src/gallery.tsx:178
 msgid "Raw WGSL、参数槽与时间控制。"
 msgstr "Raw WGSL、パラメータースロット、時間制御。"
 
-#: src/pages/input.tsx:142
-msgid "readOnly：允许聚焦，不允许输入"
-msgstr "readOnly：フォーカス可能ですが、入力はできません"
+#: src/pages/input.tsx:232
+msgid "readOnly：允许聚焦和选择，不允许输入"
+msgstr "readOnly：フォーカスと選択は可能、入力は不可"
 
-#: src/pages/live2d.tsx:812
+#: src/pages/live2d.tsx:790
 msgid "ready 元数据不含部件列表，这里用样例模型的已知部件 id。"
 msgstr "ready のメタデータにパーツ一覧は含まれないため、サンプルモデルの既知のパーツ id を使います。"
 
 #. placeholder {0}: event.dataVersion
 #. placeholder {1}: event.animations.length
-#: src/pages/spine.tsx:287
+#: src/pages/spine.tsx:278
 msgid "ready: {0} · {1} animations · "
 msgstr "ready: {0} · アニメーション {1} 件 · "
+
+#: src/gallery.tsx:128
+msgid "Rect 与圆角合批"
+msgstr "Rect と角丸バッチング"
 
 #: src/pages/controls.tsx:227
 msgid "ScrollView 滚动视图"
@@ -269,7 +293,7 @@ msgstr "ScrollView スクロールビュー"
 msgid "Select 下拉选择"
 msgstr "Select ドロップダウン選択"
 
-#: src/gallery.tsx:164
+#: src/gallery.tsx:171
 msgid "Shader 转场"
 msgstr "Shader トランジション"
 
@@ -285,15 +309,15 @@ msgstr "Slider スライダー"
 msgid "space-between：间隔相等且不小于 gap = 20。"
 msgstr "space-between：間隔は均等で、gap = 20 以上になります。"
 
-#: src/gallery.tsx:183
+#: src/gallery.tsx:190
 msgid "Spine 骨骼动画、多轨播放、双色染色与混合模式。"
 msgstr "Spine のボーンアニメーション、マルチトラック再生、2 色ティント、ブレンドモード。"
 
-#: src/gallery.tsx:182
+#: src/gallery.tsx:189
 msgid "Spine（仅桌面端）"
 msgstr "Spine（デスクトップのみ）"
 
-#: src/gallery.tsx:158
+#: src/gallery.tsx:165
 msgid "Spring 动画"
 msgstr "Spring アニメーション"
 
@@ -301,15 +325,19 @@ msgstr "Spring アニメーション"
 msgid "Sprite 像素级命中"
 msgstr "Sprite ピクセル単位のヒットテスト"
 
+#: src/pages/rect.tsx:242
+msgid "Sprite 四角圆角与 Clip 离屏圆角裁剪"
+msgstr "Sprite 4隅角丸と Clip オフスクリーン角丸クリップ"
+
 #: src/pages/primitives.tsx:205
 msgid "Sprite 精灵"
 msgstr "Sprite スプライト"
 
-#: src/gallery.tsx:122
+#: src/gallery.tsx:123
 msgid "Sprite、Text、Clip、Animation 与通用节点属性。"
 msgstr "Sprite、Text、Clip、Animation、および共通ノードプロパティ。"
 
-#: src/gallery.tsx:188
+#: src/gallery.tsx:195
 msgid "Steam（仅桌面端）"
 msgstr "Steam（デスクトップ版のみ）"
 
@@ -325,6 +353,10 @@ msgstr "Text テキスト表示"
 msgid "Text 文本样式"
 msgstr "Text テキストスタイル"
 
+#: src/pages/input.tsx:127
+msgid "TextArea 支持 Enter 换行、软换行、跨行选区与垂直滚动；单行输入框应水平滚动保持光标可见。"
+msgstr "TextArea は Enter 改行・折り返し・複数行選択・縦スクロールに対応。単一行入力欄はキャレット可視性を保って横スクロールします。"
+
 #: src/pages/primitives.tsx:330
 msgid "tint 金色"
 msgstr "tint ゴールド"
@@ -333,7 +365,7 @@ msgstr "tint ゴールド"
 msgid "useSpring 属性动画"
 msgstr "useSpring プロパティアニメーション"
 
-#: src/gallery.tsx:159
+#: src/gallery.tsx:166
 msgid "useSpring 属性动画与 useTransition 进出场动画。"
 msgstr "useSpring のプロパティアニメーションと useTransition の出入りアニメーション。"
 
@@ -341,7 +373,7 @@ msgstr "useSpring のプロパティアニメーションと useTransition の�
 msgid "useTransition 进出场"
 msgstr "useTransition 出入りアニメーション"
 
-#: src/gallery.tsx:125
+#: src/gallery.tsx:132
 msgid "VBox、HBox、测量、对齐与动态重排。"
 msgstr "VBox、HBox、計測、配置、動的な並べ替え。"
 
@@ -353,11 +385,11 @@ msgstr "x / scale / rotation はサブツリー全体に適用されます。カ
 msgid "一张图通吃"
 msgstr "全状態で同じ画像"
 
-#: src/pages/raw-shaders.tsx:204
+#: src/pages/raw-shaders.tsx:200
 msgid "一道明亮的扫描带扫过输入画面。"
 msgstr "明るいスキャン帯が入力画面を横切ります。"
 
-#: src/pages/spine.tsx:431
+#: src/pages/spine.tsx:416
 msgid "上层叠加当前动画"
 msgstr "上段トラックに現在のアニメーションを重ねる"
 
@@ -370,7 +402,7 @@ msgstr "次の状態：{0}"
 msgid "下拉列表展开时会覆盖下方内容（zIndex）。"
 msgstr "ドロップダウンリストを開くと、下の内容に重なって表示されます（zIndex）。"
 
-#: src/pages/live2d.tsx:979
+#: src/pages/live2d.tsx:932
 msgid "中心"
 msgstr "中心"
 
@@ -382,11 +414,11 @@ msgstr "9 スライス：引き伸ばしても角丸と枠線は変形せず、�
 msgid "九宫格填充模式"
 msgstr "ナインスライスの塗りつぶしモード"
 
-#: src/pages/spine.tsx:632
+#: src/pages/spine.tsx:606
 msgid "事件"
 msgstr "イベント"
 
-#: src/pages/live2d.tsx:862
+#: src/pages/live2d.tsx:825
 msgid "事件日志"
 msgstr "イベントログ"
 
@@ -398,27 +430,27 @@ msgstr "明るさ Brightness"
 msgid "以查看交互状态变化。"
 msgstr "して、インタラクション状態の変化を確認できます。"
 
-#: src/pages/input.tsx:90
-msgid "使用 Microsoft 拼音输入时，候选窗应跟随缩放、旋转后的文字末尾，并保持在 caret 附近。"
-msgstr "Microsoft Pinyin で入力すると、候補ウィンドウは拡大・回転後のテキスト末尾に追従し、caret の近くに表示される必要があります。"
+#: src/pages/input.tsx:180
+msgid "使用 Microsoft 拼音输入时，候选窗应跟随缩放、旋转后的文字与选区位置。"
+msgstr "Microsoft ピンイン入力時、候補ウィンドウは拡大縮小・回転後の文字と選択位置に追従します。"
 
-#: src/pages/live2d.tsx:877
+#: src/pages/live2d.tsx:840
 msgid "保留最近 {LOG_LIMIT} 条。"
 msgstr "直近 {LOG_LIMIT} 件を保持します。"
 
-#: src/pages/raw-shaders.tsx:173
+#: src/pages/raw-shaders.tsx:169
 msgid "停止"
 msgstr "停止"
 
-#: src/pages/live2d.tsx:671
+#: src/pages/live2d.tsx:656
 msgid "停止全部动作"
 msgstr "すべてのモーションを停止"
 
-#: src/pages/live2d.tsx:704
+#: src/pages/live2d.tsx:687
 msgid "停止表情"
 msgstr "表情を停止"
 
-#: src/pages/live2d.tsx:700
+#: src/pages/live2d.tsx:683
 msgid "停止表情后回到默认表情，动作不受影响。"
 msgstr "表情を停止すると既定の表情に戻り、モーションには影響しません。"
 
@@ -434,14 +466,18 @@ msgstr "内側 VBox A"
 msgid "内 VBox B"
 msgstr "内側 VBox B"
 
+#: src/pages/rect.tsx:164
+msgid "内外阴影、<BoxShadow> 兼容与 animated.rect"
+msgstr "内外シャドウ・<BoxShadow> 互換・animated.rect"
+
 #: src/pages/cursor.tsx:80
 msgid "内层设为 pointer"
 msgstr "内側は pointer を設定"
 
 #. placeholder {0}: event.area
 #. placeholder {1}: Math.round(event.x)
-#. placeholder {2}: Math.round( event.y, )
-#: src/pages/live2d.tsx:928
+#. placeholder {2}: Math.round(event.y)
+#: src/pages/live2d.tsx:890
 msgid "内置命中：{0} @ 画布坐标 ({1}, {2})"
 msgstr "組み込みヒット：{0} @ キャンバス座標 ({1}, {2})"
 
@@ -453,11 +489,11 @@ msgstr "現在値を内部で管理"
 msgid "内部维护状态"
 msgstr "状態を内部で管理"
 
-#: src/pages/spine.tsx:681
+#: src/pages/spine.tsx:653
 msgid "最新事件"
 msgstr "最新のイベント"
 
-#: src/pages/steam.tsx:40
+#: src/pages/steam.tsx:32
 msgid "最近一次调用"
 msgstr "直近の呼び出し"
 
@@ -465,11 +501,11 @@ msgstr "直近の呼び出し"
 msgid "准备中"
 msgstr "準備中"
 
-#: src/pages/input.tsx:155
+#: src/pages/input.tsx:245
 msgid "切换为只读"
 msgstr "読み取り専用に切り替え"
 
-#: src/pages/input.tsx:155
+#: src/pages/input.tsx:245
 msgid "切换为可编辑"
 msgstr "編集可能に切り替え"
 
@@ -490,20 +526,20 @@ msgstr "B を削除して並べ替え"
 msgid "前景内容"
 msgstr "前景コンテンツ"
 
-#: src/pages/live2d.tsx:624
+#: src/pages/live2d.tsx:609
 msgid "加载模型后列出动作组。"
 msgstr "モデルを読み込むとモーショングループが表示されます。"
 
-#: src/pages/spine.tsx:402
+#: src/pages/spine.tsx:387
 msgid "加载模型后列出动画。"
 msgstr "モデルを読み込むとアニメーションが一覧表示されます。"
 
-#: src/pages/live2d.tsx:735
+#: src/pages/live2d.tsx:718
 msgid "加载模型后列出模型实际定义的常用参数。"
 msgstr "モデルが実際に定義している主要パラメータを読み込み後に表示します。"
 
-#: src/pages/live2d.tsx:622
-#: src/pages/live2d.tsx:850
+#: src/pages/live2d.tsx:607
+#: src/pages/live2d.tsx:816
 msgid "动作"
 msgstr "モーション"
 
@@ -511,7 +547,7 @@ msgstr "モーション"
 msgid "动态重排"
 msgstr "動的な並べ替え"
 
-#: src/pages/spine.tsx:400
+#: src/pages/spine.tsx:385
 msgid "动画"
 msgstr "アニメーション"
 
@@ -519,11 +555,11 @@ msgstr "アニメーション"
 msgid "动画 / Shader 方案"
 msgstr "アニメーション / Shader 方式"
 
-#: src/pages/spine.tsx:386
+#: src/pages/spine.tsx:371
 msgid "动画与事件"
 msgstr "アニメーションとイベント"
 
-#: src/pages/spine.tsx:619
+#: src/pages/spine.tsx:595
 msgid "包围盒"
 msgstr "バウンディングボックス"
 
@@ -531,20 +567,20 @@ msgstr "バウンディングボックス"
 msgid "原始对照 Original"
 msgstr "元画像 Original"
 
-#: src/pages/live2d.tsx:722
-#: src/pages/live2d.tsx:852
+#: src/pages/live2d.tsx:705
+#: src/pages/live2d.tsx:818
 msgid "参数"
 msgstr "パラメータ"
 
-#: src/pages/raw-shaders.tsx:233
+#: src/pages/raw-shaders.tsx:236
 msgid "参数槽 · 通道采样 · builtins.time"
 msgstr "パラメータースロット · チャンネルサンプリング · builtins.time"
 
-#: src/pages/spine.tsx:609
+#: src/pages/spine.tsx:586
 msgid "参考包围盒"
 msgstr "参照バウンズ"
 
-#: src/gallery.tsx:165
+#: src/gallery.tsx:172
 msgid "双通道画面的 GPU 转场状态机。"
 msgstr "2 チャンネル画面の GPU トランジションステートマシン。"
 
@@ -552,7 +588,7 @@ msgstr "2 チャンネル画面の GPU トランジションステートマシ�
 msgid "反色 Invert"
 msgstr "色反転 Invert"
 
-#: src/pages/input.tsx:106
+#: src/pages/input.tsx:196
 msgid "受控、只读与禁用"
 msgstr "制御、読み取り専用、無効化"
 
@@ -560,11 +596,11 @@ msgstr "制御、読み取り専用、無効化"
 msgid "受控与非受控两种用法。"
 msgstr "制御コンポーネントと非制御コンポーネントの 2 通りの使い方。"
 
-#: src/pages/input.tsx:109
-msgid "受控值应跟随 onChange 回写；只读可聚焦但不能编辑；点击禁用输入会清除当前焦点。"
-msgstr "制御値は onChange に応じて書き戻します。読み取り専用ではフォーカスできますが編集はできません。無効な入力欄をクリックすると現在のフォーカスが解除されます。"
+#: src/pages/input.tsx:199
+msgid "受控值应跟随 onChange 回写；只读可聚焦、选择和复制但不能编辑；点击禁用输入会清除当前焦点。"
+msgstr "制御値は onChange に追従。読み取り専用はフォーカス・選択・コピー可能で編集不可。無効な入力欄をクリックするとフォーカスを解除します。"
 
-#: src/pages/input.tsx:30
+#: src/pages/input.tsx:26
 msgid "受控初始值"
 msgstr "制御された初期値"
 
@@ -577,7 +613,7 @@ msgstr "制御スライダー"
 msgid "受控组件"
 msgstr "制御コンポーネント"
 
-#: src/pages/input.tsx:113
+#: src/pages/input.tsx:203
 msgid "受控输入"
 msgstr "制御入力"
 
@@ -585,7 +621,7 @@ msgstr "制御入力"
 msgid "变换与测量"
 msgstr "変形と計測"
 
-#: src/pages/input.tsx:87
+#: src/pages/input.tsx:177
 msgid "变换后的候选窗位置"
 msgstr "変形後の候補ウィンドウ位置"
 
@@ -593,7 +629,7 @@ msgstr "変形後の候補ウィンドウ位置"
 msgid "只有落在 440×260 视口内的内容会被绘制。"
 msgstr "440×260 のビューポート内にある内容だけが描画されます。"
 
-#: src/pages/input.tsx:144
+#: src/pages/input.tsx:234
 msgid "只读内容"
 msgstr "読み取り専用の内容"
 
@@ -621,11 +657,11 @@ msgstr "右揃え"
 msgid "同一张源图，targetWidth 300 / targetHeight 150：repeat 与 mirror 保持图案原始尺寸平铺，blank 不绘制中心。"
 msgstr "同じソース画像を targetWidth 300 / targetHeight 150 で描画：repeat と mirror は模様を元のサイズで並べ、blank は中央を描画しません。"
 
-#: src/pages/raw-shaders.tsx:173
+#: src/pages/raw-shaders.tsx:169
 msgid "启动"
 msgstr "開始"
 
-#: src/pages/spine.tsx:490
+#: src/pages/spine.tsx:475
 msgid "启用 spineboy 命中区"
 msgstr "spineboy のヒット領域を有効にする"
 
@@ -633,22 +669,26 @@ msgstr "spineboy のヒット領域を有効にする"
 msgid "启用背景滤镜"
 msgstr "背景フィルターを有効化"
 
-#: src/pages/input.tsx:173
+#: src/pages/input.tsx:263
 msgid "启用输入框"
 msgstr "入力欄を有効化"
 
-#: src/pages/live2d.tsx:991
-#: src/pages/spine.tsx:486
+#: src/pages/live2d.tsx:944
+#: src/pages/spine.tsx:471
 msgid "命中"
 msgstr "命中"
 
-#: src/pages/live2d.tsx:854
+#: src/pages/live2d.tsx:819
 msgid "命中区"
 msgstr "ヒットエリア"
 
-#: src/pages/spine.tsx:516
+#: src/pages/spine.tsx:495
 msgid "命中只统计当前启用的包围盒：多数模型默认不启用任何命中区，需要先用 setAttachment 打开某个槽位（spineboy 为 head-bb / head）。"
 msgstr "ヒット判定は現在有効なバウンディングボックスだけを対象にします。多くのモデルは既定で一つも有効にしていないため、まず setAttachment でスロットを有効にする必要があります（spineboy は head-bb / head）。"
+
+#: src/pages/rect.tsx:90
+msgid "四边独立描边与圆角命中测试"
+msgstr "4辺個別枠線と角丸ヒットテスト"
 
 #: src/pages/primitives.tsx:48
 msgid "固定宽度文本框：设定 boxWidth 后，这段文字会在到达宽度上限时自动换行，并可通过 lineHeight 控制行距。"
@@ -657,6 +697,14 @@ msgstr "固定幅テキストボックス：boxWidth を設定すると、この
 #: src/pages/layouts.tsx:34
 msgid "固有尺寸文本项"
 msgstr "固有サイズのテキスト項目"
+
+#: src/pages/rect.tsx:293
+msgid "圆角 Clip 内命中次数：{innerHits}"
+msgstr "角丸 Clip 内ヒット数：{innerHits}"
+
+#: src/pages/rect.tsx:144
+msgid "圆角 SDF 命中次数：{hits}"
+msgstr "角丸 SDF ヒット数：{hits}"
 
 #: src/pages/layouts.tsx:152
 msgid "基准 A"
@@ -674,11 +722,11 @@ msgstr "基準 C"
 msgid "基础与嵌套"
 msgstr "基本とネスト"
 
-#: src/gallery.tsx:121
+#: src/gallery.tsx:122
 msgid "基础组件"
 msgstr "基本コンポーネント"
 
-#: src/pages/input.tsx:43
+#: src/pages/input.tsx:39
 msgid "基础输入与 IME"
 msgstr "基本入力と IME"
 
@@ -686,11 +734,15 @@ msgstr "基本入力と IME"
 msgid "填充"
 msgstr "塗りつぶし"
 
-#: src/gallery.tsx:153
+#: src/pages/rect.tsx:15
+msgid "填充、渐变与四角圆角"
+msgstr "塗りつぶし・グラデーション・4隅角丸"
+
+#: src/gallery.tsx:160
 msgid "处理节点背后已经绘制的画面，之后绘制的内容保持清晰。"
 msgstr "ノードの背後に描画済みの画面を処理し、その後に描画される内容は鮮明なまま保ちます。"
 
-#: src/pages/spine.tsx:464
+#: src/pages/spine.tsx:449
 msgid "复位到 setup pose"
 msgstr "セットアップポーズに戻す"
 
@@ -702,13 +754,21 @@ msgstr "外側 VBox"
 msgid "外层容器：crosshair"
 msgstr "外側コンテナ：crosshair"
 
-#: src/pages/spine.tsx:387
+#: src/pages/spine.tsx:372
 msgid "外观与播放"
 msgstr "外観と再生"
 
 #: src/pages/primitives.tsx:42
 msgid "多彩"
 msgstr "カラフル"
+
+#: src/pages/input.tsx:131
+msgid "多行 TextArea"
+msgstr "複数行 TextArea"
+
+#: src/pages/input.tsx:124
+msgid "多行文本与长文本滚动"
+msgstr "複数行・長文スクロール"
 
 #: src/pages/primitives.tsx:25
 msgid "完善的排版、富文本渲染，可交互区。"
@@ -718,11 +778,15 @@ msgstr "洗練された組版、リッチテキストの描画、操作可能な
 msgid "完整原图 250x240"
 msgstr "元画像全体 250x240"
 
+#: src/pages/input.tsx:160
+msgid "密码遮蔽"
+msgstr "パスワードマスク"
+
 #: src/pages/filters.tsx:40
 msgid "对比度 Contrast"
 msgstr "コントラスト Contrast"
 
-#: src/gallery.tsx:147
+#: src/gallery.tsx:154
 msgid "对节点自身子树的离屏渲染结果应用滤镜链。"
 msgstr "ノード自身のサブツリーをオフスクリーン描画した結果に、フィルターチェーンを適用します。"
 
@@ -730,23 +794,23 @@ msgstr "ノード自身のサブツリーをオフスクリーン描画した結
 msgid "对齐交互"
 msgstr "配置の操作"
 
-#: src/gallery.tsx:128
+#: src/gallery.tsx:135
 msgid "封装组件"
 msgstr "ラッパーコンポーネント"
 
-#: src/pages/spine.tsx:634
+#: src/pages/spine.tsx:608
 msgid "尚无事件。"
 msgstr "イベントはまだありません。"
 
-#: src/pages/live2d.tsx:1002
+#: src/pages/live2d.tsx:955
 msgid "尚未执行命中测试；点击右侧画面或上面的按钮。"
 msgstr "まだヒットテストを実行していません。右の画面か上のボタンをクリックしてください。"
 
-#: src/pages/live2d.tsx:859
+#: src/pages/live2d.tsx:822
 msgid "尚未收到 ready 事件。"
 msgstr "まだ ready イベントを受信していません。"
 
-#: src/pages/steam.tsx:42
+#: src/pages/steam.tsx:34
 msgid "尚未调用"
 msgstr "未呼び出し"
 
@@ -762,6 +826,10 @@ msgstr "表示"
 msgid "左"
 msgstr "左"
 
+#: src/pages/rect.tsx:245
+msgid "左侧顶部圆角封面零离屏；右侧圆角 <clip> 裁切整棵子树并拒绝圆角外点击。"
+msgstr "左の上部角丸カバーはオフスクリーン不要。右の角丸 <clip> はサブツリー全体をクリップし、角丸外のクリックを拒否します。"
+
 #: src/pages/controls.tsx:56
 msgid "左对齐"
 msgstr "左揃え"
@@ -770,11 +838,15 @@ msgstr "左揃え"
 msgid "已完成"
 msgstr "完了"
 
+#: src/pages/rect.tsx:224
+msgid "已抬升（点击复位）"
+msgstr "浮上中（クリックで戻す）"
+
 #: src/pages/controls.tsx:40
 msgid "已点击 {pressCount} 次"
 msgstr "{pressCount} 回クリック済み"
 
-#: src/gallery.tsx:125
+#: src/gallery.tsx:132
 msgid "布局"
 msgstr "レイアウト"
 
@@ -791,7 +863,7 @@ msgid "弹簧动画 Spring"
 msgstr "スプリングアニメーション Spring"
 
 #. placeholder {0}: strength.toFixed(2)
-#: src/pages/raw-shaders.tsx:167
+#: src/pages/raw-shaders.tsx:163
 msgid "强度 {0}"
 msgstr "強度 {0}"
 
@@ -828,31 +900,27 @@ msgstr "現在の目標：x={0} · scale={1} · rotation={2}"
 msgid "当前选中：{selected}"
 msgstr "現在の選択：{selected}"
 
-#: src/pages/spine.tsx:630
+#: src/pages/spine.tsx:604
 msgid "当前错误"
 msgstr "現在のエラー"
 
-#: src/pages/input.tsx:46
-msgid "悬停和按住输入框应切换背景；聚焦后应显示 focused 背景。再验证焦点切换、末尾输入、Backspace 与中文输入法候选窗位置。"
-msgstr "入力欄にホバーしたときや押している間は背景が切り替わり、フォーカス後は focused 背景が表示される必要があります。さらに、フォーカスの切り替え、末尾への入力、Backspace、中国語 IME の候補ウィンドウ位置を確認します。"
-
-#: src/pages/steam.tsx:375
+#: src/pages/steam.tsx:367
 msgid "成功（void）"
 msgstr "成功（void）"
 
-#: src/pages/raw-shaders.tsx:158
+#: src/pages/raw-shaders.tsx:154
 msgid "手动时间"
 msgstr "手動時間"
 
-#: src/pages/raw-shaders.tsx:231
+#: src/pages/raw-shaders.tsx:228
 msgid "手动时间控制"
 msgstr "手動時間制御"
 
-#: src/pages/spine.tsx:647
+#: src/pages/spine.tsx:619
 msgid "把骨架与图集放到 assets/spine/（如 spineboy.json、spineboy.atlas 与页图），把插件二进制放到引擎可执行文件旁或设置 MOYU_SPINE_PLUGIN。素材与插件都不进仓库。"
 msgstr "スケルトンとアトラスを assets/spine/ に置き（例：spineboy.json、spineboy.atlas とページ画像）、プラグインのバイナリをエンジンの実行ファイルの隣に置くか MOYU_SPINE_PLUGIN を設定してください。サンプルとプラグインはいずれもリポジトリには含まれません。"
 
-#: src/pages/spine.tsx:588
+#: src/pages/spine.tsx:565
 msgid "指针"
 msgstr "ポインタ"
 
@@ -860,13 +928,13 @@ msgstr "ポインタ"
 msgid "按钮只发送 prepare；perform 由 onPrepared 触发，onFinished 解锁下一次播放。"
 msgstr "ボタンは prepare だけを送信します。perform は onPrepared から呼び出され、onFinished が次の再生を有効にします。"
 
-#: src/pages/live2d.tsx:597
-#: src/pages/spine.tsx:388
+#: src/pages/live2d.tsx:577
+#: src/pages/spine.tsx:373
 msgid "接入诊断"
 msgstr "接続診断"
 
 #: src/pages/backdrops.tsx:35
-#: src/pages/raw-shaders.tsx:126
+#: src/pages/raw-shaders.tsx:122
 #: src/pages/shader-transitions.tsx:73
 msgid "控制台"
 msgstr "コントロール"
@@ -875,15 +943,15 @@ msgstr "コントロール"
 msgid "描边与阴影 Stroke & Shadow"
 msgstr "枠線と影 Stroke & Shadow"
 
-#: src/pages/live2d.tsx:835
+#: src/pages/live2d.tsx:808
 msgid "插件"
 msgstr "プラグイン"
 
-#: src/pages/live2d.tsx:826
+#: src/pages/live2d.tsx:803
 msgid "插件状态"
 msgstr "プラグインの状態"
 
-#: src/pages/spine.tsx:526
+#: src/pages/spine.tsx:505
 msgid "播放"
 msgstr "再生"
 
@@ -896,11 +964,15 @@ msgstr "再生中"
 msgid "播放转场"
 msgstr "トランジションを再生"
 
-#: src/pages/spine.tsx:642
+#: src/pages/input.tsx:42
+msgid "支持任意位置光标、选区、拖拽、双击选词、三击选行、剪贴板、撤销/重做、键盘导航和中文输入法候选窗。"
+msgstr "任意位置キャレット、選択、ドラッグ、ダブルクリック単語選択、トリプルクリック行選択、クリップボード、Undo/Redo、キー移動、中国語 IME 候補ウィンドウに対応。"
+
+#: src/pages/spine.tsx:614
 msgid "放置说明"
 msgstr "アセットの配置"
 
-#: src/pages/spine.tsx:607
+#: src/pages/spine.tsx:584
 msgid "数据版本"
 msgstr "データバージョン"
 
@@ -920,36 +992,36 @@ msgstr "フィルターなしの比較基準です。"
 msgid "时长 {duration} ms"
 msgstr "時間 {duration} ms"
 
-#: src/pages/spine.tsx:539
+#: src/pages/spine.tsx:518
 msgid "时间缩放"
 msgstr "タイムスケール"
 
-#: src/pages/steam.tsx:40
+#: src/pages/steam.tsx:32
 msgid "显示实际提交的 subCommand 与同步返回值或错误。"
 msgstr "実際に送信した subCommand と、同期的な戻り値またはエラーを表示します。"
 
-#: src/pages/spine.tsx:534
+#: src/pages/spine.tsx:513
 msgid "暂停"
 msgstr "一時停止"
 
-#: src/pages/spine.tsx:535
+#: src/pages/spine.tsx:514
 msgid "暂停时求值照常进行，切换皮肤与附件立即可见。"
 msgstr "一時停止中も評価は続くため、スキンやアタッチメントの変更はすぐに反映されます。"
 
-#: src/pages/live2d.tsx:568
-#: src/pages/spine.tsx:358
+#: src/pages/live2d.tsx:548
+#: src/pages/spine.tsx:344
 msgid "未加载"
 msgstr "未読み込み"
 
-#: src/pages/live2d.tsx:991
+#: src/pages/live2d.tsx:944
 msgid "未命中"
 msgstr "未命中"
 
-#: src/pages/steam.tsx:203
+#: src/pages/steam.tsx:195
 msgid "未提供测试按钮：DLC、overlayActivateToStore、overlayActivateToWebPage（App 480 无已确认参数）。"
 msgstr "テストボタンなし：DLC、overlayActivateToStore、overlayActivateToWebPage（App 480 で確認済みのパラメーターがないため）。"
 
-#: src/pages/steam.tsx:347
+#: src/pages/steam.tsx:339
 msgid "未提供测试按钮：workshopGetSubscribedItemPath（没有已确认的 item ID）。"
 msgstr "テストボタンなし：workshopGetSubscribedItemPath（確認済みの item ID がないため）。"
 
@@ -962,29 +1034,29 @@ msgstr "未設定のため default に従う"
 msgid "未配置状态的回退"
 msgstr "未設定状態のフォールバック"
 
-#: src/gallery.tsx:274
+#: src/gallery.tsx:281
 msgid "末语 Gallery"
 msgstr "Moyu Gallery"
 
-#: src/pages/live2d.tsx:554
-#: src/pages/live2d.tsx:834
-#: src/pages/spine.tsx:341
+#: src/pages/live2d.tsx:534
+#: src/pages/live2d.tsx:807
+#: src/pages/spine.tsx:330
 msgid "模型"
 msgstr "モデル"
 
-#: src/pages/live2d.tsx:837
+#: src/pages/live2d.tsx:810
 msgid "模型元信息"
 msgstr "モデルのメタ情報"
 
-#: src/pages/spine.tsx:374
+#: src/pages/spine.tsx:359
 msgid "模型已就绪；参考包围盒即布局尺寸，动画不会改变它。"
 msgstr "モデルの準備完了。参照バウンズがレイアウトサイズで、アニメーションでは変わりません。"
 
-#: src/pages/live2d.tsx:583
+#: src/pages/live2d.tsx:563
 msgid "模型已就绪；右侧画面与官方样例一致即通过。"
 msgstr "モデルの準備ができました。右側の表示が公式サンプルと一致していれば合格です。"
 
-#: src/pages/live2d.tsx:833
+#: src/pages/live2d.tsx:806
 msgid "模型放置"
 msgstr "モデルの配置"
 
@@ -1008,21 +1080,21 @@ msgstr "ぼかし半径 Blur"
 msgid "正常"
 msgstr "通常"
 
-#: src/pages/live2d.tsx:829
+#: src/pages/live2d.tsx:804
 msgid "正常：插件已加载，模型已就绪。"
 msgstr "正常：プラグインは読み込まれ、モデルの準備もできています。"
 
-#: src/pages/live2d.tsx:849
+#: src/pages/live2d.tsx:815
 msgid "每单位像素"
 msgstr "単位あたりのピクセル"
 
 #: src/pages/primitives.tsx:324
 msgid "浅灰"
-msgstr ""
+msgstr "シルバー"
 
-#: src/gallery.tsx:302
+#: src/gallery.tsx:309
 msgid "浅色"
-msgstr ""
+msgstr "ライト"
 
 #: src/pages/spring-transitions.tsx:150
 msgid "淡入 FADE IN"
@@ -1032,17 +1104,17 @@ msgstr "フェードイン FADE IN"
 msgid "淡入淡出辅助"
 msgstr "フェード補助"
 
-#: src/pages/spring-transitions.tsx:152
+#: src/pages/spring-transitions.tsx:153
 msgid "淡出 FADE OUT"
 msgstr "フェードアウト FADE OUT"
 
-#: src/pages/spine.tsx:450
+#: src/pages/spine.tsx:435
 msgid "淡出轨道 0"
 msgstr "トラック 0 をフェードアウト"
 
-#: src/gallery.tsx:302
+#: src/gallery.tsx:309
 msgid "深色"
-msgstr ""
+msgstr "ダーク"
 
 #: src/pages/layouts.tsx:107
 msgid "深色区域为容器的固定尺寸。"
@@ -1056,11 +1128,11 @@ msgstr "追加"
 msgid "添加 / 移除 keyed 项目，from → enter → leave 自动补间。"
 msgstr "keyed 項目を追加 / 削除すると、from → enter → leave が自動補間されます。"
 
-#: src/pages/spine.tsx:458
+#: src/pages/spine.tsx:443
 msgid "清空全部轨道"
 msgstr "すべてのトラックをクリア"
 
-#: src/pages/live2d.tsx:881
+#: src/pages/live2d.tsx:844
 msgid "清空日志"
 msgstr "ログを消去"
 
@@ -1068,8 +1140,8 @@ msgstr "ログを消去"
 msgid "渲染管线"
 msgstr "レンダリングパイプライン"
 
-#: src/pages/live2d.tsx:896
-#: src/pages/raw-shaders.tsx:211
+#: src/pages/live2d.tsx:859
+#: src/pages/raw-shaders.tsx:207
 msgid "渲染结果"
 msgstr "レンダリング結果"
 
@@ -1085,11 +1157,11 @@ msgstr "フィルターテキスト Aa123"
 msgid "滚轮或拖拽滚动。"
 msgstr "ホイールまたはドラッグでスクロールします。"
 
-#: src/pages/live2d.tsx:899
+#: src/pages/live2d.tsx:862
 msgid "滚轮缩放，拖拽平移；点击画面做命中测试。"
 msgstr "ホイールで拡大縮小、ドラッグで移動。クリックでヒットテスト。"
 
-#: src/pages/live2d.tsx:595
+#: src/pages/live2d.tsx:575
 msgid "演出验证"
 msgstr "演出の確認"
 
@@ -1111,15 +1183,19 @@ msgid "点击 SPRING 切换目标状态。\n"
 msgstr "SPRING をクリックして目標状態を切り替えます。\n"
 "現在の目標：x={0} · rotation={1} · scale={2} · opacity={3}"
 
+#: src/pages/rect.tsx:224
+msgid "点击体验 animated.rect"
+msgstr "クリックして animated.rect を体験"
+
 #: src/pages/primitives.tsx:107
 msgid "点击切换变换"
 msgstr "クリックして変形を切り替え"
 
-#: src/pages/spine.tsx:423
+#: src/pages/spine.tsx:408
 msgid "点击即在本轨替换；需要排队时用下方按钮。"
 msgstr "クリックするとそのトラックを置き換えます。キューに積むには下のボタンを使います。"
 
-#: src/pages/live2d.tsx:972
+#: src/pages/live2d.tsx:925
 msgid "点击反馈"
 msgstr "クリック結果"
 
@@ -1127,7 +1203,7 @@ msgstr "クリック結果"
 msgid "点击圆环四角的透明区域：左侧 alphaHitTest 命中底板，右侧默认只按矩形判定，始终命中圆环。"
 msgstr "リング四隅の透明部分をクリック：左側は alphaHitTest が下のプレートにヒットし、右側は矩形判定のみのため常にリングにヒットします。"
 
-#: src/pages/steam.tsx:43
+#: src/pages/steam.tsx:35
 msgid "点击按钮开始测试。"
 msgstr "ボタンをクリックしてテストを開始します。"
 
@@ -1135,19 +1211,23 @@ msgstr "ボタンをクリックしてテストを開始します。"
 msgid "点击按钮循环切换；两块区域同步变化。"
 msgstr "ボタンをクリックするたびに循環して切り替わり、2 つの領域が同期して変化します。"
 
-#: src/pages/spine.tsx:501
+#: src/pages/spine.tsx:483
 msgid "点击模型测试命中"
 msgstr "モデルをクリックしてヒットをテスト"
+
+#: src/pages/rect.tsx:142
+msgid "点击胶囊内部"
+msgstr "カプセル内側をクリック"
 
 #: src/pages/controls.tsx:35
 msgid "点击计数、禁用态与文本对齐方式。"
 msgstr "クリック回数、無効状態、テキストの配置。"
 
-#: src/pages/spine.tsx:552
+#: src/pages/spine.tsx:529
 msgid "物理"
 msgstr "物理"
 
-#: src/pages/live2d.tsx:828
+#: src/pages/live2d.tsx:804
 msgid "状态"
 msgstr "状態"
 
@@ -1164,38 +1244,42 @@ msgstr "状態の説明"
 msgid "理论值：150 + 220 + 180 + 2 × 18 = 586"
 msgstr "理論値：150 + 220 + 180 + 2 × 18 = 586"
 
-#: src/pages/raw-shaders.tsx:203
+#: src/pages/raw-shaders.tsx:199
 msgid "用移动的正弦波横向扭曲输入画面。"
 msgstr "移動する正弦波で入力画面を水平方向に歪ませます。"
 
-#: src/pages/input.tsx:132
+#: src/pages/input.tsx:222
 msgid "由外部状态设置"
 msgstr "外部状態から設定"
 
-#: src/pages/live2d.tsx:841
+#: src/pages/live2d.tsx:813
 msgid "画布"
 msgstr "キャンバス"
 
-#: src/pages/live2d.tsx:846
+#: src/pages/live2d.tsx:814
 msgid "画布原点"
 msgstr "キャンバス原点"
 
 #. placeholder {0}: Math.round(x)
 #. placeholder {1}: Math.round(y)
-#: src/pages/live2d.tsx:944
+#: src/pages/live2d.tsx:900
 msgid "画布坐标 ({0}, {1}) → 未命中任何区域"
 msgstr "キャンバス ({0}, {1}) → どの領域にもヒットしません"
 
-#: src/pages/spine.tsx:570
-#: src/pages/spine.tsx:617
+#: src/pages/spine.tsx:547
+#: src/pages/spine.tsx:594
 msgid "皮肤"
 msgstr "スキン"
+
+#: src/gallery.tsx:129
+msgid "矢量盒图元、渐变、四边描边、内外阴影、圆角裁剪与 50 卡片合批验收。"
+msgstr "ベクター矩形プリミティブ、グラデーション、4辺枠線、内外シャドウ、角丸クリップ、50 カードバッチング検証。"
 
 #: src/pages/cursor.tsx:103
 msgid "示例图片"
 msgstr "サンプル画像"
 
-#: src/pages/input.tsx:161
+#: src/pages/input.tsx:251
 msgid "禁用内容"
 msgstr "無効な内容"
 
@@ -1211,7 +1295,7 @@ msgstr "無効状態"
 msgid "禁用背景滤镜"
 msgstr "背景フィルターを無効化"
 
-#: src/pages/input.tsx:173
+#: src/pages/input.tsx:263
 msgid "禁用输入框"
 msgstr "入力欄を無効化"
 
@@ -1219,7 +1303,7 @@ msgstr "入力欄を無効化"
 msgid "移除"
 msgstr "削除"
 
-#: src/pages/input.tsx:130
+#: src/pages/input.tsx:220
 msgid "程序设置受控值"
 msgstr "プログラムから制御値を設定"
 
@@ -1231,24 +1315,24 @@ msgstr "ウィンドウ"
 msgid "立即完成"
 msgstr "即時完了"
 
-#: src/pages/input.tsx:71
+#: src/pages/input.tsx:107
 msgid "第二个输入框"
 msgstr "2 番目の入力欄"
 
-#: src/pages/input.tsx:69
-msgid "第二个输入框（用于焦点切换）"
-msgstr "2 番目の入力欄（フォーカス切り替え用）"
+#: src/pages/input.tsx:105
+msgid "第二个输入框（用于焦点切换与选区）"
+msgstr "2つ目の入力欄（フォーカス切替・選択用）"
 
 #: src/pages/filters.tsx:16
 msgid "第二行 Second line"
 msgstr "2 行目 Second line"
 
-#: src/pages/live2d.tsx:584
-#: src/pages/spine.tsx:375
+#: src/pages/live2d.tsx:564
+#: src/pages/spine.tsx:360
 msgid "等待 ready 事件；无响应时到「接入诊断」查看错误与放置说明。"
 msgstr "ready イベントを待っています。反応がない場合は「接続診断」でエラーと配置説明を確認してください。"
 
-#: src/pages/live2d.tsx:864
+#: src/pages/live2d.tsx:827
 msgid "等待事件。"
 msgstr "イベントを待っています。"
 
@@ -1256,7 +1340,7 @@ msgstr "イベントを待っています。"
 msgid "等待测量"
 msgstr "計測待ち"
 
-#: src/pages/input.tsx:34
+#: src/pages/input.tsx:30
 msgid "等待输入事件"
 msgstr "入力イベント待ち"
 
@@ -1264,7 +1348,7 @@ msgstr "入力イベント待ち"
 msgid "精确取点"
 msgstr "精密な位置指定"
 
-#: src/pages/live2d.tsx:596
+#: src/pages/live2d.tsx:576
 msgid "精细调校"
 msgstr "詳細調整"
 
@@ -1272,7 +1356,11 @@ msgstr "詳細調整"
 msgid "系统指针"
 msgstr "システムポインタ"
 
-#: src/pages/live2d.tsx:667
+#: src/pages/rect.tsx:18
+msgid "纯色 / 线性渐变 / 径向渐变（最多 4 停靠点）、四角独立圆角与自动包裹子节点尺寸。"
+msgstr "単色 / 線形 / 放射グラデーション（最大 4 ストップ）、4隅個別角丸、子要素サイズへの自動フィット。"
+
+#: src/pages/live2d.tsx:652
 msgid "编号即 motion3.json 索引；优先级 Normal。"
 msgstr "番号は motion3.json のインデックスです。優先度は Normal 固定。"
 
@@ -1280,21 +1368,29 @@ msgstr "番号は motion3.json のインデックスです。優先度は Normal
 msgid "背景捕获区域"
 msgstr "背景キャプチャ領域"
 
-#: src/pages/spring-transitions.tsx:154
+#: src/pages/spring-transitions.tsx:159
 msgid "背景目标 BACKDROP"
 msgstr "背景ターゲット BACKDROP"
 
-#: src/pages/raw-shaders.tsx:159
+#: src/pages/rect.tsx:65
+msgid "自动包裹子节点的胶囊"
+msgstr "子要素にフィットするカプセル"
+
+#: src/pages/raw-shaders.tsx:155
 msgid "自动时间"
 msgstr "自動時間"
 
-#: src/gallery.tsx:170
+#: src/gallery.tsx:177
 msgid "自定义 Shader"
 msgstr "カスタム Shader"
 
-#: src/gallery.tsx:140
+#: src/gallery.tsx:147
 msgid "自定义鼠标指针"
 msgstr "カスタムマウスポインタ"
+
+#: src/pages/rect.tsx:75
+msgid "自适应气泡角"
+msgstr "自動サイズ吹き出し角"
 
 #: src/pages/filters.tsx:42
 msgid "色相旋转 Hue Rotate"
@@ -1304,8 +1400,8 @@ msgstr "色相回転 Hue Rotate"
 msgid "节点的 cursor 属性按状态选用图片，未单独配置的状态使用 default；hotspot 是图片中响应指针的位置，按图片像素指定，箭头为 (1, 1)，手势 (14, 3)，其余均为 (16, 16)。最后一格演示子节点继承父容器的指针。"
 msgstr "ノードの cursor プロパティは状態ごとに画像を選び、個別に設定されていない状態は default を使います。hotspot はポインタに反応する画像内の位置で、画像ピクセル単位です。矢印は (1, 1)、ハンドは (14, 3)、それ以外は (16, 16) です。最後のチップは子ノードがコンテナのポインタを継承する例です。"
 
-#: src/pages/live2d.tsx:679
-#: src/pages/live2d.tsx:851
+#: src/pages/live2d.tsx:664
+#: src/pages/live2d.tsx:817
 msgid "表情"
 msgstr "表情"
 
@@ -1317,7 +1413,7 @@ msgstr "クリッピングされる内容"
 msgid "褐调 Sepia"
 msgstr "セピア Sepia"
 
-#: src/pages/live2d.tsx:757
+#: src/pages/live2d.tsx:738
 msgid "覆盖值每帧在效果链之后重放，动作运行时也保持生效。"
 msgstr "上書き値は毎フレーム効果チェーンの後に再適用されるため、モーション再生中でも有効です。"
 
@@ -1325,19 +1421,23 @@ msgstr "上書き値は毎フレーム効果チェーンの後に再適用され
 msgid "试试移入或点击"
 msgstr "次のテキストにホバーまたはクリック"
 
-#: src/pages/spine.tsx:572
+#: src/pages/spine.tsx:549
 msgid "该模型没有命名皮肤，或尚未就绪。"
 msgstr "このモデルには名前付きスキンがないか、まだ準備できていません。"
 
-#: src/pages/live2d.tsx:681
+#: src/pages/live2d.tsx:666
 msgid "该模型没有表情，或模型尚未就绪。"
 msgstr "このモデルに表情がないか、まだ準備できていません。"
 
-#: src/pages/input.tsx:52
+#: src/pages/input.tsx:49
 msgid "请输入内容"
 msgstr "内容を入力してください"
 
-#: src/pages/spine.tsx:427
+#: src/pages/input.tsx:134
+msgid "请输入多行内容"
+msgstr "複数行の内容を入力してください"
+
+#: src/pages/spine.tsx:412
 msgid "轨道"
 msgstr "トラック"
 
@@ -1349,13 +1449,17 @@ msgstr "トラック幅はパネルに合わせて縮められます。"
 msgid "转场画面"
 msgstr "トランジション画面"
 
-#: src/pages/spine.tsx:470
+#: src/pages/spine.tsx:455
 msgid "过渡"
 msgstr "トランジション"
 
 #: src/pages/cursor.tsx:128
 msgid "运行期切换"
 msgstr "実行時の切り替え"
+
+#: src/pages/input.tsx:152
+msgid "这是一段很长很长的单行文本，用于验证水平滚动跟随光标以及点击命中位置"
+msgstr "キャレットに追従する横スクロールとクリック位置判定を検証するためのとても長い単一行テキストです"
 
 #: src/pages/primitives.tsx:57
 msgid "这段交互文本"
@@ -1365,7 +1469,7 @@ msgstr "このインタラクティブテキスト"
 msgid "这段文字超出了裁剪区域的右边界和下边界，超出的部分不会显示。"
 msgstr "このテキストはクリッピング領域の右端と下端を超えており、はみ出した部分は表示されません。"
 
-#: src/pages/steam.tsx:105
+#: src/pages/steam.tsx:97
 msgid "进度通知不保存数值；真实进度通过 Stats 页的 NumWins 读写。"
 msgstr "進捗通知は数値を保存しません。実際の進捗は Stats ページの NumWins を通じて読み書きします。"
 
@@ -1381,7 +1485,7 @@ msgstr "チャンネル 0 · prepare でキャプチャ"
 msgid "通道 1 · 稳定显示"
 msgstr "チャンネル 1 · 安定表示"
 
-#: src/pages/live2d.tsx:723
+#: src/pages/live2d.tsx:706
 msgid "部件不透明度"
 msgstr "パーツの不透明度"
 
@@ -1389,19 +1493,19 @@ msgstr "パーツの不透明度"
 msgid "重播"
 msgstr "再生し直す"
 
-#: src/pages/raw-shaders.tsx:188
+#: src/pages/raw-shaders.tsx:184
 msgid "重置"
 msgstr "リセット"
 
-#: src/pages/live2d.tsx:762
+#: src/pages/live2d.tsx:742
 msgid "重置参数"
 msgstr "パラメータをリセット"
 
-#: src/pages/spine.tsx:564
+#: src/pages/spine.tsx:541
 msgid "重置物理"
 msgstr "物理をリセット"
 
-#: src/pages/live2d.tsx:964
+#: src/pages/live2d.tsx:917
 msgid "重置视角"
 msgstr "視点をリセット"
 
@@ -1411,20 +1515,24 @@ msgstr "ホバー固定と左右揃え"
 
 #. placeholder {0}: event.code
 #. placeholder {1}: event.message
-#: src/pages/live2d.tsx:955
+#: src/pages/live2d.tsx:908
 msgid "错误 {0}：{1}"
 msgstr "エラー {0}：{1}"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
-#: src/pages/steam.tsx:377
+#: src/pages/steam.tsx:369
 msgid "错误：{0}"
 msgstr "エラー：{0}"
+
+#: src/pages/input.tsx:150
+msgid "长文本单行滚动"
+msgstr "長文単一行スクロール"
 
 #: src/pages/cursor.tsx:116
 msgid "隐藏指针，不经过图片"
 msgstr "画像を使わずポインタを隠す"
 
-#: src/pages/raw-shaders.tsx:201
+#: src/pages/raw-shaders.tsx:197
 msgid "随时间偏移红蓝通道采样。"
 msgstr "時間に応じて赤と青のチャンネルのサンプリング位置をずらします。"
 
@@ -1437,11 +1545,11 @@ msgstr "非制御スライダー"
 msgid "非受控组件"
 msgstr "非制御コンポーネント"
 
-#: src/pages/input.tsx:49
+#: src/pages/input.tsx:45
 msgid "非受控输入（autoFocus）"
 msgstr "非制御入力（autoFocus）"
 
-#: src/pages/spine.tsx:623
+#: src/pages/spine.tsx:597
 msgid "页"
 msgstr "ページ"
 
@@ -1477,7 +1585,7 @@ msgstr "期待値：左揃え。最も幅の広い項目が全体の幅を決め
 msgid "预期：每次点击同帧完成重排；visible = false 仍占位；删除后兄弟项递补到最前。"
 msgstr "期待値：クリックするたびに同一フレーム内で並べ替えが完了します。visible = false でも領域は確保され、削除後は兄弟項目が先頭側へ詰められます。"
 
-#: src/pages/spine.tsx:655
+#: src/pages/spine.tsx:627
 msgid "预览"
 msgstr "プレビュー"
 
@@ -1495,7 +1603,7 @@ msgstr "彩度 {0}"
 msgid "饱和度 Saturation"
 msgstr "彩度 Saturation"
 
-#: src/pages/spine.tsx:606
+#: src/pages/spine.tsx:583
 msgid "骨架"
 msgstr "スケルトン"
 
@@ -1511,11 +1619,11 @@ msgstr "デフォルト値 0.35、状態を内部で管理"
 msgid "默认文本样式 Default 30px"
 msgstr "デフォルトのテキストスタイル Default 30px"
 
-#: src/pages/spine.tsx:474
+#: src/pages/spine.tsx:459
 msgid "默认混合 0.2s"
 msgstr "デフォルトミックス 0.2s"
 
-#: src/pages/spine.tsx:480
+#: src/pages/spine.tsx:465
 msgid "默认混合 0s"
 msgstr "デフォルトミックス 0s"
 
