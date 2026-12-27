@@ -72,7 +72,7 @@ struct WinitApplication {
     #[cfg(desktop)]
     steam_plugin: Option<SteamPlugin>,
     #[cfg(native)]
-    frame_interval: Duration,
+    frame_interval: Option<Duration>,
     #[cfg(native)]
     next_redraw_at: Option<Instant>,
 
@@ -96,7 +96,7 @@ impl WinitApplication {
             #[cfg(desktop)]
             steam_plugin,
             #[cfg(native)]
-            frame_interval: Duration::from_secs_f64(1.0 / 60.0),
+            frame_interval: Some(Duration::from_secs_f64(1.0 / 60.0)),
             #[cfg(native)]
             next_redraw_at: None,
             initialized: false,
@@ -120,44 +120,61 @@ impl WinitApplication {
 
     #[cfg(native)]
     fn refresh_frame_interval(&mut self) {
-        let next_frame_interval = moyu_winit::monitor_frame_interval(self.window_system().window());
-        if !self.initialized {
-            log::info!(
-                "Monitor refresh rate: {:.1} Hz",
-                1.0 / next_frame_interval.as_secs_f64()
-            );
-        }
+        let next_frame_interval = if !moyu_pal::config::get_engine_config().limit_fps {
+            if !self.initialized {
+                log::info!("Frame rate limit disabled (limitFPS = false)");
+            }
+            None
+        } else {
+            let interval = moyu_winit::monitor_frame_interval(self.window_system().window());
+            if !self.initialized {
+                log::info!(
+                    "Monitor refresh rate: {:.1} Hz",
+                    1.0 / interval.as_secs_f64()
+                );
+            }
+            Some(interval)
+        };
 
         if self.frame_interval != next_frame_interval {
-            log::info!(
-                "Refresh rate changed from {:.1} to {:.1}",
-                1. / self.frame_interval.as_secs_f64(),
-                1. / next_frame_interval.as_secs_f64()
-            );
+            if let (Some(prev), Some(next)) = (self.frame_interval, next_frame_interval) {
+                log::info!(
+                    "Refresh rate changed from {:.1} to {:.1}",
+                    1. / prev.as_secs_f64(),
+                    1. / next.as_secs_f64()
+                );
+            }
             self.frame_interval = next_frame_interval;
             self.next_redraw_at = None;
 
-            let metrics = self.window_system().surface_metrics();
+            if self.frame_interval.is_some() {
+                let metrics = self.window_system().surface_metrics();
 
-            if metrics.physical_width > 0 && metrics.physical_height > 0 {
-                self.schedule_next_redraw(Instant::now());
+                if metrics.physical_width > 0 && metrics.physical_height > 0 {
+                    self.schedule_next_redraw(Instant::now());
+                }
             }
         }
     }
 
     #[cfg(native)]
     fn schedule_next_redraw(&mut self, now: Instant) {
+        let Some(interval) = self.frame_interval else {
+            self.next_redraw_at = None;
+            return;
+        };
+
         let next = match self.next_redraw_at {
             Some(scheduled_at) => {
                 let mut candidate = scheduled_at;
 
                 while candidate <= now {
-                    candidate = candidate.checked_add(self.frame_interval).unwrap_or(now);
+                    candidate = candidate.checked_add(interval).unwrap_or(now);
                 }
 
                 candidate
             }
-            None => now.checked_add(self.frame_interval).unwrap_or(now),
+            None => now.checked_add(interval).unwrap_or(now),
         };
 
         self.next_redraw_at = Some(next);
@@ -358,6 +375,15 @@ impl ApplicationHandler<ApplicationInitEvent> for WinitApplication {
 
         #[cfg(native)]
         {
+            if self.initialized && self.frame_interval.is_none() {
+                let metrics = self.window_system().surface_metrics();
+                if metrics.physical_width > 0 && metrics.physical_height > 0 {
+                    self.window_system().request_redraw();
+                    event_loop.set_control_flow(ControlFlow::Poll);
+                    return;
+                }
+            }
+
             let timer_deadline = moyu_runtime::try_get_vm().and_then(|vm| vm.next_timer_deadline());
             let next_wake = match (
                 self.initialized.then_some(self.next_redraw_at).flatten(),

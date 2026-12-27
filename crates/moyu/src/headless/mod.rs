@@ -67,6 +67,8 @@ pub async fn run() {
 
     moyu_app::announce_ready(core.clone(), false);
 
+    let limit_fps = moyu_pal::config::get_engine_config().limit_fps;
+
     // `Frame` wakes the engine's update thread, which renders on its own thread; the
     // loop does not render inline.
     while !window_system.quit_requested() {
@@ -75,6 +77,8 @@ pub async fn run() {
         core.handle_window_system_event(WindowSystemEvent::Idle);
         core.handle_window_system_event(WindowSystemEvent::Frame);
 
-        std::thread::sleep(FRAME_INTERVAL.saturating_sub(started.elapsed()));
+        if limit_fps {
+            std::thread::sleep(FRAME_INTERVAL.saturating_sub(started.elapsed()));
+        }
     }
 }
