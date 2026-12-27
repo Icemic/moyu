@@ -9,6 +9,7 @@ import {
   Select,
   type TouchEvent,
   useScrollView,
+  useSystemAppearance,
 } from '@momoyu-ink/kit';
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { activateLocale, DEFAULT_LOCALE, type Locale } from './i18n';
@@ -67,8 +68,10 @@ const SIDEBAR_COLUMN_WIDTH = 328;
 const LOCALE_SELECT_WIDTH = 152;
 const APPEARANCE_BUTTON_WIDTH = SIDEBAR_WIDTH - LOCALE_SELECT_WIDTH - 12;
 const NAV_PANEL_Y = 164;
-const NAV_PANEL_HEIGHT = 812;
+const NAV_PANEL_HEIGHT = 784;
 const NAV_SCROLL_HEIGHT = NAV_PANEL_HEIGHT - 24;
+
+type AppearancePreference = 'auto' | GalleryMode;
 
 interface GalleryPageDefinition {
   key: string;
@@ -114,7 +117,13 @@ export function Gallery() {
   const stageSize = getStageSize();
   const scale = Math.min(stageSize.width / STAGE_WIDTH, stageSize.height / STAGE_HEIGHT);
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
-  const [mode, setMode] = useState<GalleryMode>(currentGalleryMode);
+  const [appearancePreference, setAppearancePreference] = useState<AppearancePreference>('auto');
+  const systemAppearance = useSystemAppearance();
+  const mode: GalleryMode =
+    appearancePreference === 'auto' ? (systemAppearance.theme ?? 'light') : appearancePreference;
+  if (currentGalleryMode() !== mode) {
+    applyGalleryMode(mode);
+  }
   const [currentPageKey, setCurrentPageKey] = useState<string>('primitives');
   const pages: readonly GalleryPageDefinition[] = [
     {
@@ -157,7 +166,7 @@ export function Gallery() {
     {
       key: 'backdrops',
       title: t`Backdrop 背景滤镜`,
-      description: t`处理节点背后已经绘制的画面，之后绘制的内容保持清晰。`,
+      description: t`圆角毛玻璃、边缘外扩采样与液态玻璃折射效果。`,
       component: BackdropsPage,
     },
     {
@@ -306,12 +315,10 @@ export function Gallery() {
             x={LOCALE_SELECT_WIDTH + 12}
             y={96}
             sprite={{ ...BUTTON_SPRITE, targetWidth: APPEARANCE_BUTTON_WIDTH, targetHeight: 56 }}
-            text={mode === 'light' ? t`浅色` : t`深色`}
+            text={appearancePreference === 'auto' ? t`自动` : appearancePreference === 'light' ? t`浅色` : t`深色`}
             textStyle={BUTTON_TEXT_STYLE}
             onPress={() => {
-              const next = mode === 'light' ? 'dark' : 'light';
-              applyGalleryMode(next);
-              setMode(next);
+              setAppearancePreference((prev) => (prev === 'auto' ? 'light' : prev === 'light' ? 'dark' : 'auto'));
             }}
           />
 
@@ -337,7 +344,21 @@ export function Gallery() {
             </ScrollView>
           </container>
 
-          <text text="MPL-2.0 · @momoyu-ink/kit" fontSize={16} fillColor={COLOR.dim} y={992} />
+          <hbox y={960} gap={10} alignItems="center">
+            <rect
+              width={16}
+              height={16}
+              borderRadius={4}
+              backgroundColor={systemAppearance.accentColor ?? COLOR.accent}
+            />
+            <text
+              fontSize={16}
+              fillColor={COLOR.caption}
+              text={systemAppearance.accentColor ? t`系统强调色 ${systemAppearance.accentColor}` : t`系统强调色 未知`}
+            />
+          </hbox>
+
+          <text text="MPL-2.0 · @momoyu-ink/kit" fontSize={16} fillColor={COLOR.dim} y={994} />
         </container>
 
         {/* Page header: title + description + divider, content starts below. */}

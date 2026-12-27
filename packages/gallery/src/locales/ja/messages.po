@@ -48,6 +48,14 @@ msgstr "（デフォルト）"
 msgid "[16, 16, 0, 0] 零离屏封面"
 msgstr "[16, 16, 0, 0] オフスクリーン不要カバー"
 
+#: src/pages/backdrops.tsx:280
+msgid "{blurRadius} px"
+msgstr "{blurRadius} px"
+
+#: src/pages/backdrops.tsx:302
+msgid "{capturePadding} px"
+msgstr "{capturePadding} px"
+
 #: src/pages/rect.tsx:167
 msgid "<BoxShadow> 已底层切到 <rect>；点击右侧卡片体验弹簧抬升与圆角过渡。"
 msgstr "<BoxShadow> は <rect> ベースに移行済み。右のカードをクリックするとスプリング浮上と角丸遷移を確認できます。"
@@ -100,7 +108,7 @@ msgstr "9. 動的サイズ / 非表示 / 削除 / 並べ替え"
 msgid "ACH_TRAVEL_FAR_ACCUM · 累计 Stat，只能推进；2640 / 5280 feet"
 msgstr "ACH_TRAVEL_FAR_ACCUM · 累積 Stat、進行のみ可能；2640 / 5280 feet"
 
-#: src/gallery.tsx:196
+#: src/gallery.tsx:205
 msgid "Achievement 与 Steamworks API 手动测试。"
 msgstr "Achievement と Steamworks API の手動テスト。"
 
@@ -144,15 +152,7 @@ msgstr "B を拡幅"
 msgid "B 隐藏但占位"
 msgstr "B を非表示のまま領域確保"
 
-#: src/pages/backdrops.tsx:115
-msgid "backdrop 之后绘制的内容保持清晰"
-msgstr "backdrop より後に描画された内容は鮮明なままです"
-
-#: src/pages/backdrops.tsx:62
-msgid "Backdrop 捕获其身后已绘制的画面并应用滤镜；在它之后绘制的内容不受影响。"
-msgstr "Backdrop は背後に描画済みの画面をキャプチャしてフィルターを適用します。それより後に描画される内容には影響しません。"
-
-#: src/gallery.tsx:159
+#: src/gallery.tsx:168
 msgid "Backdrop 背景滤镜"
 msgstr "Backdrop 背景フィルター"
 
@@ -164,7 +164,7 @@ msgstr "border-box 枠線セマンティクス。大角丸矩形の四隅の透�
 msgid "Button 按钮"
 msgstr "Button ボタン"
 
-#: src/gallery.tsx:136
+#: src/gallery.tsx:145
 msgid "Button、Checkbox、Radio、Select、Slider 与 ScrollView。"
 msgstr "Button、Checkbox、Radio、Select、Slider、ScrollView。"
 
@@ -180,7 +180,7 @@ msgstr "Clip クリッピング"
 msgid "Container 变换"
 msgstr "Container 変形"
 
-#: src/gallery.tsx:148
+#: src/gallery.tsx:157
 msgid "cursor 配置、状态查表、default 回退、热点与运行期开启切换。"
 msgstr "cursor 設定、状態ごとの参照、default へのフォールバック、ホットスポット、実行時の有効化。"
 
@@ -206,7 +206,7 @@ msgstr "error: {0}"
 msgid "event {0} on track {1}"
 msgstr "event {0} on track {1}"
 
-#: src/gallery.tsx:153
+#: src/gallery.tsx:162
 msgid "Filter 滤镜"
 msgstr "Filter フィルター"
 
@@ -223,19 +223,19 @@ msgstr "hit: {0}"
 msgid "hitArea 属性（按下即上报命中）"
 msgstr "hitArea プロパティ（押下でヒットを通知）"
 
-#: src/gallery.tsx:142
+#: src/gallery.tsx:151
 msgid "Input / TextArea、选区、光标、多行滚动、IME、焦点与受控状态。"
 msgstr "Input / TextArea、選択、キャレット、複数行スクロール、IME、フォーカスと制御状態。"
 
-#: src/gallery.tsx:141
+#: src/gallery.tsx:150
 msgid "Input 输入框"
 msgstr "Input 入力欄"
 
-#: src/gallery.tsx:184
+#: src/gallery.tsx:193
 msgid "Live2D 模型、动作、表情、参数与遮罩渲染。"
 msgstr "Live2D モデル、モーション、表情、パラメータ、マスク描画。"
 
-#: src/gallery.tsx:183
+#: src/gallery.tsx:192
 msgid "Live2D（仅桌面端）"
 msgstr "Live2D（デスクトップのみ）"
 
@@ -263,7 +263,7 @@ msgstr "RadioGroup は同じグループの排他的な選択を一元管理し�
 msgid "Raw WGSL 着色器"
 msgstr "Raw WGSL シェーダー"
 
-#: src/gallery.tsx:178
+#: src/gallery.tsx:187
 msgid "Raw WGSL、参数槽与时间控制。"
 msgstr "Raw WGSL、パラメータースロット、時間制御。"
 
@@ -281,7 +281,7 @@ msgstr "ready のメタデータにパーツ一覧は含まれないため、サ
 msgid "ready: {0} · {1} animations · "
 msgstr "ready: {0} · アニメーション {1} 件 · "
 
-#: src/gallery.tsx:128
+#: src/gallery.tsx:137
 msgid "Rect 与圆角合批"
 msgstr "Rect と角丸バッチング"
 
@@ -293,7 +293,7 @@ msgstr "ScrollView スクロールビュー"
 msgid "Select 下拉选择"
 msgstr "Select ドロップダウン選択"
 
-#: src/gallery.tsx:171
+#: src/gallery.tsx:180
 msgid "Shader 转场"
 msgstr "Shader トランジション"
 
@@ -309,15 +309,15 @@ msgstr "Slider スライダー"
 msgid "space-between：间隔相等且不小于 gap = 20。"
 msgstr "space-between：間隔は均等で、gap = 20 以上になります。"
 
-#: src/gallery.tsx:190
+#: src/gallery.tsx:199
 msgid "Spine 骨骼动画、多轨播放、双色染色与混合模式。"
 msgstr "Spine のボーンアニメーション、マルチトラック再生、2 色ティント、ブレンドモード。"
 
-#: src/gallery.tsx:189
+#: src/gallery.tsx:198
 msgid "Spine（仅桌面端）"
 msgstr "Spine（デスクトップのみ）"
 
-#: src/gallery.tsx:165
+#: src/gallery.tsx:174
 msgid "Spring 动画"
 msgstr "Spring アニメーション"
 
@@ -333,11 +333,11 @@ msgstr "Sprite 4隅角丸と Clip オフスクリーン角丸クリップ"
 msgid "Sprite 精灵"
 msgstr "Sprite スプライト"
 
-#: src/gallery.tsx:123
+#: src/gallery.tsx:132
 msgid "Sprite、Text、Clip、Animation 与通用节点属性。"
 msgstr "Sprite、Text、Clip、Animation、および共通ノードプロパティ。"
 
-#: src/gallery.tsx:195
+#: src/gallery.tsx:204
 msgid "Steam（仅桌面端）"
 msgstr "Steam（デスクトップ版のみ）"
 
@@ -365,7 +365,7 @@ msgstr "tint ゴールド"
 msgid "useSpring 属性动画"
 msgstr "useSpring プロパティアニメーション"
 
-#: src/gallery.tsx:166
+#: src/gallery.tsx:175
 msgid "useSpring 属性动画与 useTransition 进出场动画。"
 msgstr "useSpring のプロパティアニメーションと useTransition の出入りアニメーション。"
 
@@ -373,7 +373,7 @@ msgstr "useSpring のプロパティアニメーションと useTransition の�
 msgid "useTransition 进出场"
 msgstr "useTransition 出入りアニメーション"
 
-#: src/gallery.tsx:132
+#: src/gallery.tsx:141
 msgid "VBox、HBox、测量、对齐与动态重排。"
 msgstr "VBox、HBox、計測、配置、動的な並べ替え。"
 
@@ -401,6 +401,10 @@ msgstr "次の状態：{0}"
 #: src/pages/controls.tsx:191
 msgid "下拉列表展开时会覆盖下方内容（zIndex）。"
 msgstr "ドロップダウンリストを開くと、下の内容に重なって表示されます（zIndex）。"
+
+#: src/pages/backdrops.tsx:260
+msgid "不对称圆角"
+msgstr "非対称角丸"
 
 #: src/pages/live2d.tsx:932
 msgid "中心"
@@ -457,6 +461,10 @@ msgstr "表情を停止すると既定の表情に戻り、モーションには
 #: src/pages/controls.tsx:175
 msgid "全屏"
 msgstr "全画面"
+
+#: src/pages/backdrops.tsx:248
+msgid "关闭效果"
+msgstr "オフにする"
 
 #: src/pages/layouts.tsx:69
 msgid "内 VBox A"
@@ -522,10 +530,6 @@ msgstr "初期レイアウト"
 msgid "删除 B 并重排"
 msgstr "B を削除して並べ替え"
 
-#: src/pages/backdrops.tsx:116
-msgid "前景内容"
-msgstr "前景コンテンツ"
-
 #: src/pages/live2d.tsx:609
 msgid "加载模型后列出动作组。"
 msgstr "モデルを読み込むとモーショングループが表示されます。"
@@ -580,7 +584,7 @@ msgstr "パラメータースロット · チャンネルサンプリング · b
 msgid "参考包围盒"
 msgstr "参照バウンズ"
 
-#: src/gallery.tsx:172
+#: src/gallery.tsx:181
 msgid "双通道画面的 GPU 转场状态机。"
 msgstr "2 チャンネル画面の GPU トランジションステートマシン。"
 
@@ -665,10 +669,6 @@ msgstr "開始"
 msgid "启用 spineboy 命中区"
 msgstr "spineboy のヒット領域を有効にする"
 
-#: src/pages/backdrops.tsx:40
-msgid "启用背景滤镜"
-msgstr "背景フィルターを有効化"
-
 #: src/pages/input.tsx:263
 msgid "启用输入框"
 msgstr "入力欄を有効化"
@@ -706,6 +706,22 @@ msgstr "角丸 Clip 内ヒット数：{innerHits}"
 msgid "圆角 SDF 命中次数：{hits}"
 msgstr "角丸 SDF ヒット数：{hits}"
 
+#: src/pages/backdrops.tsx:254
+msgid "圆角样式"
+msgstr "角丸スタイル"
+
+#: src/gallery.tsx:169
+msgid "圆角毛玻璃、边缘外扩采样与液态玻璃折射效果。"
+msgstr "角丸すりガラス、エッジ拡張サンプリング、リキッドグラスの屈折効果。"
+
+#: src/pages/backdrops.tsx:413
+msgid "圆角毛玻璃效果"
+msgstr "すりガラス効果"
+
+#: src/pages/backdrops.tsx:420
+msgid "圆角背景模糊"
+msgstr "角丸ぼかし"
+
 #: src/pages/layouts.tsx:152
 msgid "基准 A"
 msgstr "基準 A"
@@ -722,7 +738,7 @@ msgstr "基準 C"
 msgid "基础与嵌套"
 msgstr "基本とネスト"
 
-#: src/gallery.tsx:122
+#: src/gallery.tsx:131
 msgid "基础组件"
 msgstr "基本コンポーネント"
 
@@ -738,10 +754,6 @@ msgstr "塗りつぶし"
 msgid "填充、渐变与四角圆角"
 msgstr "塗りつぶし・グラデーション・4隅角丸"
 
-#: src/gallery.tsx:160
-msgid "处理节点背后已经绘制的画面，之后绘制的内容保持清晰。"
-msgstr "ノードの背後に描画済みの画面を処理し、その後に描画される内容は鮮明なまま保ちます。"
-
 #: src/pages/spine.tsx:449
 msgid "复位到 setup pose"
 msgstr "セットアップポーズに戻す"
@@ -753,6 +765,10 @@ msgstr "外側 VBox"
 #: src/pages/cursor.tsx:78
 msgid "外层容器：crosshair"
 msgstr "外側コンテナ：crosshair"
+
+#: src/pages/backdrops.tsx:425
+msgid "外扩 {capturePadding} px"
+msgstr "拡張 {capturePadding} px"
 
 #: src/pages/spine.tsx:372
 msgid "外观与播放"
@@ -786,7 +802,7 @@ msgstr "パスワードマスク"
 msgid "对比度 Contrast"
 msgstr "コントラスト Contrast"
 
-#: src/gallery.tsx:154
+#: src/gallery.tsx:163
 msgid "对节点自身子树的离屏渲染结果应用滤镜链。"
 msgstr "ノード自身のサブツリーをオフスクリーン描画した結果に、フィルターチェーンを適用します。"
 
@@ -794,7 +810,7 @@ msgstr "ノード自身のサブツリーをオフスクリーン描画した結
 msgid "对齐交互"
 msgstr "配置の操作"
 
-#: src/gallery.tsx:135
+#: src/gallery.tsx:144
 msgid "封装组件"
 msgstr "ラッパーコンポーネント"
 
@@ -846,7 +862,11 @@ msgstr "浮上中（クリックで戻す）"
 msgid "已点击 {pressCount} 次"
 msgstr "{pressCount} 回クリック済み"
 
-#: src/gallery.tsx:132
+#: src/pages/backdrops.tsx:434
+msgid "已点击玻璃本体 {hitCount} 次（圆角外透明区域不响应点击）"
+msgstr "ガラス本体を {hitCount} 回クリック（角丸外の透明部分は反応しません）"
+
+#: src/gallery.tsx:141
 msgid "布局"
 msgstr "レイアウト"
 
@@ -854,9 +874,9 @@ msgstr "レイアウト"
 msgid "常态按钮"
 msgstr "通常ボタン"
 
-#: src/pages/backdrops.tsx:37
-msgid "开关 Toggle"
-msgstr "切り替え Toggle"
+#: src/pages/backdrops.tsx:248
+msgid "开启效果"
+msgstr "オンにする"
 
 #: src/pages/controls.tsx:200
 msgid "弹簧动画 Spring"
@@ -920,6 +940,14 @@ msgstr "手動時間制御"
 msgid "把骨架与图集放到 assets/spine/（如 spineboy.json、spineboy.atlas 与页图），把插件二进制放到引擎可执行文件旁或设置 MOYU_SPINE_PLUGIN。素材与插件都不进仓库。"
 msgstr "スケルトンとアトラスを assets/spine/ に置き（例：spineboy.json、spineboy.atlas とページ画像）、プラグインのバイナリをエンジンの実行ファイルの隣に置くか MOYU_SPINE_PLUGIN を設定してください。サンプルとプラグインはいずれもリポジトリには含まれません。"
 
+#: src/pages/backdrops.tsx:383
+msgid "折射与光影"
+msgstr "光と屈折"
+
+#: src/pages/backdrops.tsx:320
+msgid "拖动外扩采样可对比边缘过渡，点击玻璃本体可测试圆角点击区域。"
+msgstr "エッジ拡張を動かして境界を比較し、ガラスをクリックして角丸の判定を確認できます。"
+
 #: src/pages/spine.tsx:565
 msgid "指针"
 msgstr "ポインタ"
@@ -933,7 +961,7 @@ msgstr "ボタンは prepare だけを送信します。perform は onPrepared �
 msgid "接入诊断"
 msgstr "接続診断"
 
-#: src/pages/backdrops.tsx:35
+#: src/pages/backdrops.tsx:226
 #: src/pages/raw-shaders.tsx:122
 #: src/pages/shader-transitions.tsx:73
 msgid "控制台"
@@ -971,6 +999,10 @@ msgstr "任意位置キャレット、選択、ドラッグ、ダブルクリッ
 #: src/pages/spine.tsx:614
 msgid "放置说明"
 msgstr "アセットの配置"
+
+#: src/pages/backdrops.tsx:319
+msgid "效果预览"
+msgstr "プレビュー"
 
 #: src/pages/spine.tsx:584
 msgid "数据版本"
@@ -1034,9 +1066,17 @@ msgstr "未設定のため default に従う"
 msgid "未配置状态的回退"
 msgstr "未設定状態のフォールバック"
 
-#: src/gallery.tsx:281
+#: src/gallery.tsx:290
 msgid "末语 Gallery"
 msgstr "Moyu Gallery"
+
+#: src/pages/backdrops.tsx:229
+msgid "材质样式"
+msgstr "マテリアル"
+
+#: src/pages/backdrops.tsx:235
+msgid "标准毛玻璃"
+msgstr "すりガラス"
 
 #: src/pages/live2d.tsx:534
 #: src/pages/live2d.tsx:807
@@ -1064,17 +1104,9 @@ msgstr "モデルの配置"
 msgid "模糊 Blur"
 msgstr "ぼかし Blur"
 
-#: src/pages/backdrops.tsx:94
-msgid "模糊与饱和度实时作用于捕获画面。"
-msgstr "ぼかしと彩度がキャプチャ画面にリアルタイムで適用されます。"
-
-#: src/pages/backdrops.tsx:51
-msgid "模糊半径 {blurRadius}"
-msgstr "ぼかし半径 {blurRadius}"
-
-#: src/pages/backdrops.tsx:44
-msgid "模糊半径 Blur"
-msgstr "ぼかし半径 Blur"
+#: src/pages/backdrops.tsx:273
+msgid "模糊半径"
+msgstr "ぼかし半径"
 
 #: src/pages/layouts.tsx:172
 msgid "正常"
@@ -1092,9 +1124,17 @@ msgstr "単位あたりのピクセル"
 msgid "浅灰"
 msgstr "シルバー"
 
-#: src/gallery.tsx:309
+#: src/gallery.tsx:322
 msgid "浅色"
 msgstr "ライト"
+
+#: src/pages/backdrops.tsx:234
+msgid "液态玻璃"
+msgstr "リキッドグラス"
+
+#: src/pages/backdrops.tsx:413
+msgid "液态玻璃效果"
+msgstr "リキッドグラス効果"
 
 #: src/pages/spring-transitions.tsx:150
 msgid "淡入 FADE IN"
@@ -1112,7 +1152,7 @@ msgstr "フェードアウト FADE OUT"
 msgid "淡出轨道 0"
 msgstr "トラック 0 をフェードアウト"
 
-#: src/gallery.tsx:309
+#: src/gallery.tsx:323
 msgid "深色"
 msgstr "ダーク"
 
@@ -1136,18 +1176,10 @@ msgstr "すべてのトラックをクリア"
 msgid "清空日志"
 msgstr "ログを消去"
 
-#: src/pages/backdrops.tsx:98
-msgid "渲染管线"
-msgstr "レンダリングパイプライン"
-
 #: src/pages/live2d.tsx:859
 #: src/pages/raw-shaders.tsx:207
 msgid "渲染结果"
 msgstr "レンダリング結果"
-
-#: src/pages/backdrops.tsx:35
-msgid "滑块实时调整右侧场景的滤镜参数。"
-msgstr "スライダーで右側のシーンのフィルターパラメーターをリアルタイムに調整します。"
 
 #: src/pages/filters.tsx:15
 msgid "滤镜文字 Aa123"
@@ -1165,13 +1197,13 @@ msgstr "ホイールで拡大縮小、ドラッグで移動。クリックでヒ
 msgid "演出验证"
 msgstr "演出の確認"
 
-#: src/pages/backdrops.tsx:94
-msgid "演示场景"
-msgstr "デモシーン"
-
 #: src/pages/filters.tsx:43
 msgid "灰度 Grayscale"
 msgstr "グレースケール Grayscale"
+
+#: src/pages/backdrops.tsx:426
+msgid "点击 {hitCount} 次"
+msgstr "{hitCount} 回"
 
 #. placeholder {0}: moved ? 620 : 80
 #. placeholder {1}: moved ? 0.15 : -0.08
@@ -1271,7 +1303,7 @@ msgstr "キャンバス ({0}, {1}) → どの領域にもヒットしません"
 msgid "皮肤"
 msgstr "スキン"
 
-#: src/gallery.tsx:129
+#: src/gallery.tsx:138
 msgid "矢量盒图元、渐变、四边描边、内外阴影、圆角裁剪与 50 卡片合批验收。"
 msgstr "ベクター矩形プリミティブ、グラデーション、4辺枠線、内外シャドウ、角丸クリップ、50 カードバッチング検証。"
 
@@ -1290,10 +1322,6 @@ msgstr "無効なボタン"
 #: src/pages/controls.tsx:49
 msgid "禁用状态"
 msgstr "無効状態"
-
-#: src/pages/backdrops.tsx:40
-msgid "禁用背景滤镜"
-msgstr "背景フィルターを無効化"
 
 #: src/pages/input.tsx:263
 msgid "禁用输入框"
@@ -1352,6 +1380,15 @@ msgstr "精密な位置指定"
 msgid "精细调校"
 msgstr "詳細調整"
 
+#. placeholder {0}: systemAppearance.accentColor
+#: src/gallery.tsx:365
+msgid "系统强调色 {0}"
+msgstr "システム強調色 {0}"
+
+#: src/gallery.tsx:366
+msgid "系统强调色 未知"
+msgstr "システム強調色 不明"
+
 #: src/pages/cursor.tsx:102
 msgid "系统指针"
 msgstr "システムポインタ"
@@ -1360,17 +1397,25 @@ msgstr "システムポインタ"
 msgid "纯色 / 线性渐变 / 径向渐变（最多 4 停靠点）、四角独立圆角与自动包裹子节点尺寸。"
 msgstr "単色 / 線形 / 放射グラデーション（最大 4 ストップ）、4隅個別角丸、子要素サイズへの自動フィット。"
 
+#: src/pages/backdrops.tsx:259
+msgid "统一圆角"
+msgstr "統一角丸"
+
 #: src/pages/live2d.tsx:652
 msgid "编号即 motion3.json 索引；优先级 Normal。"
 msgstr "番号は motion3.json のインデックスです。優先度は Normal 固定。"
 
-#: src/pages/backdrops.tsx:99
-msgid "背景捕获区域"
-msgstr "背景キャプチャ領域"
-
 #: src/pages/spring-transitions.tsx:159
 msgid "背景目标 BACKDROP"
 msgstr "背景ターゲット BACKDROP"
+
+#: src/pages/backdrops.tsx:261
+msgid "胶囊圆角"
+msgstr "カプセル"
+
+#: src/gallery.tsx:320
+msgid "自动"
+msgstr "自動"
 
 #: src/pages/rect.tsx:65
 msgid "自动包裹子节点的胶囊"
@@ -1380,17 +1425,21 @@ msgstr "子要素にフィットするカプセル"
 msgid "自动时间"
 msgstr "自動時間"
 
-#: src/gallery.tsx:177
+#: src/gallery.tsx:186
 msgid "自定义 Shader"
 msgstr "カスタム Shader"
 
-#: src/gallery.tsx:147
+#: src/gallery.tsx:156
 msgid "自定义鼠标指针"
 msgstr "カスタムマウスポインタ"
 
 #: src/pages/rect.tsx:75
 msgid "自适应气泡角"
 msgstr "自動サイズ吹き出し角"
+
+#: src/pages/backdrops.tsx:284
+msgid "色彩饱和度"
+msgstr "彩度"
 
 #: src/pages/filters.tsx:42
 msgid "色相旋转 Hue Rotate"
@@ -1437,6 +1486,10 @@ msgstr "内容を入力してください"
 msgid "请输入多行内容"
 msgstr "複数行の内容を入力してください"
 
+#: src/pages/backdrops.tsx:226
+msgid "调整材质样式、圆角与背景滤镜参数。"
+msgstr "マテリアル、角丸、背景フィルターを調整します。"
+
 #: src/pages/spine.tsx:412
 msgid "轨道"
 msgstr "トラック"
@@ -1448,6 +1501,18 @@ msgstr "トラック幅はパネルに合わせて縮められます。"
 #: src/pages/shader-transitions.tsx:106
 msgid "转场画面"
 msgstr "トランジション画面"
+
+#: src/pages/backdrops.tsx:295
+msgid "边缘外扩采样"
+msgstr "エッジ拡張"
+
+#: src/pages/backdrops.tsx:420
+msgid "边缘折射与高光"
+msgstr "屈折とハイライト"
+
+#: src/pages/backdrops.tsx:306
+msgid "边缘折射强度"
+msgstr "屈折の強さ"
 
 #: src/pages/spine.tsx:455
 msgid "过渡"
@@ -1593,12 +1658,6 @@ msgstr "プレビュー"
 msgid "颜色"
 msgstr "色"
 
-#. placeholder {0}: saturation.toFixed(2)
-#: src/pages/backdrops.tsx:59
-msgid "饱和度 {0}"
-msgstr "彩度 {0}"
-
-#: src/pages/backdrops.tsx:52
 #: src/pages/filters.tsx:41
 msgid "饱和度 Saturation"
 msgstr "彩度 Saturation"
