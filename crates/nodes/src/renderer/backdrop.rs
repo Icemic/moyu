@@ -566,6 +566,10 @@ impl Renderer for BackdropRenderer {
     fn collect_commands(&self, node: &dyn Node, render_queue: &RenderCommandSender) {
         let backdrop = node.as_any().downcast_ref::<Backdrop>().unwrap();
 
+        if backdrop.base().tint().a * backdrop.base().global_opacity() <= 0.0 {
+            return;
+        }
+
         // 获取纹理引用
         let (source_view, final_view, rect, capture_rect) = match (
             backdrop.source_view.as_ref(),
