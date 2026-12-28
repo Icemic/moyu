@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use anyhow::{Result, anyhow};
 use arc_swap::ArcSwapOption;
@@ -16,7 +16,8 @@ use crate::utils::convert::{JSValue, create_promise, from_js, to_js};
 
 #[derive(Plugin)]
 pub struct SystemPlugin {
-    core: Arc<Core>,
+    // Core owns its plugins, so the back-reference must not keep it alive.
+    core: Weak<Core>,
     snapshot: Arc<ArcSwapOption<Snapshot>>,
 }
 
@@ -76,7 +77,7 @@ struct LogicalSize {
 impl SystemPlugin {
     pub fn new(core: Arc<Core>) -> Self {
         Self {
-            core,
+            core: Arc::downgrade(&core),
             snapshot: Arc::new(ArcSwapOption::from(None)),
         }
     }
@@ -166,26 +167,32 @@ pub enum ReadFormat {
 impl Command for SystemPlugin {
     fn execute(&mut self, payload: &mut JSValue) -> Result<Option<JSValue>> {
         let payload: SystemCommand = from_js(payload)?;
+        let core = self
+            .core
+            .upgrade()
+            .ok_or_else(|| anyhow!("The engine has stopped"))?;
         match payload {
             SystemCommand::SetWindowSize {
                 width,
                 height,
                 factor,
             } => {
-                self.core.resize_window(width, height, factor);
-                self.core.move_to_center();
+                core.resize_window(width, height, factor);
+                core.move_to_center();
             }
             SystemCommand::SetWindowState { state } => {
-                self.core.set_window_state(state);
+                core.set_window_state(state);
             }
             SystemCommand::SetTitle { title } => {
-                self.core.window_system().set_title(&title)?;
+                core.window_system().set_title(&title)?;
             }
             SystemCommand::SetCustomCursors { cursors } => {
-                let core = self.core.clone();
+                let weak_core = self.core.clone();
                 let fut = async move {
                     let images = load_cursors(&cursors).await;
-                    core.set_custom_cursors(images);
+                    if let Some(core) = weak_core.upgrade() {
+                        core.set_custom_cursors(images);
+                    }
                     Ok::<(), anyhow::Error>(())
                 };
 
@@ -193,12 +200,12 @@ impl Command for SystemPlugin {
                 return Ok(Some(promise));
             }
             SystemCommand::GetWindowState => {
-                let state = self.core.get_window_state();
+                let state = core.get_window_state();
                 return Ok(Some(to_js(&state)?));
             }
             SystemCommand::GetWindowInnerPosition => {
-                let metrics = self.core.window_system().surface_metrics();
-                let (x, y) = self.core.window_system().window_position();
+                let metrics = core.window_system().surface_metrics();
+                let (x, y) = core.window_system().window_position();
                 let position = LogicalPosition {
                     x: (x as f64 / metrics.scale_factor).round() as i32,
                     y: (y as f64 / metrics.scale_factor).round() as i32,
@@ -206,7 +213,7 @@ impl Command for SystemPlugin {
                 return Ok(Some(to_js(&position)?));
             }
             SystemCommand::GetWindowInnerSize => {
-                let metrics = self.core.window_system().surface_metrics();
+                let metrics = core.window_system().surface_metrics();
                 let size = LogicalSize {
                     width: (metrics.physical_width as f64 / metrics.scale_factor).round() as u32,
                     height: (metrics.physical_height as f64 / metrics.scale_factor).round() as u32,
@@ -214,14 +221,14 @@ impl Command for SystemPlugin {
                 return Ok(Some(to_js(&size)?));
             }
             SystemCommand::GetStageSize => {
-                let size = self.core.stage_size();
+                let size = core.stage_size();
                 return Ok(Some(to_js(&size)?));
             }
             SystemCommand::GetPlatform => {
                 return Ok(Some(to_js(&PLATFORM_INFO)?));
             }
             SystemCommand::GetSystemAppearance => {
-                let appearance = self.core.system_appearance();
+                let appearance = core.system_appearance();
                 return Ok(Some(to_js(&appearance)?));
             }
             SystemCommand::TakeSnapshot {
@@ -229,7 +236,7 @@ impl Command for SystemPlugin {
                 height,
                 keep_aspect_ratio,
             } => {
-                if let Some(graphics) = self.core.graphics() {
+                if let Some(graphics) = core.graphics() {
                     if !graphics.request_snapshot() {
                         self.snapshot.store(None);
                         return Ok(None);
@@ -322,17 +329,17 @@ impl Command for SystemPlugin {
                 webbrowser::open(&url)?;
             }
             SystemCommand::StartDragWindow => {
-                self.core.window_system().start_drag_window()?;
+                core.window_system().start_drag_window()?;
             }
             SystemCommand::ReadClipboard => {
-                let text = self.core.window_system().read_clipboard_text()?;
+                let text = core.window_system().read_clipboard_text()?;
                 return Ok(Some(to_js(&text)?));
             }
             SystemCommand::WriteClipboard { text } => {
-                self.core.window_system().write_clipboard_text(&text)?;
+                core.window_system().write_clipboard_text(&text)?;
             }
             SystemCommand::Quit => {
-                self.core.quit();
+                core.quit();
             }
         }
 
