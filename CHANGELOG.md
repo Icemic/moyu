@@ -10,10 +10,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 1. New `myui` crate for generic standalone/embeddable GUI purpose.
+2. Add occlusion-aware draw batching.
+3. Add styled rects
+4. Support sprite instancing drawing.
+5. Add rounded clip rendering and hit testing.
+6. Expose batch stats in engine state on debugger.
+7. Make frame rate limiting configurable.
+8. Support batched node property and transform updates and applied to react renderer.
+9. Expose OS theme and accent color.
+10. Add rounded corners props to backdrop node.
+11. Add React portal support.
+12. Expose node bounds query.
+13. Backdrop node supports custom shaders and padding.
 
 ### Changed
 
 1. Cache compiled shader pipelines to improve performance.
+2. Upgrade mimalloc to 3.7.3.
+
+### Fixed
+
+1. Sync text atlas when a frame is finishing, improve performance.
+2. Fixes wrong function signature in spine crate.
+3. Skip rendering transparent backdrop nodes.
 
 ## [0.25.1] - 2026-12-23
 
