@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/vn_3d.gd" id="1_demo"]
+
+[sub_resource type="QuadMesh" id="Quad_vn"]
+size = Vector2(4, 2.25)
+
+[sub_resource type="StandardMaterial3D" id="Material_vn"]
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="Box_cube"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Material_cube"]
+shading_mode = 0
+albedo_color = Color(0.91, 0.15, 0.15, 1)
+
+[node name="Vn3D" type="Node3D"]
+script = ExtResource("1_demo")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
+
+[node name="Screen" type="MeshInstance3D" parent="."]
+mesh = SubResource("Quad_vn")
+material_override = SubResource("Material_vn")
+
+[node name="Cube" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.35, 0.8)
+mesh = SubResource("Box_cube")
+material_override = SubResource("Material_cube")
+
+[node name="MoyuEngine" type="MoyuEngine" parent="."]
+output_size = Vector2i(0, 0)

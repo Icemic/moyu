@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use url::Url;
 
 use crate::config::get_engine_config;
+use crate::visible_hand::InvisibleHand;
 
 pub fn entry_dir() -> Url {
     let entry_dir = get_engine_config().entry.as_ref().unwrap();
@@ -13,7 +14,26 @@ pub fn assets_dir() -> Url {
     entry_dir().join("assets/").unwrap()
 }
 
+/// Writable data directory an embedding application has chosen, if any.
+static APPDATA_ROOT: InvisibleHand<PathBuf> = InvisibleHand::new();
+
+/// Point the engine's writable data directory at an explicit location.
+///
+/// The engine keeps saves and global data in a per-user directory it derives from the
+/// application name (`%APPDATA%/<app>` on Windows and the equivalents elsewhere). An
+/// embedding application with its own convention for user data — Godot's `user://`, a
+/// sandbox directory — installs the location here before the engine starts, and every
+/// read and write of engine data lands there instead.
+pub fn set_appdata_root(root: impl Into<PathBuf>) -> anyhow::Result<()> {
+    APPDATA_ROOT.set(root.into())
+}
+
 pub fn appdata_dir() -> PathBuf {
+    if let Some(root) = APPDATA_ROOT.try_get() {
+        std::fs::create_dir_all(root).unwrap();
+        return root.clone();
+    }
+
     let app_name = &get_engine_config().app_name;
     #[cfg(desktop)]
     {

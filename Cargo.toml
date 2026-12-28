@@ -3,6 +3,7 @@ default-members = ["crates/moyu"]
 members = [
   "crates/moyu",
   "crates/app",
+  "crates/godot",
   "crates/core",
   "crates/resource",
   "crates/runtime",

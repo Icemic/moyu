@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/vn_2d.gd" id="1_demo"]
+
+[node name="Vn2D" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_demo")
+
+[node name="Screen" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="MoyuEngine" type="MoyuEngine" parent="."]
+output_size = Vector2i(0, 0)
