@@ -120,26 +120,17 @@ fn sample_gradient(
 
 @vertex
 fn vs_rect(model: VertexInput, instance: RectInstanceInput) -> RectVertexOutput {
-    var out: RectVertexOutput;
     let size = instance.xform_1.zw;
     // Expand by 1 logical pixel on every side so AA fringes are not clipped.
     let pad = 1.0;
     let local = mix(vec2<f32>(-pad, -pad), size + vec2<f32>(pad, pad), model.position);
     let world = transform_2d(local, instance.xform_0, instance.xform_1.xy);
-    out.clip_position = mvp_matrix * vec4<f32>(world, 0.0, 1.0);
-    out.local_pos = local;
-    out.box_size = size;
-    out.radii = instance.radii;
-    out.border_widths = instance.border_widths;
-    out.border_color = instance.border_color;
-    out.color_0 = instance.color_0;
-    out.color_1 = instance.color_1;
-    out.color_2 = instance.color_2;
-    out.color_3 = instance.color_3;
-    out.grad_stops = instance.grad_stops;
-    out.grad_params = instance.grad_params;
-    out.tint_opacity = instance.tint_opacity;
-    return out;
+    return RectVertexOutput(
+        mvp_matrix * vec4<f32>(world, 0.0, 1.0), local, size, instance.radii,
+        instance.border_widths, instance.border_color,
+        instance.color_0, instance.color_1, instance.color_2, instance.color_3,
+        instance.grad_stops, instance.grad_params, instance.tint_opacity,
+    );
 }
 
 @fragment
@@ -300,19 +291,14 @@ fn box_shadow_blur(p: vec2<f32>, half_size: vec2<f32>, r_in: vec4<f32>, sigma: f
 
 @vertex
 fn vs_shadow(model: VertexInput, instance: ShadowInstanceInput) -> ShadowVertexOutput {
-    var out: ShadowVertexOutput;
     let size = instance.xform_1.zw;
     let pad = instance.shadow_flags.x;
     let local = mix(vec2<f32>(-pad, -pad), size + vec2<f32>(pad, pad), model.position);
     let world = transform_2d(local, instance.xform_0, instance.xform_1.xy);
-    out.clip_position = mvp_matrix * vec4<f32>(world, 0.0, 1.0);
-    out.local_pos = local;
-    out.box_size = size;
-    out.radii = instance.radii;
-    out.shadow_geom = instance.shadow_geom;
-    out.shadow_color = instance.shadow_color;
-    out.shadow_flags = instance.shadow_flags;
-    return out;
+    return ShadowVertexOutput(
+        mvp_matrix * vec4<f32>(world, 0.0, 1.0), local, size, instance.radii,
+        instance.shadow_geom, instance.shadow_color, instance.shadow_flags,
+    );
 }
 
 @fragment

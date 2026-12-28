@@ -32,8 +32,6 @@ var texture_view: texture_2d<f32>;
 
 @vertex
 fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
-    var output: VertexOutput;
-    
     // 生成全屏四边形的顶点
     var uv: vec2<f32>;
     switch vertex_index {
@@ -49,10 +47,7 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
     let pos = params.position + uv * params.size;
     
     // 应用 MVP 变换
-    output.position = mvp.mvp * vec4<f32>(pos, 0.0, 1.0);
-    output.uv = uv;
-    
-    return output;
+    return VertexOutput(mvp.mvp * vec4<f32>(pos, 0.0, 1.0), uv);
 }
 
 @fragment

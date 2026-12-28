@@ -80,8 +80,6 @@ fn vs_main(
     model: VertexInput,
     instance: InstanceInput,
 ) -> PlainVertexOutput {
-    var out: PlainVertexOutput;
-
     let world = world_position(
         model.position,
         instance.local_bounds,
@@ -89,15 +87,12 @@ fn vs_main(
         instance.transform_1,
         instance.transform_3,
     );
-    out.clip_position = mvp_matrix * vec4<f32>(world, 0.0, 1.0);
-
-    out.tex_coords = mix(instance.uv_bounds.xy, instance.uv_bounds.zw, model.position.xy);
-    out.tint = instance.tint;
     let box_size = abs(instance.local_bounds.zw - instance.local_bounds.xy);
-    out.local_pos = model.position.xy * box_size;
-    out.box_size = box_size;
-    out.border_radii = instance.border_radii;
-    return out;
+    return PlainVertexOutput(
+        mvp_matrix * vec4<f32>(world, 0.0, 1.0),
+        mix(instance.uv_bounds.xy, instance.uv_bounds.zw, model.position.xy),
+        instance.tint, model.position.xy * box_size, box_size, instance.border_radii,
+    );
 }
 
 @vertex
@@ -105,8 +100,6 @@ fn vs_tile(
     model: VertexInput,
     instance: TilingInstanceInput,
 ) -> TileVertexOutput {
-    var out: TileVertexOutput;
-
     let world = world_position(
         model.position,
         instance.local_bounds,
@@ -114,13 +107,11 @@ fn vs_tile(
         instance.transform_1,
         instance.transform_3,
     );
-    out.clip_position = mvp_matrix * vec4<f32>(world, 0.0, 1.0);
-
-    out.uv_bounds = instance.uv_bounds;
-    out.pattern_coords = model.position.xy * instance.uv_params.xy;
-    out.uv_params = instance.uv_params;
-    out.tint = instance.tint;
-    return out;
+    return TileVertexOutput(
+        mvp_matrix * vec4<f32>(world, 0.0, 1.0),
+        instance.uv_bounds, model.position.xy * instance.uv_params.xy,
+        instance.uv_params, instance.tint,
+    );
 }
 
 @group(1) @binding(0)

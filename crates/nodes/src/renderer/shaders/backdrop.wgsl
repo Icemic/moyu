@@ -54,8 +54,6 @@ fn sd_rounded_box_4(p: vec2<f32>, half_size: vec2<f32>, r_in: vec4<f32>) -> f32 
 
 @vertex
 fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
-    var output: VertexOutput;
-
     // 生成全屏四边形的顶点
     var uv: vec2<f32>;
     switch vertex_index {
@@ -70,10 +68,11 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
     // 根据参数计算顶点位置
     let pos = params.position + uv * params.size;
     // 应用 MVP 变换
-    output.position = mvp.mvp * vec4<f32>(pos, 0.0, 1.0);
-    output.uv = params.uv_rect.xy + uv * params.uv_rect.zw;
-    output.stage_pos = pos;
-    return output;
+    return VertexOutput(
+        mvp.mvp * vec4<f32>(pos, 0.0, 1.0),
+        params.uv_rect.xy + uv * params.uv_rect.zw,
+        pos,
+    );
 }
 
 @fragment

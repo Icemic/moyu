@@ -58,12 +58,8 @@ struct DrawOut {
 
 @vertex
 fn vs_draw(@location(0) position: vec2<f32>, @location(1) uv: vec2<f32>) -> DrawOut {
-    var out: DrawOut;
     let canvas = vec4<f32>(position, 0.0, 1.0);
-    out.position = mvp.matrix * (canvas * drawable.node);
-    out.uv = uv;
-    out.mask_uv = (canvas * drawable.clip).xy;
-    return out;
+    return DrawOut(mvp.matrix * (canvas * drawable.node), uv, (canvas * drawable.clip).xy);
 }
 
 @fragment
@@ -104,12 +100,8 @@ struct MaskOut {
 
 @vertex
 fn vs_mask(@location(0) position: vec2<f32>, @location(1) uv: vec2<f32>) -> MaskOut {
-    var out: MaskOut;
     let clip = vec4<f32>(position, 0.0, 1.0) * mask.matrix;
-    out.position = clip;
-    out.clip_position = clip.xy;
-    out.uv = uv;
-    return out;
+    return MaskOut(clip, clip.xy, uv);
 }
 
 @fragment
@@ -127,9 +119,7 @@ struct FillOut {
 
 @vertex
 fn vs_fill(@location(0) position: vec2<f32>) -> FillOut {
-    var out: FillOut;
-    out.position = vec4<f32>(position, 0.0, 1.0);
-    return out;
+    return FillOut(vec4<f32>(position, 0.0, 1.0));
 }
 
 @fragment

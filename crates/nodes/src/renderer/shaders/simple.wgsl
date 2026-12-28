@@ -17,11 +17,7 @@ var<uniform> mvp_matrix: mat4x4<f32>;
 fn vs_main(
     model: VertexInput,
 ) -> VertexOutput {
-    var out: VertexOutput;
-    out.tex_coords = model.tex_coords;
-    out.clip_position = mvp_matrix * vec4<f32>(model.position, 1.0);
-    out.tint = model.tint;
-    return out;
+    return VertexOutput(mvp_matrix * vec4<f32>(model.position, 1.0), model.tex_coords, model.tint);
 }
 
 @group(1) @binding(0)
