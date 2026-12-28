@@ -273,7 +273,7 @@ impl Renderer for InputRenderer {
         &mut self,
         node: &mut dyn Node,
         _device: &Device,
-        queue: &Queue,
+        _queue: &Queue,
         _payload: &RendererUpdatePayload,
     ) {
         let node = node.as_any_mut().downcast_mut::<Input>().unwrap();
@@ -285,17 +285,17 @@ impl Renderer for InputRenderer {
             return;
         }
         node.prepare_render(huozi);
-        self.text_gpu.ensure_atlas(queue, huozi);
     }
 
     fn update(
         &mut self,
         node: &mut dyn Node,
         device: &Device,
-        _queue: &Queue,
+        queue: &Queue,
         render_queue: &RenderCommandSender,
         payload: &RendererUpdatePayload,
     ) {
+        self.text_gpu.sync_atlas(queue);
         let node = node.as_any_mut().downcast_mut::<Input>().unwrap();
         let scroll_changed = node.update_scroll(payload.timestamp);
         let blink_changed = node.update_blink(payload.timestamp);

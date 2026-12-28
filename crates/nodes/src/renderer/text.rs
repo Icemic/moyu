@@ -202,6 +202,14 @@ impl TextGpu {
             },
         );
     }
+
+    /// Syncs the SDF atlas texture if Huozi has grown it since the last upload.
+    pub fn sync_atlas(&self, queue: &Queue) {
+        let guard = text_runtime().lock();
+        if let Some(huozi) = guard.as_ref() {
+            self.ensure_atlas(queue, huozi);
+        }
+    }
 }
 
 pub struct TextRenderer {
@@ -346,7 +354,7 @@ impl Renderer for TextRenderer {
         &mut self,
         node: &mut dyn Node,
         _: &Device,
-        queue: &Queue,
+        _queue: &Queue,
         _: &RendererUpdatePayload,
     ) {
         // update only when huozi is ready
@@ -395,8 +403,6 @@ impl Renderer for TextRenderer {
                     height: layout.height,
                     end_cursor_position,
                 }));
-
-                self.gpu.ensure_atlas(queue, huozi);
             }
             Err(err_msg) => {
                 error!("{}", err_msg);
@@ -412,6 +418,7 @@ impl Renderer for TextRenderer {
         render_queue: &RenderCommandSender,
         payload: &RendererUpdatePayload,
     ) {
+        self.gpu.sync_atlas(queue);
         let node = node.as_any_mut().downcast_mut::<Text>().unwrap();
         let need_update_vertices = node.base_mut().pop_update_vertices();
 
