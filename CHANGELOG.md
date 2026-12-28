@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 2. Upgrade mimalloc to 3.7.3.
 3. Add built-in performance overlay, and retire showing fps on title.
 4. Upgrade quickjs-rusty to 0.16.
+5. Modify shaders to compat with SPIR-V 1.5 (for godot).
 
 ### Fixed
 
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 2. Fixes wrong function signature in spine crate.
 3. Skip rendering transparent backdrop nodes.
 4. Set default snapshot dimensions to the original size.
+5. Break the SystemPlugin ownership cycle.
 
 ## [0.25.1] - 2026-12-23
 
