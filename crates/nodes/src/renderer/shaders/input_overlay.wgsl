@@ -13,10 +13,7 @@ var<uniform> mvp_matrix: mat4x4<f32>;
 
 @vertex
 fn vs_main(model: VertexInput) -> VertexOutput {
-    var out: VertexOutput;
-    out.clip_position = mvp_matrix * vec4<f32>(model.position, 1.0);
-    out.color = model.color;
-    return out;
+    return VertexOutput(mvp_matrix * vec4<f32>(model.position, 1.0), model.color);
 }
 
 @fragment

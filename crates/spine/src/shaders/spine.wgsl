@@ -54,13 +54,8 @@ fn vs_main(
     @location(2) light: vec4<f32>,
     @location(3) dark: vec4<f32>,
 ) -> VertexOut {
-    var out: VertexOut;
     let world = vec4<f32>(position, 0.0, 1.0);
-    out.position = mvp.matrix * (world * spine.node);
-    out.uv = uv;
-    out.light = unpack(light);
-    out.dark = unpack(dark);
-    return out;
+    return VertexOut(mvp.matrix * (world * spine.node), uv, unpack(light), unpack(dark));
 }
 
 @fragment

@@ -25,15 +25,10 @@ var<uniform> mvp_matrix: mat4x4<f32>;
 fn vs_main(
     model: VertexInput,
 ) -> VertexOutput {
-    var out: VertexOutput;
-    out.tex_coords = model.tex_coords;
-    out.clip_position = mvp_matrix * vec4<f32>(model.position, 1.0);
-    out.page = model.page;
-    out.buffer = model.buffer;
-    out.fill_buffer = model.fill_buffer;
-    out.gamma = model.gamma;
-    out.color = model.color;
-    return out;
+    return VertexOutput(
+        mvp_matrix * vec4<f32>(model.position, 1.0),
+        model.tex_coords, model.page, model.buffer, model.fill_buffer, model.gamma, model.color,
+    );
 }
 
 // Fragment shader

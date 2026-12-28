@@ -5,7 +5,6 @@ struct VertexOutput {
 
 @vertex
 fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
-    var output: VertexOutput;
     var uv: vec2<f32>;
     switch vertex_index {
         case 0u: { uv = vec2<f32>(0.0, 0.0); }
@@ -16,9 +15,7 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
         default: { uv = vec2<f32>(0.0, 1.0); }
     }
     let pos = uv * 2.0 - 1.0;
-    output.position = vec4<f32>(pos.x, -pos.y, 0.0, 1.0);
-    output.uv = uv;
-    return output;
+    return VertexOutput(vec4<f32>(pos.x, -pos.y, 0.0, 1.0), uv);
 }
 
 @group(0) @binding(0)

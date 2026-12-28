@@ -46,7 +46,6 @@ fn sd_rounded_box_4(p: vec2<f32>, half_size: vec2<f32>, r_in: vec4<f32>) -> f32 
 
 @vertex
 fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
-    var out: VertexOutput;
     var uv: vec2<f32>;
     switch vertex_index {
         case 0u: { uv = vec2<f32>(0.0, 0.0); }
@@ -58,10 +57,7 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
     }
 
     let stage_pos = params.rect_pos + uv * params.rect_size;
-    out.position = mvp.mvp * vec4<f32>(stage_pos, 0.0, 1.0);
-    out.uv = uv;
-    out.stage_pos = stage_pos;
-    return out;
+    return VertexOutput(mvp.mvp * vec4<f32>(stage_pos, 0.0, 1.0), uv, stage_pos);
 }
 
 @fragment

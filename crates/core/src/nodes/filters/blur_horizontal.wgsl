@@ -23,8 +23,6 @@ var<uniform> params: BlurParams;
 
 @vertex
 fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
-    var output: VertexOutput;
-    
     // 生成全屏四边形
     var uv: vec2<f32>;
     switch vertex_index {
@@ -38,10 +36,7 @@ fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
     
     // NDC 坐标 (-1 to 1)
     let pos = uv * 2.0 - 1.0;
-    output.position = vec4<f32>(pos.x, -pos.y, 0.0, 1.0);
-    output.uv = uv;
-    
-    return output;
+    return VertexOutput(vec4<f32>(pos.x, -pos.y, 0.0, 1.0), uv);
 }
 
 @fragment
