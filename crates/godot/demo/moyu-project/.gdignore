@@ -1,0 +1,5 @@
+; The engine project is data, not Godot content: the engine reads it from the file
+; system, and Godot's importer has nothing to do with it. Ignoring the folder keeps
+; Godot from importing it (and from packing it into an export), which is also what
+; makes the engine's default location work in an exported build: the folder is copied
+; next to the executable instead.

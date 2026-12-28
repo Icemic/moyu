@@ -1,0 +1,11 @@
+# Local Godot installation.
+/tools/godot/
+
+# Godot editor cache and the staged GDExtension binaries.
+/demo/.godot/
+/demo/bin/
+
+# Demo screenshots, their Godot import settings, and launcher logs.
+/demo/selfcheck-*.png
+/demo/selfcheck-*.png.import
+/demo/*-run-log.txt

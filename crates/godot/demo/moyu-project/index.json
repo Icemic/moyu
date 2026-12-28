@@ -1,0 +1,10 @@
+{
+  "appName": "moyu-godot-demo",
+  "stageSize": "1280x720",
+  "initialSurfaceSize": "1280x720",
+  "backgroundColor": "#101828ff",
+  "windowTitle": "Moyu in Godot",
+  "entryFilename": "./index.js",
+  "skipSplash": true,
+  "fontFile": "../../../../../assets/fonts/SourceHanSansSC-Regular.otf"
+}
