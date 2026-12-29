@@ -207,6 +207,7 @@ pub fn add_child(node_id: u32, child_node_id: u32) -> Result<(), std::string::St
     let child_node = child_node.clone();
 
     node.base_mut().add_child(child_node);
+    core.mark_dirty();
 
     Ok(())
 }
@@ -228,6 +229,7 @@ pub fn insert_child(
     let child_node = child_node.clone();
 
     node.base_mut().insert_child(index, child_node);
+    core.mark_dirty();
 
     Ok(())
 }
@@ -251,6 +253,7 @@ pub fn insert_child_before(
     let child_node = child_node.clone();
 
     node.base_mut().insert_child_before(before_node, child_node);
+    core.mark_dirty();
 
     Ok(())
 }
@@ -268,6 +271,7 @@ pub fn remove_child(node_id: u32, child_node_id: u32) -> Result<(), std::string:
     let child_node = child_node.clone();
 
     node.base_mut().remove_child(child_node).unwrap();
+    core.mark_dirty();
 
     Ok(())
 }
@@ -283,6 +287,7 @@ pub fn remove_child_at(node_id: u32, index: usize) -> Result<(), std::string::St
     let mut node = node.write();
 
     node.base_mut().remove_child_at(index).unwrap();
+    core.mark_dirty();
 
     Ok(())
 }

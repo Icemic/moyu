@@ -32,10 +32,15 @@ impl FpsMeter {
     /// Records a frame and updates FPS when necessary
     ///
     /// Call this method to notify the FPS meter that a frame has been rendered
-    pub fn tick(&self) -> bool {
-        // Increment frame count
-        let new_count = self.frame_count.get() + 1;
-        self.frame_count.set(new_count);
+    pub fn tick(&self, rendered: bool) -> bool {
+        let new_count = if rendered {
+            // Increment frame count
+            let count = self.frame_count.get() + 1;
+            self.frame_count.set(count);
+            count
+        } else {
+            self.frame_count.get()
+        };
 
         let now = Instant::now();
         let duration = now.duration_since(self.last_reset.get()).as_secs_f32();

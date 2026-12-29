@@ -75,6 +75,7 @@ impl Core {
             WindowSystemEvent::ScaleFactorChanged { scale_factor } => {
                 self.stage_size.write().set_scale_factor(scale_factor);
                 self.surface_size.write().set_scale_factor(scale_factor);
+                self.mark_dirty();
             }
             WindowSystemEvent::ThemeChanged(theme) => {
                 let next = SystemAppearance {

@@ -100,6 +100,12 @@ pub struct Graphics {
 
     /// Batching statistics captured from the most recently submitted frame.
     last_frame_batch_stats: Mutex<BatchStats>,
+
+    /// Surface and scene-tree dirty latch (initial frame, DPI change, tree mutations).
+    dirty: Arc<AtomicBool>,
+
+    /// Whether the one-time warning for an unsupported renderer has already been logged.
+    warned_unsupported_redraw: AtomicBool,
 }
 
 unsafe impl Send for Graphics {}
@@ -111,6 +117,7 @@ impl Graphics {
         surface_size: &SurfaceSize,
         stage_size: &SurfaceSize,
         node_map: NodeMap,
+        dirty: Arc<AtomicBool>,
     ) -> Result<Self> {
         let physical_size = surface_size.physical_size();
 
@@ -126,6 +133,7 @@ impl Graphics {
             surface_size,
             stage_size,
             node_map,
+            dirty,
         ))
     }
 
@@ -141,6 +149,7 @@ impl Graphics {
         surface_size: &SurfaceSize,
         stage_size: &SurfaceSize,
         node_map: NodeMap,
+        dirty: Arc<AtomicBool>,
     ) -> Self {
         let output = Box::new(crate::core::render_output::TextureOutput::new(
             &context.device,
@@ -156,6 +165,7 @@ impl Graphics {
             surface_size,
             stage_size,
             node_map,
+            dirty,
         )
     }
 
@@ -170,6 +180,7 @@ impl Graphics {
         surface_size: &SurfaceSize,
         stage_size: &SurfaceSize,
         node_map: NodeMap,
+        dirty: Arc<AtomicBool>,
     ) -> Self {
         let sample_count = if get_engine_config().enable_msaa {
             4
@@ -254,6 +265,8 @@ impl Graphics {
             texture_pool: RefCell::new(crate::core::texture_pool::TexturePool::new()),
             instance_arena: RefCell::new(InstanceBufferArena::new()),
             last_frame_batch_stats: Mutex::new(BatchStats::default()),
+            dirty,
+            warned_unsupported_redraw: AtomicBool::new(false),
         }
     }
 
@@ -468,10 +481,10 @@ impl Graphics {
         self.queue.submit(vec![]);
     }
 
-    pub fn update(&self) -> Result<()> {
+    fn update_fps_meter(&self, rendered: bool) {
         // The meter runs whether or not the title shows it, so the debug bridge can
         // report the rate; only the title update is gated on the setting.
-        if self.fps_meter.tick() && moyu_pal::config::get_engine_config().show_fps {
+        if self.fps_meter.tick(rendered) && moyu_pal::config::get_engine_config().show_fps {
             let fps = self.fps_meter.get_fps();
 
             if let Err(error) = self
@@ -481,10 +494,26 @@ impl Graphics {
                 log::debug!("failed to update the FPS title: {error}");
             }
         }
+    }
+
+    pub fn update(&self) -> Result<()> {
+        // Clear the dirty latch before walking the tree so any concurrent mutation
+        // arriving during this update remains pending for the next frame.
+        let mut frame_dirty = self.dirty.swap(false, Ordering::AcqRel);
+
+        if self.snapshot_requested.load(Ordering::Relaxed) {
+            frame_dirty = true;
+        }
 
         if self.need_reconfigure.swap(false, Ordering::Relaxed) {
             self.sender.send(RenderCommand::Reconfigure).unwrap();
+            frame_dirty = true;
         }
+
+        let track_on_demand = {
+            let cfg = get_engine_config();
+            cfg.on_demand_redraw && cfg.limit_fps
+        };
 
         let device = self.device.clone();
         let queue = self.queue.clone();
@@ -500,15 +529,6 @@ impl Graphics {
         );
 
         let stage_logical_size = self.stage_size.lock().logical_size_f32();
-
-        self.sender
-            .send(RenderCommand::BeginFrame {
-                timestamp,
-                surface_logical_size,
-                stage_logical_size,
-                scale_factor,
-            })
-            .unwrap();
 
         {
             let root_node = self.node_map.get(&0).unwrap();
@@ -528,16 +548,40 @@ impl Graphics {
             let stage_bound = Bound::new(0., 0., stage_logical_size.0, stage_logical_size.1);
 
             // Pass A: prepare renderer-backed content, then measure bottom-up.
+            // Track hidden ancestor depth so invisible subtrees skip `needs_redraw`.
+            let hidden_depth = std::cell::Cell::new(0usize);
+            let mut has_unsupported = false;
             walk_nodes_enter_leave_logical(
                 root_node.as_ref(),
                 &mut |child, _| {
                     let mut child = child.write();
+                    let depth = hidden_depth.get();
+                    let is_visible = depth == 0 && child.base().visible();
+                    if !is_visible {
+                        hidden_depth.set(depth + 1);
+                    }
                     let renderer_type = child.renderer_type();
                     if let Some(renderer) = self.renderers.lock().get_mut(renderer_type) {
                         renderer.prepare(child.as_mut(), &device, &queue, &upload_payload);
+                        if track_on_demand && !frame_dirty && is_visible {
+                            match renderer.needs_redraw(child.as_ref(), timestamp) {
+                                RedrawStatus::Clean => {}
+                                RedrawStatus::Dirty => {
+                                    frame_dirty = true;
+                                }
+                                RedrawStatus::Unsupported => {
+                                    has_unsupported = true;
+                                    frame_dirty = true;
+                                }
+                            }
+                        }
                     }
                 },
                 &mut |child, _| {
+                    let depth = hidden_depth.get();
+                    if depth > 0 {
+                        hidden_depth.set(depth - 1);
+                    }
                     child.write().measure();
                 },
             );
@@ -549,7 +593,9 @@ impl Graphics {
                 &mut |child, parent| {
                     let mut child = child.write();
                     child.pre_update(parent.base());
-                    child.base_mut().update(parent.base(), false);
+                    if child.base_mut().update(parent.base(), false) {
+                        frame_dirty = true;
+                    }
                     child.arrange();
                 },
                 &mut |child, _| {
@@ -558,7 +604,31 @@ impl Graphics {
             );
             root_node.with_upgraded(|node| node.base_mut().calculate_content_bounds());
 
+            if track_on_demand
+                && has_unsupported
+                && !self.warned_unsupported_redraw.swap(true, Ordering::Relaxed)
+            {
+                log::warn!(
+                    "Active renderer does not support on-demand redraw; falling back to continuous rendering while its nodes are active"
+                );
+            }
+            if track_on_demand && !frame_dirty {
+                #[cfg(web)]
+                self.window_system.request_redraw();
+                self.update_fps_meter(false);
+                return Ok(());
+            }
+
             // Pass C: update renderer resources and collect commands using current-frame bounds.
+            self.sender
+                .send(RenderCommand::BeginFrame {
+                    timestamp,
+                    surface_logical_size,
+                    stage_logical_size,
+                    scale_factor,
+                })
+                .unwrap();
+
             walk_nodes_enter_leave(
                 root_node.as_ref(),
                 &mut |child, _parent| {
@@ -603,6 +673,8 @@ impl Graphics {
                 timestamp: self.instant.elapsed().as_secs_f64(),
             })
             .unwrap();
+
+        self.update_fps_meter(true);
 
         Ok(())
     }

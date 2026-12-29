@@ -78,6 +78,9 @@ pub struct Core {
     /// Pause the rendering process, default is `false`
     pub(crate) is_paused: AtomicBool,
 
+    /// Non-tree surface invalidation latch (initial frame, resize/DPI/resume, OS expose, snapshot).
+    pub(crate) dirty: Arc<AtomicBool>,
+
     /// Whether the caller drives graphics instead of the engine's own graphic threads.
     /// Set by [`Core::init_graphics_on_device`].
     pub(crate) caller_driven_graphics: AtomicBool,
@@ -179,6 +182,8 @@ impl Core {
         // add mouse pointer which is always there
         pointer_map.insert(MOUSE_IDENTIFIER, PointerState::default());
 
+        let dirty = Arc::new(AtomicBool::new(true));
+
         let editable = EditableManager::new(
             window_system.clone(),
             node_map.clone(),
@@ -210,6 +215,7 @@ impl Core {
             cursor_state: ArcSwap::new(Arc::new(MoyuCursor::default())),
             modifiers_state: ArcSwap::new(Arc::new(KeyboardModifiers::default())),
             is_paused: AtomicBool::new(false),
+            dirty,
             caller_driven_graphics: AtomicBool::new(false),
 
             surface_size,
@@ -367,6 +373,7 @@ impl Core {
             &self.surface_size(),
             &self.stage_size(),
             self.node_map.clone(),
+            self.dirty.clone(),
         )
         .await?;
 
@@ -383,6 +390,7 @@ impl Core {
             &self.surface_size(),
             &self.stage_size(),
             self.node_map.clone(),
+            self.dirty.clone(),
         ))?;
 
         let graphics = Arc::new(graphics);
@@ -450,6 +458,7 @@ impl Core {
             &self.surface_size(),
             &self.stage_size(),
             self.node_map.clone(),
+            self.dirty.clone(),
         );
 
         self.graphics.store(Some(Arc::new(graphics)));
@@ -501,6 +510,10 @@ impl Core {
     /// Whether rendering is paused.
     pub fn is_paused(&self) -> bool {
         self.is_paused.load(Ordering::Relaxed)
+    }
+
+    pub fn mark_dirty(&self) {
+        self.dirty.store(true, Ordering::Release);
     }
 
     /// What pointers are doing right now, as node ids only.

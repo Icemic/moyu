@@ -587,8 +587,10 @@ impl NodeBase {
         self.global_content_bounds = bounds.transform(&self.global_transform);
     }
 
+    /// Recompute local/global transform and opacity when dirty or forced.
+    /// Returns `true` if the node state was actually updated this frame.
     #[inline]
-    pub fn update(&mut self, parent: &Self, force: bool) {
+    pub fn update(&mut self, parent: &Self, force: bool) -> bool {
         if force || self._update_id != self._current_update_id {
             let x = self.translate.x;
             let y = self.translate.y;
@@ -643,6 +645,10 @@ impl NodeBase {
                 let mut child = child.write();
                 child.base_mut().pend_update();
             }
+
+            true
+        } else {
+            false
         }
     }
 }
@@ -711,5 +717,18 @@ mod tests {
         assert!(Arc::ptr_eq(&order[0], &third));
         assert!(Arc::ptr_eq(&order[1], &second));
         assert!(Arc::ptr_eq(&order[2], &first));
+    }
+
+    #[test]
+    fn node_update_reports_whether_state_changed() {
+        let parent = Container::new("parent".into());
+        let mut child = Container::new("child".into());
+
+        assert!(child.base_mut().update(parent.base(), true));
+        assert!(!child.base_mut().update(parent.base(), false));
+
+        child.base_mut().set_x(12.0);
+        assert!(child.base_mut().update(parent.base(), false));
+        assert!(!child.base_mut().update(parent.base(), false));
     }
 }

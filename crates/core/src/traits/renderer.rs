@@ -9,6 +9,18 @@ use super::{Node, RendererUpdatePayload};
 
 pub type RenderCommandSender = SyncSender<RenderCommand>;
 
+/// Whether a renderer needs a GPU frame after Pass A/B updates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RedrawStatus {
+    /// This renderer has not opted into on-demand redraw.
+    /// Triggers a one-time warning and forces rendering while its node is active.
+    Unsupported,
+    /// No visual output changed this frame.
+    Clean,
+    /// Visual output or GPU resources need updating; submit a frame.
+    Dirty,
+}
+
 pub trait Renderer {
     fn name(&self) -> &'static str;
     fn render_pipeline(&self) -> &RenderPipeline;
@@ -25,6 +37,15 @@ pub trait Renderer {
         queue: &Queue,
         payload: &RendererUpdatePayload,
     ) {
+    }
+
+    /// Read-only check called in Pass A right after `prepare` on otherwise-clean visible nodes.
+    ///
+    /// Defaults to [`RedrawStatus::Unsupported`] so custom renderers keep rendering
+    /// continuously while their visible nodes are active.
+    #[allow(unused_variables)]
+    fn needs_redraw(&self, node: &dyn Node, now: f64) -> RedrawStatus {
+        RedrawStatus::Unsupported
     }
 
     fn update(

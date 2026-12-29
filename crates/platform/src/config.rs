@@ -217,6 +217,9 @@ pub struct MoyuConfig {
     /// Defaults to `true`; set to `false` to disable the frame rate limit.
     #[serde(rename = "limitFPS")]
     pub limit_fps: bool,
+    /// Whether to render on demand when the scene is dirty or an active node
+    /// requests a redraw. Defaults to `true`.
+    pub on_demand_redraw: bool,
     pub backend: RenderingBackend,
     /// see https://docs.rs/wgpu/latest/wgpu/type.SurfaceConfiguration.html#structfield.desired_maximum_frame_latency
     pub desired_maximum_frame_latency: u32,
@@ -256,6 +259,7 @@ impl Default for MoyuConfig {
             stage_size: StageSizeConfig::Fixed("1280x720".parse().unwrap()),
             present_mode: RenderingPresentMode::default(),
             limit_fps: true,
+            on_demand_redraw: true,
             backend: RenderingBackend::default(),
             desired_maximum_frame_latency: 2,
             background_color: Color::from_html("transparent").unwrap(),

@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 11. Add React portal support.
 12. Expose node bounds query.
 13. Backdrop node supports custom shaders and padding.
+14. Support on-demand rendering.
 
 ### Changed
 

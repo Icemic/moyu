@@ -66,6 +66,7 @@ pub async fn show_splash_screen(core: Arc<moyu_core::core::Core>) {
         root.base_mut().add_child(node_bg.clone());
         root.base_mut().add_child(node.clone());
     }
+    core.mark_dirty();
 
     let instant = moyu_pal::time::Instant::now();
 
@@ -92,6 +93,7 @@ pub async fn show_splash_screen(core: Arc<moyu_core::core::Core>) {
         root.base_mut().remove_child(node);
         root.base_mut().remove_child(node_bg);
     }
+    core.mark_dirty();
 }
 
 #[inline]
