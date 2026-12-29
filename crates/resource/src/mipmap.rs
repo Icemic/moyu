@@ -1,13 +1,25 @@
 use wgpu::*;
 
-#[derive(Debug)]
 pub(crate) struct MipmapGenerator {
     bind_group_layout: BindGroupLayout,
     pipeline: RenderPipeline,
+    enqueue: Box<dyn Fn(CommandBuffer) -> anyhow::Result<()> + Send + Sync>,
+}
+
+impl std::fmt::Debug for MipmapGenerator {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MipmapGenerator")
+            .field("bind_group_layout", &self.bind_group_layout)
+            .field("pipeline", &self.pipeline)
+            .finish_non_exhaustive()
+    }
 }
 
 impl MipmapGenerator {
-    pub(crate) fn new(device: &Device) -> Self {
+    pub(crate) fn new(
+        device: &Device,
+        enqueue: impl Fn(CommandBuffer) -> anyhow::Result<()> + Send + Sync + 'static,
+    ) -> Self {
         let bind_group_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: Some("Mipmap Bind Group Layout"),
             entries: &[BindGroupLayoutEntry {
@@ -58,18 +70,18 @@ impl MipmapGenerator {
         Self {
             bind_group_layout,
             pipeline,
+            enqueue: Box::new(enqueue),
         }
     }
 
-    pub(crate) fn generate(
+    pub(crate) fn enqueue(
         &self,
         device: &Device,
-        queue: &Queue,
         texture: &Texture,
         mip_level_count: u32,
-    ) {
+    ) -> anyhow::Result<()> {
         if mip_level_count <= 1 {
-            return;
+            return Ok(());
         }
 
         let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor {
@@ -118,6 +130,6 @@ impl MipmapGenerator {
             pass.draw(0..3, 0..1);
         }
 
-        queue.submit(std::iter::once(encoder.finish()));
+        (self.enqueue)(encoder.finish())
     }
 }

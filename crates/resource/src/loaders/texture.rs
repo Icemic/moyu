@@ -151,7 +151,7 @@ pub(crate) fn upload_image(
     );
 
     if let Some(mipmap_generator) = mipmap_generator {
-        mipmap_generator.generate(device, queue, &texture_gpu, mip_level_count);
+        mipmap_generator.enqueue(device, &texture_gpu, mip_level_count)?;
     }
 
     let view = texture_gpu.create_view(&wgpu::TextureViewDescriptor::default());

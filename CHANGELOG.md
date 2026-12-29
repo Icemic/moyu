@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 3. Add built-in performance overlay, and retire showing fps on title.
 4. Upgrade quickjs-rusty to 0.16.
 5. Modify shaders to compat with SPIR-V 1.5 (for godot).
+6. Enqueue mipmap commands on the render thread.
 
 ### Fixed
 
