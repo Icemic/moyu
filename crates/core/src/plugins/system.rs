@@ -261,8 +261,8 @@ impl Command for SystemPlugin {
                                 };
 
                                 snapshot.resize(
-                                    width.unwrap_or(u32::MAX),
-                                    height.unwrap_or(u32::MAX),
+                                    width.unwrap_or(origin_width),
+                                    height.unwrap_or(origin_height),
                                     keep_aspect_ratio.unwrap_or(true),
                                 )?;
 
