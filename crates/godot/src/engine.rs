@@ -17,9 +17,9 @@ use godot::classes::control::{FocusMode, MouseFilter};
 use godot::classes::display_server::{CursorShape, MouseMode};
 use godot::classes::notify::NodeNotification;
 use godot::classes::{
-    Control, DisplayServer, Engine, InputEvent, InputEventKey, InputEventMouseButton, InputEventMouseMotion,
-    InputEventScreenDrag, InputEventScreenTouch, Node, Os, ProjectSettings, RenderingServer,
-    SceneTree, Texture2D, XrServer,
+    Control, DisplayServer, Engine, InputEvent, InputEventKey, InputEventMouse, InputEventMouseButton,
+    InputEventMouseMotion, InputEventScreenDrag, InputEventScreenTouch, Node, Os, ProjectSettings,
+    RenderingServer, SceneTree, Texture2D, XrServer,
 };
 use godot::global::{Key, MouseButton as GodotMouseButton};
 use godot::obj::Singleton;
@@ -611,14 +611,15 @@ impl MoyuEngine {
 
     /// The surface the engine should render at, in pixels, or the pinned `output_size`.
     ///
-    /// Rendering at the size the picture actually occupies on screen is what keeps it
-    /// sharp. The viewport's rect is the design size, which Godot scales up to the
-    /// window, so the window's own pixel count is what the surface follows.
+    /// Use the viewport's screen scale so letterboxing does not count toward the picture size.
     fn desired_surface(&self) -> SurfaceSize {
         let pixels = if self.output_size.x > 0 && self.output_size.y > 0 {
             self.output_size
         } else {
-            let size = self.picture_size() * self.design_to_pixel_scale();
+            let scale = self.base().get_viewport().map_or(Vector2::ONE, |viewport| {
+                viewport.get_screen_transform().scale()
+            });
+            let size = self.picture_size() * scale;
             Vector2i::new(size.x.round() as i32, size.y.round() as i32)
         };
         // The viewport scale is already included in the physical dimensions.
@@ -781,23 +782,6 @@ impl MoyuEngine {
         }
     }
 
-    /// Window pixels per viewport (design) unit.
-    ///
-    /// Godot scales the viewport's content onto the window, so a design-space rectangle
-    /// and the pixels it ends up covering differ by this factor. It is what lets the
-    /// engine render at the resolution the picture has on screen instead of the design
-    /// resolution.
-    fn design_to_pixel_scale(&self) -> f32 {
-        let design = self.base().get_viewport().map_or(0.0, |viewport| {
-            viewport.get_visible_rect().size.x
-        });
-        if design <= 0.0 {
-            return 1.0;
-        }
-
-        DisplayServer::singleton().window_get_size().x as f32 / design
-    }
-
     /// Map a viewport (design) position onto the engine's surface pixels.
     fn map_position(&self, position: Vector2) -> (f64, f64) {
         let origin = self.stage_origin();
@@ -828,6 +812,11 @@ impl MoyuEngine {
     /// Translate a Godot input event into the engine's window system events.
     fn translate_input(&self, event: &Gd<InputEvent>) -> Vec<WindowSystemEvent> {
         let mut events = Vec::new();
+
+        // Moyu already generates mouse compatibility events from the original touch.
+        if event.get_device() == InputEvent::DEVICE_ID_EMULATION && event.is_dynamic_class_of::<InputEventMouse>() {
+            return events;
+        }
 
         if let Ok(motion) = event.clone().try_cast::<InputEventMouseMotion>() {
             let (x, y) = self.map_position(motion.get_position());
