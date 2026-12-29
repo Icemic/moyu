@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 1. Cache compiled shader pipelines to improve performance.
 2. Upgrade mimalloc to 3.7.3.
+3. Add built-in performance overlay, and retire showing fps on title.
 
 ### Fixed
 
