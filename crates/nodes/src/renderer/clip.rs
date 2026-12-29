@@ -2,7 +2,7 @@ use bytemuck::{Pod, Zeroable};
 use moyu_core::base::{Bound, MVPMatrix};
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{
-    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+    Node, NodeBaseTrait, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload,
 };
 use moyu_core::utils::coordinates::{
     calculate_layout_rect, calculate_surface_physical_coordinates,
@@ -143,6 +143,10 @@ impl Renderer for ClipRenderer {
 
     fn bind_group_layout(&self) -> &BindGroupLayout {
         &self.bind_group_layout
+    }
+
+    fn needs_redraw(&self, _node: &dyn Node, _now: f64) -> RedrawStatus {
+        RedrawStatus::Clean
     }
 
     fn update(

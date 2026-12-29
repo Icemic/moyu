@@ -169,6 +169,11 @@ impl NodeBase {
     }
 
     #[inline]
+    pub fn needs_update_vertices(&self) -> bool {
+        self._need_update_vertices
+    }
+
+    #[inline]
     pub fn id(&self) -> &u32 {
         &self.id
     }

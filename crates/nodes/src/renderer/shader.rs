@@ -5,7 +5,7 @@ use moyu_core::base::{Bound, MVPMatrix, Rect, get_scale_and_translate};
 use moyu_core::core::NodeLock;
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{
-    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+    Node, NodeBaseTrait, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload,
 };
 use moyu_core::utils::coordinates::calculate_layout_rect;
 use moyu_resource::types::{Asset, AssetKind, PlainStatus};
@@ -1442,6 +1442,49 @@ impl Renderer for ShaderRenderer {
         shader.shader_asset_id = Some(payload.resource_manager.load_asset(AssetKind::Plain, &src));
     }
 
+    fn needs_redraw(&self, node: &dyn Node, _now: f64) -> RedrawStatus {
+        let shader = node.as_any().downcast_ref::<Shader>().unwrap();
+        if matches!(shader.shader, ShaderSource::File { content: None, .. })
+            && let Some(asset_id) = shader.shader_asset_id.as_ref()
+        {
+            let asset = asset_id.asset_unchecked();
+            if let Asset::Plain(plain) = asset.as_ref()
+                && matches!(plain.status(), PlainStatus::Ready)
+            {
+                return RedrawStatus::Dirty;
+            }
+        }
+        if shader.error_state && !shader.needs_retry {
+            return RedrawStatus::Clean;
+        }
+        if shader.shader_dirty
+            || shader.params_dirty
+            || shader.slots_dirty
+            || shader.needs_retry
+            || shader.pending_prepare.is_some()
+            || shader.pending_perform.is_some()
+            || shader.from_texture_dirty
+        {
+            return RedrawStatus::Dirty;
+        }
+        if (matches!(
+            shader.time_control,
+            ShaderTimeControl::Auto | ShaderTimeControl::Manual
+        ) && shader.playing)
+            || (matches!(shader.time_control, ShaderTimeControl::Transition)
+                && matches!(
+                    shader.transition_phase,
+                    TransitionPhase::AwaitingPrepare
+                        | TransitionPhase::Running
+                        | TransitionPhase::Finishing
+                ))
+        {
+            RedrawStatus::Dirty
+        } else {
+            RedrawStatus::Clean
+        }
+    }
+
     fn update(
         &mut self,
         node: &mut dyn Node,
@@ -1790,6 +1833,10 @@ impl Renderer for ShaderSlotRenderer {
 
     fn bind_group_layout(&self) -> &BindGroupLayout {
         unreachable!("ShaderSlotRenderer does not allocate bind groups")
+    }
+
+    fn needs_redraw(&self, _node: &dyn Node, _now: f64) -> RedrawStatus {
+        RedrawStatus::Clean
     }
 
     fn update(

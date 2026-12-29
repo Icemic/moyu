@@ -548,7 +548,7 @@ impl Graphics {
             let stage_bound = Bound::new(0., 0., stage_logical_size.0, stage_logical_size.1);
 
             // Pass A: prepare renderer-backed content, then measure bottom-up.
-            // Track hidden ancestor depth so invisible subtrees skip `needs_redraw`.
+            // Track hidden ancestor depth so invisible or shadowed subtrees skip `needs_redraw`.
             let hidden_depth = std::cell::Cell::new(0usize);
             let mut has_unsupported = false;
             walk_nodes_enter_leave_logical(
@@ -557,7 +557,8 @@ impl Graphics {
                     let mut child = child.write();
                     let depth = hidden_depth.get();
                     let is_visible = depth == 0 && child.base().visible();
-                    if !is_visible {
+                    let hide_children = !is_visible || child.shadowed(ShadowKind::Rendering);
+                    if hide_children {
                         hidden_depth.set(depth + 1);
                     }
                     let renderer_type = child.renderer_type();

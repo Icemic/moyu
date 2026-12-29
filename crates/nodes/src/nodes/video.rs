@@ -34,6 +34,8 @@ pub struct Video {
 
     /// Previous playback state (for change detection)
     pub(crate) prev_state: PlaybackState,
+    /// Presentation timestamp of the most recently uploaded frame.
+    pub(crate) last_uploaded_pts: Option<i64>,
 
     /// The video player instance. We wrap it in Mutex because the `dyn VideoDecoder` inside
     /// is not Sync (web decoder), but we only ever access it on the render thread.
@@ -72,6 +74,7 @@ impl Video {
             volume: 1.0,
             muted: false,
             prev_state: PlaybackState::Idle,
+            last_uploaded_pts: None,
             player: Arc::new(Mutex::new(VideoPlayer::new())),
             next_data: Arc::new(ArcSwapOption::default()),
             bind_group: None,

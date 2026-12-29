@@ -26,7 +26,7 @@ use bytemuck::{Pod, Zeroable};
 use moyu_core::base::{MVPMatrix, VertexDesc};
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{
-    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+    Node, NodeBaseTrait, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload,
 };
 use moyu_resource::types::{Asset, AssetId, AssetKind, Texture, TextureStatus};
 use wgpu::*;
@@ -689,6 +689,66 @@ impl Renderer for SpineRenderer {
             **gpu = SpineGpu::new(info.epoch, device, &self.uniform_layout);
         }
         self.request_textures(gpu, &info, payload);
+    }
+
+    fn needs_redraw(&self, node: &dyn Node, _now: f64) -> RedrawStatus {
+        let node = node.as_any().downcast_ref::<SpineNode>().unwrap();
+        let (epoch, has_model, has_snapshot) = {
+            let state = node.job.state.lock();
+            match state.model_info.as_ref() {
+                Some(info) => (info.epoch, true, state.snapshot.is_some()),
+                None => (job::NO_MODEL_EPOCH, false, state.snapshot.is_some()),
+            }
+        };
+        if has_snapshot {
+            return RedrawStatus::Dirty;
+        }
+        let Some(gpu) = node.gpu.as_deref() else {
+            return if has_model {
+                RedrawStatus::Dirty
+            } else {
+                RedrawStatus::Clean
+            };
+        };
+        if !has_model {
+            return if gpu.ready {
+                RedrawStatus::Dirty
+            } else {
+                RedrawStatus::Clean
+            };
+        }
+        if gpu.epoch != epoch {
+            return RedrawStatus::Dirty;
+        }
+        if gpu.frame.is_some() && !gpu.ready && !gpu.texture_error {
+            let mut all_ready = true;
+            let mut any_error = false;
+            for id in &gpu.texture_ids {
+                let Some(id) = id else {
+                    all_ready = false;
+                    continue;
+                };
+                let asset = id.asset_unchecked();
+                let Asset::Texture(texture) = asset.as_ref() else {
+                    all_ready = false;
+                    continue;
+                };
+                match texture.status() {
+                    TextureStatus::Ready => {}
+                    TextureStatus::Error => {
+                        all_ready = false;
+                        any_error = true;
+                    }
+                    _ => {
+                        all_ready = false;
+                    }
+                }
+            }
+            if all_ready || any_error {
+                return RedrawStatus::Dirty;
+            }
+        }
+        RedrawStatus::Clean
     }
 
     fn update(

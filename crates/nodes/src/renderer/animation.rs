@@ -3,7 +3,7 @@ use std::sync::Arc;
 use moyu_core::base::*;
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{Node, NodeBaseTrait, RendererUpdatePayload};
-use moyu_core::traits::{RenderCommandSender, Renderer};
+use moyu_core::traits::{RedrawStatus, RenderCommandSender, Renderer};
 use moyu_image::{AnimationDecoder, AnimationFormat as ImageAnimationFormat};
 use wgpu::{util::DeviceExt, *};
 
@@ -243,6 +243,20 @@ impl Renderer for AnimationRenderer {
                 size.width as f32 / ratio * (x2 - x1),
                 size.height as f32 / ratio * (y2 - y1),
             );
+        }
+    }
+
+    fn needs_redraw(&self, node: &dyn Node, now: f64) -> RedrawStatus {
+        let node = node.as_any().downcast_ref::<Animation>().unwrap();
+        if node.view.is_none() {
+            return RedrawStatus::Clean;
+        }
+        if node.base().needs_update_vertices()
+            || (node.decoder.is_some() && node.frame_deadline.is_none_or(|end| now >= end))
+        {
+            RedrawStatus::Dirty
+        } else {
+            RedrawStatus::Clean
         }
     }
 

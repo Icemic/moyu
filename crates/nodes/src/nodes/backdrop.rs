@@ -44,6 +44,7 @@ pub struct Backdrop {
     pub(crate) shader_dirty: bool,
     pub(crate) shader_failed: bool,
     pub(crate) shader_pipeline: Option<wgpu::RenderPipeline>,
+    pub(crate) shader_uses_time: bool,
     pub(crate) shader_bind_group: Option<wgpu::BindGroup>,
     pub(crate) shader_render_uniform_buffer: Option<wgpu::Buffer>,
     pub(crate) shader_hidden_uniform_buffer: Option<wgpu::Buffer>,
@@ -76,6 +77,7 @@ impl Default for Backdrop {
             shader_dirty: false,
             shader_failed: false,
             shader_pipeline: None,
+            shader_uses_time: false,
             shader_bind_group: None,
             shader_render_uniform_buffer: None,
             shader_hidden_uniform_buffer: None,
@@ -101,6 +103,7 @@ impl Backdrop {
         self.shader_failed = failed;
         self.shader_dirty = false;
         self.shader_pipeline = None;
+        self.shader_uses_time = false;
         self.shader_bind_group = None;
     }
 

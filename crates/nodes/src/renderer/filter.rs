@@ -5,7 +5,7 @@ use wgpu::*;
 
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{
-    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+    Node, NodeBaseTrait, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload,
 };
 
 use crate::nodes::Filter;
@@ -141,6 +141,10 @@ impl Renderer for OffscreenPassRenderer {
 
     fn bind_group_layout(&self) -> &BindGroupLayout {
         unreachable!("OffscreenPassRenderer does not use a bind group layout")
+    }
+
+    fn needs_redraw(&self, _node: &dyn Node, _now: f64) -> RedrawStatus {
+        RedrawStatus::Clean
     }
 
     fn update(

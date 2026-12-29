@@ -4,7 +4,7 @@ use moyu_core::core::render_command::{
     InstanceData, InstancedDrawCommand, RenderCommand, next_batch_resource_id,
 };
 use moyu_core::traits::{
-    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+    Node, NodeBaseTrait, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload,
 };
 use wgpu::util::DeviceExt;
 use wgpu::*;
@@ -228,6 +228,10 @@ impl Renderer for RectRenderer {
 
     fn bind_group_layout(&self) -> &BindGroupLayout {
         unreachable!("RectRenderer uses no group(1) bind group layout")
+    }
+
+    fn needs_redraw(&self, _node: &dyn Node, _now: f64) -> RedrawStatus {
+        RedrawStatus::Clean
     }
 
     fn update(

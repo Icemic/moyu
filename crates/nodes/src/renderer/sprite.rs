@@ -7,7 +7,7 @@ use moyu_core::core::render_command::{
     InstanceData as CmdInstanceData, InstancedDrawCommand, RenderCommand, next_batch_resource_id,
 };
 use moyu_core::traits::{Node, NodeBaseTrait, RendererUpdatePayload};
-use moyu_core::traits::{RenderCommandSender, Renderer};
+use moyu_core::traits::{RedrawStatus, RenderCommandSender, Renderer};
 use moyu_resource::types::{Asset, AssetId, AssetKind, Texture, TextureStatus};
 
 use crate::nodes::{NineSliceMode, Sprite, SpriteFit, SpriteMode};
@@ -521,6 +521,15 @@ impl Renderer for SpriteRenderer {
                 SpriteMode::Nineslice => (node.target_width as f32, node.target_height as f32),
             };
             node.base_mut().set_intrinsic_size(size.0, size.1);
+        }
+    }
+
+    fn needs_redraw(&self, node: &dyn Node, _now: f64) -> RedrawStatus {
+        let sprite = node.as_any().downcast_ref::<Sprite>().unwrap();
+        if node.base().needs_update_vertices() && sprite.texture_id.load().is_some() {
+            RedrawStatus::Dirty
+        } else {
+            RedrawStatus::Clean
         }
     }
 

@@ -5,7 +5,7 @@ use huozi::layout::Vertex;
 use moyu_core::base::{MVPMatrix, Rect, Transform};
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{
-    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+    Node, NodeBaseTrait, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload,
 };
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::*;
@@ -285,6 +285,15 @@ impl Renderer for InputRenderer {
             return;
         }
         node.prepare_render(huozi);
+    }
+
+    fn needs_redraw(&self, node: &dyn Node, now: f64) -> RedrawStatus {
+        let node = node.as_any().downcast_ref::<Input>().unwrap();
+        if node.needs_redraw(now) {
+            RedrawStatus::Dirty
+        } else {
+            RedrawStatus::Clean
+        }
     }
 
     fn update(

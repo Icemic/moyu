@@ -874,6 +874,27 @@ impl Input {
         std::mem::take(&mut self.overlay_dirty)
     }
 
+    pub(crate) fn needs_redraw(&self, timestamp: f64) -> bool {
+        if self.base().needs_update_vertices()
+            || self.overlay_dirty
+            || self.blink_reset
+            || self.scroll_x != self.target_scroll_x
+            || self.scroll_y != self.target_scroll_y
+        {
+            return true;
+        }
+        let blink_visible = if !self.focused {
+            false
+        } else if self.caret_blink_interval <= 0.0 {
+            true
+        } else {
+            let phase = ((timestamp - self.blink_epoch) * 1000.0 / self.caret_blink_interval as f64)
+                .floor() as i64;
+            phase.rem_euclid(2) == 0
+        };
+        blink_visible != self.caret_visible
+    }
+
     pub(crate) fn update_blink(&mut self, timestamp: f64) -> bool {
         if self.blink_reset {
             self.blink_epoch = timestamp;
@@ -1917,4 +1938,35 @@ fn mask_text(text: &str) -> String {
     text.chars()
         .map(|ch| if ch == '\n' { '\n' } else { '•' })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn input_needs_redraw_tracks_blink_and_scroll() {
+        let mut input = Input::new("input".into());
+        input.base_mut().pop_update_vertices();
+        input.overlay_dirty = false;
+        input.blink_reset = false;
+        input.focused = false;
+        input.caret_visible = false;
+        assert!(!input.needs_redraw(1.0));
+
+        input.focused = true;
+        input.caret_blink_interval = 500.0;
+        input.blink_epoch = 1.0;
+        // Phase 0 at t=1.0 -> caret should be visible, flipping from false.
+        assert!(input.needs_redraw(1.0));
+        input.caret_visible = true;
+        assert!(!input.needs_redraw(1.2));
+        // Phase 1 at t=1.6 -> caret flips to hidden.
+        assert!(input.needs_redraw(1.6));
+
+        input.focused = false;
+        input.caret_visible = false;
+        input.target_scroll_x = 12.0;
+        assert!(input.needs_redraw(1.6));
+    }
 }

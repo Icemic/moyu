@@ -6,7 +6,7 @@ use wgpu::*;
 
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{
-    Node, NodeBaseTrait, RenderCommandSender, Renderer, RendererUpdatePayload,
+    Node, NodeBaseTrait, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload,
 };
 
 use super::pass::{ShaderPass, ShaderPassBuiltins};
@@ -287,11 +287,23 @@ impl BackdropRenderer {
             }
             Some(shader_source) => {
                 let compiled = if backdrop.shader_dirty || backdrop.shader_pipeline.is_none() {
-                    Some(self.shader_pass.compile_pipeline(
+                    let source_code = match shader_source {
+                        NodeShaderSource::Raw { content, .. } => content.as_str(),
+                        NodeShaderSource::File {
+                            content: Some(content),
+                            ..
+                        } => content.as_str(),
+                        _ => "",
+                    };
+                    // Checking "builtins.time" also matches "builtins.time_delta".
+                    let uses_time = source_code.contains("builtins.time")
+                        || source_code.contains("builtins.frame");
+                    let pipeline = self.shader_pass.compile_pipeline(
                         device,
                         shader_source,
                         self.shader_pass.sample_count(),
-                    )?)
+                    )?;
+                    Some((pipeline, uses_time))
                 } else {
                     None
                 };
@@ -300,8 +312,9 @@ impl BackdropRenderer {
             }
         };
 
-        if let Some(pipeline) = compiled_pipeline {
+        if let Some((pipeline, uses_time)) = compiled_pipeline {
             backdrop.shader_pipeline = Some(pipeline);
+            backdrop.shader_uses_time = uses_time;
             backdrop.shader_dirty = false;
             backdrop.shader_bind_group = None;
         }
@@ -400,6 +413,27 @@ impl Renderer for BackdropRenderer {
 
         backdrop.shader_asset_id =
             Some(payload.resource_manager.load_asset(AssetKind::Plain, &src));
+    }
+
+    fn needs_redraw(&self, node: &dyn Node, _now: f64) -> RedrawStatus {
+        let backdrop = node.as_any().downcast_ref::<Backdrop>().unwrap();
+        if (backdrop.shader_pipeline.is_some() && backdrop.shader_uses_time) || backdrop.shader_dirty
+        {
+            return RedrawStatus::Dirty;
+        }
+        if matches!(
+            backdrop.shader.as_ref(),
+            Some(NodeShaderSource::File { content: None, .. })
+        ) && let Some(asset_id) = backdrop.shader_asset_id.as_ref()
+        {
+            let asset = asset_id.asset_unchecked();
+            if let Asset::Plain(plain) = asset.as_ref()
+                && matches!(plain.status(), PlainStatus::Ready)
+            {
+                return RedrawStatus::Dirty;
+            }
+        }
+        RedrawStatus::Clean
     }
 
     fn update(

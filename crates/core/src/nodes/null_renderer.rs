@@ -1,6 +1,6 @@
 use wgpu::*;
 
-use crate::traits::{Node, RenderCommandSender, Renderer, RendererUpdatePayload};
+use crate::traits::{Node, RedrawStatus, RenderCommandSender, Renderer, RendererUpdatePayload};
 
 /// A renderer that does nothing.
 ///
@@ -24,6 +24,10 @@ impl Renderer for VoidRenderer {
 
     fn bind_group_layout(&self) -> &BindGroupLayout {
         unreachable!();
+    }
+
+    fn needs_redraw(&self, _node: &dyn Node, _now: f64) -> RedrawStatus {
+        RedrawStatus::Clean
     }
 
     fn update(

@@ -13,7 +13,7 @@ use wgpu::{util::DeviceExt, *};
 use moyu_core::base::{MVPMatrix, Transform};
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{Node, NodeBaseTrait, RenderCommandSender, RendererUpdatePayload};
-use moyu_core::traits::{NodeEventSource, Renderer};
+use moyu_core::traits::{NodeEventSource, RedrawStatus, Renderer};
 
 use crate::events::{TextEvent, TextLayoutEvent};
 use crate::nodes::{Text, TextPrintMode};
@@ -407,6 +407,15 @@ impl Renderer for TextRenderer {
             Err(err_msg) => {
                 error!("{}", err_msg);
             }
+        }
+    }
+
+    fn needs_redraw(&self, node: &dyn Node, _now: f64) -> RedrawStatus {
+        let node = node.as_any().downcast_ref::<Text>().unwrap();
+        if node.base().needs_update_vertices() || node.print_start_time.is_some() {
+            RedrawStatus::Dirty
+        } else {
+            RedrawStatus::Clean
         }
     }
 

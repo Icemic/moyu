@@ -3,7 +3,7 @@ use std::sync::Arc;
 use moyu_core::base::*;
 use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{Node, NodeBaseTrait, NodeEventSource, RendererUpdatePayload};
-use moyu_core::traits::{RenderCommandSender, Renderer};
+use moyu_core::traits::{RedrawStatus, RenderCommandSender, Renderer};
 use moyu_pal::dir::assets_dir;
 use moyu_video::PixelFormat;
 use wgpu::{util::DeviceExt, *};
@@ -349,7 +349,7 @@ impl VideoRenderer {
     }
 
     /// Upload YUV frame data to GPU textures.
-    fn upload_frame(&self, node: &Video, queue: &Queue, frame: &moyu_video::DecodedFrame) {
+    fn upload_frame(&self, node: &mut Video, queue: &Queue, frame: &moyu_video::DecodedFrame) {
         let width = frame.width;
         let height = frame.height;
 
@@ -542,6 +542,8 @@ impl VideoRenderer {
                 }
             }
         }
+
+        node.last_uploaded_pts = Some(frame.pts_us);
     }
 }
 
@@ -589,6 +591,7 @@ impl Renderer for VideoRenderer {
             });
 
             node.src = Some(next_src);
+            node.last_uploaded_pts = None;
         }
 
         // Handle loaded data: initialize the player
@@ -650,6 +653,26 @@ impl Renderer for VideoRenderer {
             self.ensure_textures(node, device, frame.width, frame.height, frame.format);
             node.base_mut()
                 .set_intrinsic_size(frame.width as f32, frame.height as f32);
+        }
+    }
+
+    fn needs_redraw(&self, node: &dyn Node, _now: f64) -> RedrawStatus {
+        let node = node.as_any().downcast_ref::<Video>().unwrap();
+        if matches!(
+            node.prev_state,
+            PlaybackState::Playing | PlaybackState::Loading
+        ) || (node.bind_group.is_some()
+            && node.current_dimensions.is_some()
+            && node.base().needs_update_vertices())
+            || node
+                .player
+                .lock()
+                .current_frame()
+                .is_some_and(|frame| node.last_uploaded_pts != Some(frame.pts_us))
+        {
+            RedrawStatus::Dirty
+        } else {
+            RedrawStatus::Clean
         }
     }
 
