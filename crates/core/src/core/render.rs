@@ -39,6 +39,7 @@ pub struct ExternalGraphicsContext {
     pub instance: Instance,
     pub device: Device,
     pub queue: Queue,
+    pub output: Box<dyn FrameOutput>,
 }
 
 /// Frames presented since the process started.
@@ -137,41 +138,8 @@ impl Graphics {
         ))
     }
 
-    /// Initialize on a device the caller provides, rendering into an engine-owned
-    /// texture.
-    ///
-    /// A caller that composites the engine's frames itself brings its own device — Godot
-    /// bridges its Vulkan device — and takes the finished frames from the output texture
-    /// instead of presenting them.
-    pub fn init_on_device(
-        window_system: Arc<dyn WindowSystem>,
-        context: ExternalGraphicsContext,
-        surface_size: &SurfaceSize,
-        stage_size: &SurfaceSize,
-        node_map: NodeMap,
-        dirty: Arc<AtomicBool>,
-    ) -> Self {
-        let output = Box::new(crate::core::render_output::TextureOutput::new(
-            &context.device,
-            surface_size.physical_size(),
-        ));
-
-        Self::from_parts(
-            window_system,
-            context.instance,
-            context.device,
-            context.queue,
-            output,
-            surface_size,
-            stage_size,
-            node_map,
-            dirty,
-        )
-    }
-
-    /// Everything after the instance, device and frame output exist. Both entry points
-    /// differ only in where those three come from.
-    fn from_parts(
+    /// Both initialization paths share the renderer once the device and output exist.
+    pub(super) fn from_parts(
         window_system: Arc<dyn WindowSystem>,
         instance: Instance,
         device: Device,
@@ -439,7 +407,7 @@ impl Graphics {
 
     /// reset surface
     fn refresh(&self) {
-        self.instance.poll_all(true);
+        self.instance.poll_all(self.output.wait_before_refresh());
 
         self.output.refresh(&self.device);
 
@@ -1058,6 +1026,17 @@ impl Graphics {
 
                         pending_snapshot =
                             Some((snapshot_buffer, width, height, padded_bytes_per_row, None));
+                    }
+
+                    if let Some(state) = self.output.final_texture_usage() {
+                        encoder.as_mut().unwrap().transition_resources(
+                            std::iter::empty(),
+                            std::iter::once(wgpu::TextureTransition {
+                                texture: &frame_target.as_ref().unwrap().texture,
+                                selector: None,
+                                state,
+                            }),
+                        );
                     }
 
                     // TODO: in winit, it is an empty function now, keep an eye on it.
