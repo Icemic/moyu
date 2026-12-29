@@ -224,8 +224,9 @@ pub struct MoyuConfig {
     /// see https://docs.rs/wgpu/latest/wgpu/type.SurfaceConfiguration.html#structfield.desired_maximum_frame_latency
     pub desired_maximum_frame_latency: u32,
     pub background_color: Color,
-    #[serde(rename = "showFPS")]
-    pub show_fps: bool,
+    /// Whether to show the built-in performance overlay on startup.
+    #[serde(rename = "showPerf", alias = "showFPS")]
+    pub show_perf: bool,
     #[serde(rename = "enableMSAA")]
     pub enable_msaa: bool,
     pub enable_mipmaps: bool,
@@ -263,7 +264,7 @@ impl Default for MoyuConfig {
             backend: RenderingBackend::default(),
             desired_maximum_frame_latency: 2,
             background_color: Color::from_html("transparent").unwrap(),
-            show_fps: false,
+            show_perf: false,
             enable_msaa: false,
             enable_mipmaps: false,
             multi_res_assets: MultiResAssetsMode::Off,

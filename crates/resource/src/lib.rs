@@ -67,6 +67,11 @@ impl ResourceManager {
         None
     }
 
+    /// Number of assets currently cached by the resource manager.
+    pub fn asset_count(&self) -> usize {
+        self.assets_map.len()
+    }
+
     pub fn load_asset(&self, kind: AssetKind, src: &str) -> Arc<AssetId> {
         let url = assets_dir().join(src).expect("failed to get asset url");
         let mut asset_id = create_asset_id(kind, url.clone());

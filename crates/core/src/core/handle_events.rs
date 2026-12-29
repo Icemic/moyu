@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use crate::core::{SurfaceSize, WindowSystemEvent};
 use crate::events::{
     AnimationFrameCallbackEvent, BeforeUnloadEvent, FocusEvent, FocusEventKind, FullScreenEvent,
-    FullscreenEventKind, ResizeEvent, SystemAppearance,
+    FullscreenEventKind, KeyboardEventKind, ResizeEvent, SystemAppearance,
 };
 #[cfg(desktop)]
 use crate::state::MOUSE_IDENTIFIER;
@@ -40,6 +40,15 @@ impl Core {
                 physical_y,
             } => self.handle_touch(identifier, phase, physical_x, physical_y),
             WindowSystemEvent::Key { input } => {
+                if input.kind == KeyboardEventKind::KeyDown
+                    && !input.repeat
+                    && input.modifiers.shift
+                    && (input.code == "F12" || input.key == "F12")
+                {
+                    if let Some(graphics) = self.graphics() {
+                        graphics.toggle_perf_overlay();
+                    }
+                }
                 self.editable.handle_keyboard_input(&input);
                 super::input::dispatch_keyboard_event(input);
             }

@@ -17,6 +17,7 @@ use crate::base::*;
 use crate::core::batcher::{
     BatchBucket, BatchStats, DrawBatcher, InstanceBufferArena, StandaloneDraw,
 };
+use crate::core::perf::PerfMonitor;
 use crate::core::render_command::RenderCommand;
 use crate::core::render_output::FrameOutput;
 use crate::core::render_state::RenderState;
@@ -27,7 +28,6 @@ use crate::utils::coordinates::{
     calculate_surface_physical_coordinates,
     calculate_surface_physical_coordinates_by_scale_and_translate,
 };
-use crate::utils::fps_meter::FpsMeter;
 use crate::utils::walk::{walk_nodes_enter_leave, walk_nodes_enter_leave_logical};
 
 /// The graphics objects a caller provides when the device is not the engine's own.
@@ -68,7 +68,7 @@ pub struct Graphics {
     stage_size: Mutex<SurfaceSize>,
     mvp_buffer: wgpu::Buffer,
     mvp_bind_group: wgpu::BindGroup,
-    fps_meter: FpsMeter,
+    perf: PerfMonitor,
     /// Timer from graphics created.
     ///
     /// Since [Graphics] can be created multiple times, this timer will be reset every time.
@@ -222,7 +222,7 @@ impl Graphics {
 
         let (sender, receiver) = std::sync::mpsc::sync_channel::<RenderCommand>(1000000);
 
-        let fps_meter = FpsMeter::default();
+        let perf = PerfMonitor::new(get_engine_config().show_perf);
         let instant = Instant::now();
 
         // 创建 Filter Registry 并注册滤镜
@@ -256,7 +256,7 @@ impl Graphics {
             stage_size: Mutex::new(*stage_size),
             mvp_buffer,
             mvp_bind_group,
-            fps_meter,
+            perf,
             instant,
             need_reconfigure: AtomicBool::new(false),
             snapshot_requested: AtomicBool::new(false),
@@ -473,7 +473,12 @@ impl Graphics {
 
     /// Frame rate the update loop has been running at, over the last meter interval.
     pub fn fps(&self) -> f32 {
-        self.fps_meter.get_fps()
+        self.perf.fps()
+    }
+
+    pub(crate) fn toggle_perf_overlay(&self) {
+        self.perf.toggle_overlay();
+        self.dirty.store(true, Ordering::Release);
     }
 
     /// force clear render queue in case of unexpected error (for example, memory leak).
@@ -481,22 +486,9 @@ impl Graphics {
         self.queue.submit(vec![]);
     }
 
-    fn update_fps_meter(&self, rendered: bool) {
-        // The meter runs whether or not the title shows it, so the debug bridge can
-        // report the rate; only the title update is gated on the setting.
-        if self.fps_meter.tick(rendered) && moyu_pal::config::get_engine_config().show_fps {
-            let fps = self.fps_meter.get_fps();
-
-            if let Err(error) = self
-                .window_system
-                .set_title(&format!("fps(rendering): {:.1}", fps))
-            {
-                log::debug!("failed to update the FPS title: {error}");
-            }
-        }
-    }
-
     pub fn update(&self) -> Result<()> {
+        let update_start = Instant::now();
+
         // Clear the dirty latch before walking the tree so any concurrent mutation
         // arriving during this update remains pending for the next frame.
         let mut frame_dirty = self.dirty.swap(false, Ordering::AcqRel);
@@ -529,6 +521,7 @@ impl Graphics {
         );
 
         let stage_logical_size = self.stage_size.lock().logical_size_f32();
+        let mut is_idle_hud_flush = false;
 
         {
             let root_node = self.node_map.get(&0).unwrap();
@@ -614,10 +607,14 @@ impl Graphics {
                 );
             }
             if track_on_demand && !frame_dirty {
-                #[cfg(web)]
-                self.window_system.request_redraw();
-                self.update_fps_meter(false);
-                return Ok(());
+                if !self.perf.on_skipped_frame() {
+                    #[cfg(web)]
+                    self.window_system.request_redraw();
+                    return Ok(());
+                }
+                is_idle_hud_flush = true;
+            } else {
+                self.perf.on_dirty_frame();
             }
 
             // Pass C: update renderer resources and collect commands using current-frame bounds.
@@ -675,7 +672,9 @@ impl Graphics {
             })
             .unwrap();
 
-        self.update_fps_meter(true);
+        if !is_idle_hud_flush {
+            self.perf.on_submitted_frame(update_start.elapsed());
+        }
 
         Ok(())
     }
@@ -965,6 +964,31 @@ impl Graphics {
                         &self.mvp_bind_group,
                         color,
                     );
+
+                    if self.perf.overlay_visible() {
+                        let pass = current_pass.get_or_insert_with(|| {
+                            begin_main_render_pass(
+                                encoder.as_mut().unwrap(),
+                                &state.get_current_view().unwrap(),
+                                state.get_current_resolve_view(),
+                                state.get_current_viewport(),
+                                color,
+                                false,
+                            )
+                        });
+                        self.perf.draw_overlay(
+                            &device,
+                            &queue,
+                            self.output.format(),
+                            self.sample_count,
+                            pass,
+                            surface_logical_size,
+                            frame_target.as_ref().unwrap().size,
+                            frame_stats,
+                            self.node_map.len(),
+                            self.resource_manager.asset_count(),
+                        );
+                    }
 
                     drop(current_pass.take());
 

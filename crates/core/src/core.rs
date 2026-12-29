@@ -4,6 +4,7 @@ pub mod filter_registry;
 mod global;
 mod handle_events;
 mod input;
+mod perf;
 mod pointer_events;
 mod render;
 pub mod render_command;
