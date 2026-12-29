@@ -14,7 +14,7 @@
 //! Passing the drop callbacks is what keeps the engine from destroying Godot's device and
 //! instance when the engine shuts down.
 
-use std::ffi::CStr;
+mod profile;
 
 use ash::vk;
 use ash::vk::Handle as _;
@@ -22,39 +22,29 @@ use wgpu_hal as hal;
 
 use crate::handles::RawHandles;
 
-/// Device extensions Godot enables unconditionally.
-const GODOT_REQUIRED_EXTENSIONS: &[&CStr] = &[ash::khr::swapchain::NAME];
+/// Godot 4.7.2 uses volk on Windows. Reuse the loaded module and verify that
+/// ash resolves the same global dispatcher before using any host handles.
+#[cfg(windows)]
+fn loader() -> Result<ash::Entry, String> {
+    let module = libloading::os::windows::Library::open_already_loaded("vulkan-1.dll")
+        .map_err(|e| format!("locating Godot's Vulkan loader: {e}"))?;
+    let get_proc = unsafe { module.get::<vk::PFN_vkGetInstanceProcAddr>(c"vkGetInstanceProcAddr") }
+        .map_err(|e| format!("locating vkGetInstanceProcAddr: {e}"))?;
+    let entry = unsafe { ash::Entry::load() }.map_err(|e| format!("loading Vulkan: {e}"))?;
+    if !std::ptr::fn_addr_eq(*get_proc, entry.static_fn().get_instance_proc_addr) {
+        return Err("Godot and ash resolved different Vulkan loaders".into());
+    }
+    Ok(entry)
+}
 
-/// Device extensions Godot enables when the driver supports them. The bridge mirrors
-/// that policy, which is what the wgpu-hal contract expects of the list it is given.
-const GODOT_OPTIONAL_EXTENSIONS: &[&CStr] = &[
-    ash::khr::multiview::NAME,
-    ash::khr::fragment_shading_rate::NAME,
-    ash::khr::create_renderpass2::NAME,
-    ash::khr::shader_float16_int8::NAME,
-    ash::khr::storage_buffer_storage_class::NAME,
-    ash::khr::_16bit_storage::NAME,
-    ash::khr::image_format_list::NAME,
-    ash::khr::maintenance2::NAME,
-    ash::ext::pipeline_creation_cache_control::NAME,
-    ash::ext::subgroup_size_control::NAME,
-    ash::ext::astc_decode_mode::NAME,
-    ash::khr::buffer_device_address::NAME,
-    ash::ext::device_fault::NAME,
-];
-
-/// Instance extensions the engine declares as enabled on Godot's instance.
-const ENABLED_INSTANCE_EXTENSIONS: &[&CStr] = &[
-    ash::khr::surface::NAME,
-    ash::khr::win32_surface::NAME,
-    ash::khr::get_physical_device_properties2::NAME,
-];
+#[cfg(not(windows))]
+fn loader() -> Result<ash::Entry, String> {
+    Err("Vulkan device sharing is only supported on Windows".into())
+}
 
 /// The engine's graphics objects, built on Godot's device.
 ///
-/// Field order doubles as drop order: the device is released before the adapter and the
-/// instance wrapper that created it. Both hal wrappers carry a drop callback, so nothing
-/// here destroys a handle Godot owns.
+/// The HAL device and adapter retain the shared instance until their last use.
 pub struct Bridge {
     pub device: wgpu::Device,
     pub queue: wgpu::Queue,
@@ -73,8 +63,13 @@ impl Bridge {
     /// Build the full Godot-to-wgpu bridge. Every failure message names the step, because
     /// this is the one place where a Godot/engine mismatch shows up.
     pub fn open(handles: &RawHandles) -> Result<Self, String> {
-        let entry =
-            unsafe { ash::Entry::load() }.map_err(|e| format!("ash::Entry::load failed: {e}"))?;
+        let entry = loader()?;
+        let version = unsafe { entry.try_enumerate_instance_version() }
+            .map_err(|e| format!("querying Vulkan loader version: {e}"))?
+            .unwrap_or(vk::API_VERSION_1_0);
+        if version < profile::API {
+            return Err("the Vulkan loader must support Vulkan 1.2".into());
+        }
 
         let raw_instance = vk::Instance::from_raw(handles.instance);
         let physical_device = vk::PhysicalDevice::from_raw(handles.physical_device);
@@ -85,50 +80,59 @@ impl Bridge {
         let ash_instance = unsafe { ash::Instance::load(entry.static_fn(), raw_instance) };
         let ash_device = unsafe { ash::Device::load(ash_instance.fp_v1_0(), raw_device_handle) };
 
-        let (queue_family, queue_index) =
-            resolve_queue(&ash_instance, &ash_device, physical_device, queue_handle).ok_or_else(
-                || {
-                    format!(
-                        "could not locate VkQueue 0x{:X} among the device's queue families",
-                        handles.queue
-                    )
-                },
-            )?;
-
-        let available_extensions =
-            unsafe { ash_instance.enumerate_device_extension_properties(physical_device) }
-                .map_err(|e| format!("enumerate_device_extension_properties failed: {e}"))?;
-        let has_available = |name: &CStr| {
-            available_extensions
-                .iter()
-                .any(|p| p.extension_name_as_c_str() == Ok(name))
-        };
-
-        let mut enabled: Vec<&'static CStr> = GODOT_REQUIRED_EXTENSIONS.to_vec();
-        for extension in GODOT_OPTIONAL_EXTENSIONS {
-            if has_available(extension) {
-                enabled.push(extension);
-            }
+        // All four handles come from one RenderingDeviceDriverVulkan. Check
+        // membership at the application dispatch level, not across Vulkan layers.
+        let devices = unsafe { ash_instance.enumerate_physical_devices() }
+            .map_err(|e| format!("enumerating Vulkan devices: {e}"))?;
+        if !devices.contains(&physical_device) {
+            return Err("Godot's physical device does not belong to its Vulkan instance".into());
+        }
+        let queue_family = handles.queue_family;
+        let families = unsafe { ash_instance.get_physical_device_queue_family_properties(physical_device) };
+        let family = families.get(queue_family as usize).ok_or("invalid Vulkan queue family")?;
+        if family.queue_count == 0
+            || !family.queue_flags.contains(vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE)
+        {
+            return Err(format!("queue family {queue_family} must support graphics and compute"));
+        }
+        // _add_queue_create_info creates one queue per eligible family, without
+        // special flags. Only query the family the host actually selected.
+        let queue_index = 0;
+        if unsafe { ash_device.get_device_queue(queue_family, queue_index) } != queue_handle {
+            return Err(format!("Godot's main queue does not match family {queue_family}, index 0"));
         }
 
-        let instance_api_version = unsafe { entry.try_enumerate_instance_version() }
-            .ok()
-            .flatten()
-            .unwrap_or(vk::API_VERSION_1_0);
+        let (entry, ash_instance, drop_instance) = profile::install(entry, ash_instance, physical_device)?;
+        let flags = wgpu::InstanceFlags::empty();
+        // On Windows, _initialize_instance_extensions requests these four
+        // extensions whenever available. HAL needs no host debug extensions.
+        let extensions = hal::vulkan::Instance::desired_extensions(&entry, profile::API, flags)
+            .map_err(|e| format!("querying Vulkan instance extensions: {e}"))?;
+        let required = [
+            ash::khr::surface::NAME,
+            ash::khr::win32_surface::NAME,
+            ash::khr::get_physical_device_properties2::NAME,
+        ];
+        if !required.iter().all(|ext| extensions.contains(ext))
+            || extensions.iter().any(|ext| {
+                !required.contains(ext) && *ext != ash::ext::swapchain_colorspace::NAME
+            })
+        {
+            return Err(format!("unsupported Vulkan instance extensions: {extensions:?}"));
+        }
 
-        let drop_instance: hal::DropCallback = Box::new(|| {
-            log::debug!("[bridge] hal instance released; Godot keeps VkInstance ownership");
-        });
+        // Godot requests 1.2 even when the loader supports a higher version.
+        // The global entry points are unchanged. Godot retains ownership.
         let hal_instance = unsafe {
             hal::vulkan::Instance::from_raw(
                 entry,
                 // wgpu-hal takes the ash function table; the VkInstance handle lives inside it.
                 ash_instance,
-                instance_api_version,
+                profile::API,
                 0, // android_sdk_version
                 None,
-                ENABLED_INSTANCE_EXTENSIONS.to_vec(),
-                wgpu::InstanceFlags::empty(),
+                extensions,
+                flags,
                 wgpu::MemoryBudgetThresholds::default(),
                 false, // has_nv_optimus
                 Some(drop_instance),
@@ -139,7 +143,8 @@ impl Bridge {
         let exposed = hal_instance
             .expose_adapter(physical_device)
             .ok_or("expose_adapter returned None for Godot's physical device")?;
-        log::info!("bridged device: {}", exposed.info.name);
+        let enabled = profile::check_device(&exposed.adapter)?;
+        log::info!("bridged device: {} (Vulkan 1.2, queue {queue_family}:{queue_index})", exposed.info.name);
 
         let limits = exposed.capabilities.limits.clone();
         let memory_hints = wgpu::MemoryHints::default();
@@ -147,6 +152,8 @@ impl Bridge {
         let drop_device: hal::DropCallback = Box::new(|| {
             log::debug!("[bridge] hal device released; Godot keeps VkDevice ownership");
         });
+        // Godot created this device from the same physical device and queue
+        // family. Only the verified subset of enabled features is visible to HAL.
         let open_device = unsafe {
             exposed.adapter.device_from_raw(
                 ash_device,
@@ -185,32 +192,4 @@ impl Bridge {
             wgpu_adapter,
         })
     }
-}
-
-/// Locates a `VkQueue` among the device's families by asking the driver for each
-/// family's queue 0 and comparing handles.
-fn resolve_queue(
-    ash_instance: &ash::Instance,
-    ash_device: &ash::Device,
-    physical_device: vk::PhysicalDevice,
-    queue_handle: vk::Queue,
-) -> Option<(u32, u32)> {
-    let families =
-        unsafe { ash_instance.get_physical_device_queue_family_properties(physical_device) };
-    let relevant = vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE | vk::QueueFlags::TRANSFER;
-
-    for (family_index, family) in families.iter().enumerate() {
-        // Godot only creates queues in families supporting at least one of these.
-        if (family.queue_flags & relevant).is_empty() {
-            continue;
-        }
-        // Godot creates at most one queue per relevant family, so only index 0 exists on
-        // the device; probing further indices would be invalid usage.
-        let candidate = unsafe { ash_device.get_device_queue(family_index as u32, 0) };
-        if candidate == queue_handle {
-            return Some((family_index as u32, 0));
-        }
-    }
-
-    None
 }

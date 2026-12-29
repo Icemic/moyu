@@ -9,12 +9,12 @@
 //!
 //! - the engine's frames must be submitted on the same thread that submits Godot's, so
 //!   the engine renders inline from `_process` instead of on its own render thread;
-//! - a registered texture needs one RD registration per consumer expectation: the 2D
-//!   canvas samples it as UNORM, a 3D material albedo wants an sRGB view;
-//! - the frame texture must stay in `SHADER_READ_ONLY_OPTIMAL` when the engine hands it
-//!   over, which the engine's frame output already does;
-//! - after a resize, the previous texture stays alive until Godot confirms the rebind;
-//! - the RD texture RIDs are freed only after every consumer dropped the texture.
+//! - Godot owns one RD image with linear and sRGB views. wgpu borrows that image
+//!   only after Godot has submitted its initialization on the shared queue;
+//! - the engine hands each frame back in SHADER_READ_ONLY_OPTIMAL, including after
+//!   copying a screenshot;
+//! - the host retires an old RID only after the scene has switched textures and
+//!   wgpu has released the image. Godot tracks its own in-flight frames.
 
 mod bridge;
 mod engine;

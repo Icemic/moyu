@@ -33,7 +33,7 @@ try {
         if ($probe) { $GodotExe = $probe.FullName }
     }
     if (-not $GodotExe -or -not (Test-Path $GodotExe)) {
-        throw "Godot executable not found. Pass -GodotExe <path>, or put Godot 4.7 win64 into crates/godot/tools/godot/."
+        throw "Godot executable not found. Pass -GodotExe <path>, or put official Godot 4.7.2 win64 into crates/godot/tools/godot/."
     }
 
     Write-Host "[run-demo] building the engine extension ..." -ForegroundColor Cyan
