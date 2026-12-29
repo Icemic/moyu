@@ -127,46 +127,47 @@ impl RectRenderer {
             immediate_size: 0,
         });
 
-        let build_pipeline = |label: &str,
-                              vs_entry: &str,
-                              fs_entry: &str,
-                              instance_layout: VertexBufferLayout<'_>| {
-            device.create_render_pipeline(&RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&pipeline_layout),
-                vertex: VertexState {
-                    module: &shader,
-                    entry_point: Some(vs_entry),
-                    buffers: &[Some(QuadVertex::desc()), Some(instance_layout)],
-                    compilation_options: PipelineCompilationOptions::default(),
-                },
-                fragment: Some(FragmentState {
-                    module: &shader,
-                    entry_point: Some(fs_entry),
-                    targets: &[Some(ColorTargetState {
-                        format,
-                        blend: Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING),
-                        write_mask: ColorWrites::ALL,
-                    })],
-                    compilation_options: PipelineCompilationOptions::default(),
-                }),
-                primitive: PrimitiveState {
-                    topology: PrimitiveTopology::TriangleList,
-                    front_face: FrontFace::Ccw,
-                    cull_mode: None,
-                    polygon_mode: PolygonMode::Fill,
-                    ..Default::default()
-                },
-                depth_stencil: None,
-                multisample: MultisampleState {
-                    count: sample_count,
-                    mask: !0,
-                    alpha_to_coverage_enabled: false,
-                },
-                multiview_mask: None,
-                cache: None,
-            })
-        };
+        let build_pipeline =
+            |label: &str,
+             vs_entry: &str,
+             fs_entry: &str,
+             instance_layout: VertexBufferLayout<'_>| {
+                device.create_render_pipeline(&RenderPipelineDescriptor {
+                    label: Some(label),
+                    layout: Some(&pipeline_layout),
+                    vertex: VertexState {
+                        module: &shader,
+                        entry_point: Some(vs_entry),
+                        buffers: &[Some(QuadVertex::desc()), Some(instance_layout)],
+                        compilation_options: PipelineCompilationOptions::default(),
+                    },
+                    fragment: Some(FragmentState {
+                        module: &shader,
+                        entry_point: Some(fs_entry),
+                        targets: &[Some(ColorTargetState {
+                            format,
+                            blend: Some(BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+                            write_mask: ColorWrites::ALL,
+                        })],
+                        compilation_options: PipelineCompilationOptions::default(),
+                    }),
+                    primitive: PrimitiveState {
+                        topology: PrimitiveTopology::TriangleList,
+                        front_face: FrontFace::Ccw,
+                        cull_mode: None,
+                        polygon_mode: PolygonMode::Fill,
+                        ..Default::default()
+                    },
+                    depth_stencil: None,
+                    multisample: MultisampleState {
+                        count: sample_count,
+                        mask: !0,
+                        alpha_to_coverage_enabled: false,
+                    },
+                    multiview_mask: None,
+                    cache: None,
+                })
+            };
 
         let rect_pipeline = build_pipeline(
             "Rect Render Pipeline",
@@ -280,7 +281,12 @@ impl Renderer for RectRenderer {
                 xform_0,
                 xform_1: [tx, ty, w, h],
                 radii,
-                shadow_geom: [shadow.offset_x, shadow.offset_y, shadow.blur.max(0.0), shadow.spread],
+                shadow_geom: [
+                    shadow.offset_x,
+                    shadow.offset_y,
+                    shadow.blur.max(0.0),
+                    shadow.spread,
+                ],
                 shadow_color: [
                     shadow.color.r,
                     shadow.color.g,
@@ -314,7 +320,11 @@ impl Renderer for RectRenderer {
             let (grad_params, colors, stops) = match &rect.gradient {
                 Some(RectGradient::Linear { angle, stops }) if stops.len() >= 2 => {
                     let (count, c, p) = resolve_gradient_stops(stops);
-                    ([(1 + count * 4) as f32, angle.unwrap_or(180.0), 0.0, 0.0], c, p)
+                    (
+                        [(1 + count * 4) as f32, angle.unwrap_or(180.0), 0.0, 0.0],
+                        c,
+                        p,
+                    )
                 }
                 Some(RectGradient::Radial {
                     center,
@@ -324,7 +334,12 @@ impl Renderer for RectRenderer {
                     let (count, c, p) = resolve_gradient_stops(stops);
                     let [cx, cy] = center.unwrap_or([0.5, 0.5]);
                     (
-                        [(2 + count * 4) as f32, radius.unwrap_or(1.0).max(0.0001), cx, cy],
+                        [
+                            (2 + count * 4) as f32,
+                            radius.unwrap_or(1.0).max(0.0001),
+                            cx,
+                            cy,
+                        ],
                         c,
                         p,
                     )

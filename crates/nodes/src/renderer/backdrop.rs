@@ -417,7 +417,8 @@ impl Renderer for BackdropRenderer {
 
     fn needs_redraw(&self, node: &dyn Node, _now: f64) -> RedrawStatus {
         let backdrop = node.as_any().downcast_ref::<Backdrop>().unwrap();
-        if (backdrop.shader_pipeline.is_some() && backdrop.shader_uses_time) || backdrop.shader_dirty
+        if (backdrop.shader_pipeline.is_some() && backdrop.shader_uses_time)
+            || backdrop.shader_dirty
         {
             return RedrawStatus::Dirty;
         }

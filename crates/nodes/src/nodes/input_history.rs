@@ -83,7 +83,8 @@ impl EditHistory {
         let now = Instant::now();
         let coalesced = if self.merge_open && kind != EditMergeKind::Atomic {
             if let Some(last) = self.undo_stack.back_mut() {
-                let within_window = now.saturating_duration_since(last.timestamp) <= COALESCE_WINDOW;
+                let within_window =
+                    now.saturating_duration_since(last.timestamp) <= COALESCE_WINDOW;
                 let contiguous = last.after.selection == before.selection;
                 let mergeable = match (last.kind, kind) {
                     (
@@ -101,7 +102,10 @@ impl EditHistory {
                 if within_window && contiguous && mergeable {
                     let old_len = last.after.text.len();
                     let new_len = after.text.len();
-                    self.undo_bytes = self.undo_bytes.saturating_sub(old_len).saturating_add(new_len);
+                    self.undo_bytes = self
+                        .undo_bytes
+                        .saturating_sub(old_len)
+                        .saturating_add(new_len);
                     last.after = after.clone();
                     last.timestamp = now;
                     last.kind = kind;

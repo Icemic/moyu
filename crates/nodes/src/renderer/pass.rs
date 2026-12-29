@@ -543,10 +543,7 @@ impl ShaderPass {
         max_uv: [f32; 2],
         uv_offset: [f32; 2],
     ) {
-        let uniform = ShaderHiddenUniform {
-            max_uv,
-            uv_offset,
-        };
+        let uniform = ShaderHiddenUniform { max_uv, uv_offset };
 
         render_queue
             .send(RenderCommand::WriteBuffer {

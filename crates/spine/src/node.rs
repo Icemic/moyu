@@ -181,9 +181,7 @@ pub enum SpineCommand {
         mix: Option<f32>,
     },
     /// Sets the mix duration used when no specific pair is configured.
-    SetDefaultMix {
-        duration: f32,
-    },
+    SetDefaultMix { duration: f32 },
     /// Sets the transition duration between two named animations.
     SetMix {
         from: String,
@@ -191,19 +189,13 @@ pub enum SpineCommand {
         duration: f32,
     },
     /// Sets or removes one slot's attachment; an empty name removes it.
-    SetAttachment {
-        slot: String,
-        name: String,
-    },
+    SetAttachment { slot: String, name: String },
     /// Restores the setup pose and stops every track.
     ResetToSetupPose,
     /// Resets physics constraints once.
     ResetPhysics,
     /// Hit test in world units; returns the bounding box name or `null`.
-    HitTest {
-        x: f32,
-        y: f32,
-    },
+    HitTest { x: f32, y: f32 },
 }
 
 impl Node for SpineNode {
