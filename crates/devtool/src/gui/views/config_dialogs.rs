@@ -100,7 +100,7 @@ pub struct RuntimeConfigEditors {
     pub enable_mipmaps: bool,
     pub enable_gamepads: bool,
     pub skip_splash: bool,
-    pub show_fps: bool,
+    pub show_perf: bool,
     pub steam_enabled: bool,
     pub steam_app_id: Entity<TextInput>,
     pub steam_required: bool,
@@ -139,7 +139,7 @@ impl RuntimeConfigEditors {
             enable_mipmaps: false,
             enable_gamepads: false,
             skip_splash: false,
-            show_fps: false,
+            show_perf: false,
             steam_enabled: false,
             steam_app_id: cx.new(|cx| TextInput::new("480", cx)),
             steam_required: false,
@@ -193,7 +193,7 @@ impl RuntimeConfigEditors {
         self.enable_mipmaps = form.enable_mipmaps;
         self.enable_gamepads = form.enable_gamepads;
         self.skip_splash = form.skip_splash;
-        self.show_fps = form.show_fps;
+        self.show_perf = form.show_perf;
         self.steam_enabled = form.steam_enabled;
         self.steam_app_id
             .update(cx, |i, cx| i.set_text(form.steam_app_id.clone(), cx));
@@ -248,7 +248,7 @@ impl RuntimeConfigEditors {
             enable_mipmaps: self.enable_mipmaps,
             enable_gamepads: self.enable_gamepads,
             skip_splash: self.skip_splash,
-            show_fps: self.show_fps,
+            show_perf: self.show_perf,
             steam_enabled: self.steam_enabled,
             steam_app_id: self.steam_app_id.read(cx).text().to_string(),
             steam_required: self.steam_required,
@@ -1057,14 +1057,14 @@ pub fn render_runtime_config_dialog(
             theme,
         ))
         .child(form_row(
-            i18n.cfg_show_fps(),
+            i18n.cfg_show_perf(),
             toggle_btn(
-                "rt-toggle-fps",
-                rt.show_fps,
+                "rt-toggle-perf",
+                rt.show_perf,
                 theme,
                 i18n,
                 cx.listener(|this, _, _, cx| {
-                    this.rt_cfg.show_fps = !this.rt_cfg.show_fps;
+                    this.rt_cfg.show_perf = !this.rt_cfg.show_perf;
                     cx.notify();
                 }),
             ),

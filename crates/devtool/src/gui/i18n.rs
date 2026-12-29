@@ -321,10 +321,10 @@ impl I18n {
         }
     }
 
-    pub const fn cfg_show_fps(&self) -> &'static str {
+    pub const fn cfg_show_perf(&self) -> &'static str {
         match self.locale {
-            LocalePreference::ZhCn => "显示 FPS",
-            LocalePreference::EnUs => "Show FPS",
+            LocalePreference::ZhCn => "显示性能浮层",
+            LocalePreference::EnUs => "Show Perf Overlay",
         }
     }
 

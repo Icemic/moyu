@@ -158,7 +158,7 @@ pub struct RuntimeConfigForm {
     pub enable_mipmaps: bool,
     pub enable_gamepads: bool,
     pub skip_splash: bool,
-    pub show_fps: bool,
+    pub show_perf: bool,
     pub steam_enabled: bool,
     pub steam_app_id: String,
     pub steam_required: bool,
@@ -194,7 +194,7 @@ impl Default for RuntimeConfigForm {
             enable_mipmaps: false,
             enable_gamepads: false,
             skip_splash: false,
-            show_fps: false,
+            show_perf: false,
             steam_enabled: false,
             steam_app_id: String::new(),
             steam_required: false,
@@ -342,8 +342,12 @@ pub fn load_runtime_config(project_root: &Path) -> Result<RuntimeConfigForm> {
     if let Some(v) = obj.get("skipSplash").and_then(|v| v.as_bool()) {
         form.skip_splash = v;
     }
-    if let Some(v) = obj.get("showFPS").and_then(|v| v.as_bool()) {
-        form.show_fps = v;
+    if let Some(v) = obj
+        .get("showPerf")
+        .or_else(|| obj.get("showFPS"))
+        .and_then(|v| v.as_bool())
+    {
+        form.show_perf = v;
     }
     if let Some(steam) = obj.get("steam").and_then(|v| v.as_object()) {
         form.steam_enabled = true;
@@ -756,11 +760,12 @@ pub fn save_runtime_config(project_root: &Path, form: &RuntimeConfigForm) -> Res
         serde_json::json!(form.skip_splash),
         serde_json::json!(defaults.skip_splash),
     );
+    obj.remove("showFPS");
     upsert_if_changed_or_present(
         obj,
-        "showFPS",
-        serde_json::json!(form.show_fps),
-        serde_json::json!(defaults.show_fps),
+        "showPerf",
+        serde_json::json!(form.show_perf),
+        serde_json::json!(defaults.show_perf),
     );
 
     if let Some(steam) = steam_val {
