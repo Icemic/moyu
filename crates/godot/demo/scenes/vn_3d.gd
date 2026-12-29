@@ -20,6 +20,8 @@ func _ready() -> void:
 	engine.output_ready.connect(_on_output_ready)
 	engine.output_released.connect(_on_output_released)
 	engine.quit_requested.connect(_on_quit_requested)
+	get_viewport().size_changed.connect(_update_stage_rect)
+	_update_stage_rect()
 
 	if OS.get_cmdline_user_args().has("--selfcheck"):
 		_run_selfcheck()
@@ -49,11 +51,12 @@ func _on_output_ready() -> void:
 	material.albedo_texture = engine.get_texture_srgb()
 	print("[demo] the engine's picture is on the quad, %d frames" % engine.frame_count())
 
+
+func _update_stage_rect() -> void:
 	# Input is mapped through the rectangle the quad covers on screen.
 	var top_left := camera.unproject_position(screen.global_transform * Vector3(-QUAD_HALF.x, QUAD_HALF.y, 0))
 	var bottom_right := camera.unproject_position(screen.global_transform * Vector3(QUAD_HALF.x, -QUAD_HALF.y, 0))
 	engine.stage_rect = Rect2(top_left, bottom_right - top_left)
-	print("[demo] stage rect on screen: %s" % engine.stage_rect)
 
 
 func _on_output_released() -> void:
