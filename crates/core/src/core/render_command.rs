@@ -114,6 +114,8 @@ pub enum RenderCommand {
     EndFrame {
         timestamp: f64,
     },
+    /// Submit independent resource work even when the current frame is discarded.
+    SubmitCommandBuffer(wgpu::CommandBuffer),
     WriteBuffer {
         buffer: Buffer,
         offset: u64,

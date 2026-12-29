@@ -24,11 +24,16 @@ pub struct ResourceManager {
 }
 
 impl ResourceManager {
-    pub fn new(device: Device, queue: Queue) -> Self {
+    /// `enqueue` must order resource commands before subsequent draws in the same stream.
+    pub fn new(
+        device: Device,
+        queue: Queue,
+        enqueue: impl Fn(wgpu::CommandBuffer) -> anyhow::Result<()> + Send + Sync + 'static,
+    ) -> Self {
         let assets_map = Arc::new(DashMap::new());
         let mipmap_generator = get_engine_config()
             .enable_mipmaps
-            .then(|| Arc::new(MipmapGenerator::new(&device)));
+            .then(|| Arc::new(MipmapGenerator::new(&device, enqueue)));
 
         {
             let assets_map_weak = Arc::downgrade(&assets_map);

@@ -218,9 +218,13 @@ impl Graphics {
             }],
         });
 
-        let resource_manager = ResourceManager::new(device.clone(), queue.clone());
-
         let (sender, receiver) = std::sync::mpsc::sync_channel::<RenderCommand>(1000000);
+        let resource_sender = sender.clone();
+        let resource_manager = ResourceManager::new(device.clone(), queue.clone(), move |buffer| {
+            resource_sender
+                .send(RenderCommand::SubmitCommandBuffer(buffer))
+                .map_err(|_| anyhow::anyhow!("Render command channel disconnected"))
+        });
 
         let perf = PerfMonitor::new(get_engine_config().show_perf);
         let instant = Instant::now();
@@ -779,9 +783,9 @@ impl Graphics {
                 }
             };
 
-            // After ReleaseSurface, drop stale frame commands until RecreateSurface
-            // rebuilds the surface, but allow surface control commands through.
-            if surface_released {
+            // Resource work is independent of the surface and must survive skipped frames.
+            let resource_work = matches!(command, RenderCommand::SubmitCommandBuffer(_));
+            if surface_released && !resource_work {
                 match command {
                     RenderCommand::RecreateSurface => {
                         // Surface is rebuilt; resume normal frame processing.
@@ -806,7 +810,7 @@ impl Graphics {
                 }
             }
 
-            if need_skip_current_frame {
+            if need_skip_current_frame && !resource_work {
                 match command {
                     RenderCommand::EndFrame { .. } => {
                         need_skip_current_frame = false;
@@ -836,6 +840,9 @@ impl Graphics {
             }
 
             match command {
+                RenderCommand::SubmitCommandBuffer(buffer) => {
+                    queue.submit([buffer]);
+                }
                 RenderCommand::BeginFrame {
                     timestamp: _,
                     surface_logical_size: surface,
