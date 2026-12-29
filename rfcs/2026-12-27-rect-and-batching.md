@@ -1,30 +1,30 @@
-# RFC：`<rect>` 矢量盒图元、圆角裁剪与 2D 遮挡分层合批
+# RFC：`<rect>` 矢量盒图元、圆角裁剪与 2D 遮挡分层批处理
 
 - **状态**：已接受
 - **日期**：2026-12-27
 - **作者**：末语项目组
 - **适用范围**：`moyu_core`、`moyu_nodes`、`moyu_app`、`myui`、`@momoyu-ink/kit`
 - **相关实现**：`crates/core/src/core/{render_command.rs,batcher.rs,render.rs}`、`crates/nodes/src/nodes/{rect.rs,sprite.rs,clip.rs}`、`crates/nodes/src/renderer/{rect.rs,shaders/rect.wgsl,sprite.rs,shaders/sprite.wgsl,clip.rs,shaders/clip_rounded.wgsl}`、`crates/app/src/lib.rs`、`crates/myui/src/assembly.rs`、`packages/kit/src/{declaration.ts,components/box-shadow.tsx,spring/primitives.ts}`
-- **相关 RFC**：[基础节点系统](./2026-07-20-node-system.md)、[Clip 裁剪节点](./2026-07-20-clip.md)、[Sprite 节点与渲染器](./2026-10-04-sprite.md)、[myui 通用 GUI 宿主库与桌面能力沉淀](./2026-12-26-myui.md)
+- **相关 RFC**：[基础节点系统](./2026-07-20-node-system.md)、[Clip 裁剪节点](./2026-07-20-clip.md)、[Sprite 节点与渲染器](./2026-10-04-sprite.md)、[myui 通用 GUI 运行库与桌面能力](./2026-12-26-myui.md)、[系统外观感知与圆角/自定义 Shader Backdrop](./2026-12-27-appearance-and-backdrop.md)、[按需脏绘](./2026-12-29-on-demand-redraw.md)
 
 ## 摘要
 
-本文定义末语引擎的矢量盒图元节点 `<rect>`、四角独立圆角 `<sprite borderRadius>`、离屏圆角 `<clip borderRadius>` 以及 `moyu_core` 2D 遮挡分层合批器（Topological Layer Batcher）的长期语义与实现契约。方案零新增 Rust 外部依赖，完全兼容 WebGL2 / GLES / Vulkan / Metal / DX12 / WebGPU：
+本文定义末语引擎的矢量盒图元节点 `<rect>`、四角独立圆角 `<sprite borderRadius>`、离屏圆角 `<clip borderRadius>` 以及 `moyu_core` 2D 遮挡分层批处理器（Topological Layer Batcher）的长期语义与实现规范。方案零新增 Rust 外部依赖，完全兼容 WebGL2 / GLES / Vulkan / Metal / DX12 / WebGPU：
 
 1. **统一矢量盒图元 `<rect>`**：通过纯 WGSL 静态双管线（`rect_pipeline` + `shadow_pipeline`），单个节点同时支持纯色/线性/径向渐变填充（最多 4 停靠点）、四角独立圆角 `[tl, tr, br, bl]`、统一或四边独立描边、外阴影与内阴影、省略宽高自动包裹子节点以及圆角 SDF 命中测试。
-2. **`<sprite borderRadius>` 四角独立圆角与实例化绘制**：向后兼容单值 `number`，保持 `SpriteInstance` 为 128B 零字节增长，并以 CPU 缓存的 `InstanceData` 接入 `RenderCommand::DrawInstanced`，使共享纹理精灵跨卡片合批。
+2. **`<sprite borderRadius>` 四角独立圆角与实例化绘制**：向后兼容单值 `number`，保持 `SpriteInstance` 为 128B 零字节增长，并以 CPU 缓存的 `InstanceData` 接入 `RenderCommand::DrawInstanced`，使共享纹理精灵跨卡片合并绘制。
 3. **`<clip borderRadius>` 双路径圆角裁剪**：全零圆角维持零开销硬件 `set_scissor_rect` 并释放离屏资源；非零圆角复用 `BeginRenderTargetPass` / `EndRenderTargetPass` 与 `clip_rounded.wgsl` 逆变换 SDF 遮罩合成，不引入 stencil attachment。
-4. **2D 遮挡分层合批器（`moyu_core`）**：通过 8×8 粗网格 `u64` 位掩码与逆向拓扑分层，将互不重叠且管线/纹理相同的图元写入帧级共享 GPU 实例缓冲（`InstanceBufferArena`）合并为单次 instanced draw call，同时严格保持画家算法像素顺序。
-5. **双端宿主装配与 `@momoyu-ink/kit` 契约**：`moyu_app` 与 `myui` 同步注册 `<rect>` 并向 `ClipRenderer::new` 传入 `sample_count`；`@momoyu-ink/kit` 提供 `<rect>` JSX 声明、TS bindings、`animated.rect`、基于 `<rect>` 的 `<BoxShadow>` 与 `resolveBoxShadowPreset`。
+4. **2D 遮挡分层批处理器（`moyu_core`）**：通过 8×8 粗网格 `u64` 位掩码与逆向拓扑分层，将互不重叠且管线/纹理相同的图元写入每帧共享 GPU 实例缓冲（`InstanceBufferArena`）合并为单次 instanced draw call，同时严格保持画家算法像素顺序。
+5. **双端装配与 `@momoyu-ink/kit` 规范**：`moyu_app` 与 `myui` 同步注册 `<rect>` 并向 `ClipRenderer::new` 传入 `sample_count`；`@momoyu-ink/kit` 提供 `<rect>` JSX 声明、TS bindings、`animated.rect`、基于 `<rect>` 的 `<BoxShadow>` 与 `resolveBoxShadowPreset`。
 
 ## 背景
 
-在桌面 GUI 与游戏 UI 卡片场景下，缺少原生矢量盒模型与遮挡感知合批会带来以下结构性限制：
+在桌面 GUI 与游戏 UI 卡片场景下，缺少原生矢量盒模型与遮挡感知批处理会带来以下结构性限制：
 
-- **九宫格占位贴图膨胀**：为了绘制圆角背景、1px 边框、分割线、胶囊或正圆，上层不得不维护大量占位贴图，在不同 DPI 缩放下易发虚且难以动画化。
-- **单元素节点膨胀**：一个带阴影和描边的圆角卡片需要叠加阴影着色器、背景贴图与边框贴图多个节点，带来额外的树遍历、布局计算、纹理绑定以及运行期 WGSL 拼接开销。
-- **嵌套卡片树打断相邻合批**：典型界面呈 `root -> card(rect) -> (subRect, coverSprite, text)` 的嵌套结构。单纯合并相邻绘制指令会被卡片内部的精灵与文本打断，无法跨卡片合并同管线图元；每节点独立持有 `wgpu::Buffer` 也会产生大量小缓冲分配。
-- **WebGL2 / GLES 后端约束**：[surface.rs](../crates/core/src/surface.rs) 在 GL 后端使用 `downlevel_webgl2_defaults()`，不支持 Storage Buffer（`max_storage_buffers = 0`），顶点属性上限为 `16`，跨阶段插值标量上限为 `60 float`。矢量渲染与合批方案必须满足上述硬约束。
+- **九宫格占位贴图过多**：为了绘制圆角背景、1px 边框、分割线、胶囊或正圆，上层不得不维护大量占位贴图，在不同 DPI 缩放下易发虚且难以动画化。
+- **单元素节点过多**：一个带阴影和描边的圆角卡片需要叠加阴影着色器、背景贴图与边框贴图多个节点，带来额外的树遍历、布局计算、纹理绑定以及运行期 WGSL 拼接开销。
+- **嵌套卡片树打断相邻批处理**：典型界面呈 `root -> card(rect) -> (subRect, coverSprite, text)` 的嵌套结构。单纯合并相邻绘制指令会被卡片内部的精灵与文本打断，无法跨卡片合并同管线图元；每节点独立持有 `wgpu::Buffer` 也会产生大量小缓冲分配。
+- **WebGL2 / GLES 后端约束**：[surface.rs](../crates/core/src/surface.rs) 在 GL 后端使用 `downlevel_webgl2_defaults()`，不支持 Storage Buffer（`max_storage_buffers = 0`），顶点属性上限为 `16`，跨阶段插值标量上限为 `60 float`。矢量渲染与批处理方案必须满足上述硬约束。
 - **主 RenderPass 无 Stencil**：[render.rs](../crates/core/src/core/render.rs) 主通道及内置/外部插件渲染管线均采用 `depth_stencil: None`。为圆角裁剪引入 stencil attachment 会破坏既有管线兼容性，且在无 MSAA 时产生圆角锯齿。
 
 ## 目标
@@ -33,7 +33,7 @@
 - 定义 `<rect>` 的完整属性、布局、`border-box` 描边、内外阴影、双管线数据布局与圆角 SDF 命中语义。
 - 定义 `<sprite>` 的四角独立 `borderRadius`（零 `SpriteInstance` 字节增长）及实例化绘制路径。
 - 定义 `<clip borderRadius>` 的 scissor / 离屏逆变换 SDF 遮罩双路径与圆角命中判定。
-- 定义 `RenderCommand::DrawInstanced`、`Draw.bind_group` 可选化、`bounds` 遮挡契约、2D 遮挡分层合批器不变量与帧级共享实例缓冲机制。
+- 定义 `RenderCommand::DrawInstanced`、`Draw.bind_group` 可选化、`bounds` 遮挡约定、2D 遮挡分层批处理器不变量与每帧共享实例缓冲机制。
 - 保证 `moyu`（游戏 UI）与 `myui`（桌面 GUI）共享全部能力，且兼容 WebGL2 / GLES / Vulkan / Metal / DX12 / WebGPU。
 - 保持 `@momoyu-ink/kit` `<BoxShadow>` 公开 API 完全向后兼容。
 
@@ -41,8 +41,8 @@
 
 以下能力不属于本规范范围：
 
-- **`<text>` 顶点/索引合批**：`TextRenderer` 上报 `bounds` 以避免阻断无关区域的合批，但 `TextGpu` 自身顶点合并不在本规范内。
-- **按需脏绘（Dirty-Driven Redraw）**。
+- **`<text>` 顶点/索引批处理**：`TextRenderer` 上报 `bounds` 以避免阻断无关区域的批处理，但 `TextGpu` 自身顶点合并不在本规范内。
+- **按需脏绘（Dirty-Driven Redraw）**（见 [按需脏绘](./2026-12-29-on-demand-redraw.md)）。
 - **通用 Flexbox 布局节点**。
 - **动态纹理图集 / Bindless**（多张独立封面图仍按纹理分批）。
 - **任意 SVG Path / 贝塞尔曲线矢量绘制**。
@@ -73,7 +73,7 @@ flowchart TD
 
   subgraph Core["moyu_core"]
     BATCH["DrawBatcher / LayerPlanner\n(8x8 粗网格 u64 位掩码\n+ 逆向拓扑分层)"]
-    ARENA["InstanceBufferArena\n(16B 对齐帧级共享缓冲)"]
+    ARENA["InstanceBufferArena\n(16B 对齐每帧共享缓冲)"]
   end
 
   GPU["wgpu RenderPass\n(兼容 WebGL2 / Native / WebGPU)"]
@@ -202,7 +202,7 @@ pub struct RectProps {
 
 - **自动包裹子节点**：显式指定 `width` / `height` 时固定对应轴尺寸；省略某轴时通过 `measure_children_layout_size` 按子元素布局尺寸自动计算，可用于胶囊按钮、标签与自适应卡片。
 - **`border-box` 语义**：`borderWidth` 在 `width × height` 盒体内部向内绘制，不改变节点布局尺寸。
-- **阴影边界分离**：阴影不扩大 `layout_size()` 与 `Focusable::contains` 命中范围；但视锥剔除与上报给合批器的外阴影 `bounds` 按 `spread + 1.5 * blur + max(|offset_x|, |offset_y|)` 扩展，防止阴影被误剔除或漏判遮挡。
+- **阴影边界分离**：阴影不扩大 `layout_size()` 与 `Focusable::contains` 命中范围；但视锥剔除与上报给批处理器的外阴影 `bounds` 按 `spread + 1.5 * blur + max(|offset_x|, |offset_y|)` 扩展，防止阴影被误剔除或漏判遮挡。
 - **圆角命中测试**：`Focusable::contains` 在任一圆角半径大于 `0` 时使用四角圆角 SDF 判定，圆角外的透明角落不接收命中。
 
 ### 双管线与实例布局（WebGL2 / GLES 兼容）
@@ -215,11 +215,11 @@ pub struct RectProps {
 | --- | --- | --- | --- |
 | 1 | `xform_0` | `vec4<f32>` | 全局 2D 仿射矩阵 `(a, b, c, d)` |
 | 2 | `xform_1` | `vec4<f32>` | `(tx, ty, width, height)` |
-| 3 | `radii` | `vec4<f32>` | `(tl, tr, br, bl)`（片元按 `min(w, h) * 0.5` 钳位） |
+| 3 | `radii` | `vec4<f32>` | `(tl, tr, br, bl)`（片元按 `min(w, h) * 0.5` 限制上限） |
 | 4 | `border_widths` | `vec4<f32>` | `(top, right, bottom, left)` |
 | 5 | `border_color` | `vec4<f32>` | 描边 RGBA |
 | 6–9 | `color_0..color_3` | `vec4<f32>` | 纯色或最多 4 个渐变停靠点颜色 |
-| 10 | `grad_stops` | `vec4<f32>` | 4 个停靠点的归一化位置 `(p0, p1, p2, p3)` |
+| 10 | `grad_stops` | `vec4<f32>` | 4 个停靠点的 `0.0..=1.0` 相对位置 `(p0, p1, p2, p3)` |
 | 11 | `grad_params` | `vec4<f32>` | `(kind + stop_count * 4, angle_deg_or_radius, center_x, center_y)`；其中 `kind` 为 `0 = solid`、`1 = linear`、`2 = radial` |
 | 12 | `tint_opacity` | `vec4<f32>` | `(tint_r, tint_g, tint_b, tint_a * global_opacity)` |
 
@@ -248,7 +248,7 @@ pub struct RectProps {
 
 - `SpriteProps::border_radius` 使用共享类型 `BorderRadius`（`number | [tl, tr, br, bl]`），通过 `#[serde(untagged)]` 完全向后兼容单值 `number`。
 - `SpriteInstance` 保持 128B（`8 × vec4<f32>`：`transform_0..3`、`local_bounds`、`uv_bounds`、`tint`、`border_radii`）：`vs_main` 由 `local_bounds` 推导 `box_size` 与局部坐标，`fs_main` 复用与 `rect.wgsl` 同构的 `sd_rounded_box_4` 进行片元阶段抗锯齿裁剪，免走离屏渲染通道。
-- `SpriteRenderer` 使用 CPU 侧缓存的 `InstanceData` 并提交 `RenderCommand::DrawInstanced`（不持有每节点独立 GPU instance buffer），使共享同一纹理的精灵能够跨卡片合批。
+- `SpriteRenderer` 使用 CPU 侧缓存的 `InstanceData` 并提交 `RenderCommand::DrawInstanced`（不持有每节点独立 GPU instance buffer），使共享同一纹理的精灵能够跨卡片合并绘制。
 
 ---
 
@@ -264,20 +264,20 @@ pub struct RectProps {
 
 1. **零圆角快路径（`is_zero()`）**：释放已持有的离屏纹理，发送 `BeginClip` / `EndClip` 走硬件 `set_scissor_rect`，零额外开销。
 2. **非零圆角离屏路径（`!is_zero()`）**：
-   - 在节点上惰性分配离屏 `target_view` 与匹配当前 `sample_count` 的可选 `msaa_view`；
+   - 在节点上按需分配离屏 `target_view` 与匹配当前 `sample_count` 的可选 `msaa_view`；
    - `collect_commands` 发送 `RenderCommand::BeginRenderTargetPass`；
    - `collect_post_commands` 发送 `RenderCommand::EndRenderTargetPass`，并以 `clip_rounded.wgsl` 提交全四边形合成 Draw：片元利用 `global_transform` 的逆 2×2 线性矩阵（`inv_xform_0`）与 `box_xform`（`(tx, ty, local_width, local_height)`）将 `stage_pos` 还原到局部空间计算四角圆角 SDF 抗锯齿遮罩 `mask`，仅对已包含全局透明度的离屏颜色乘以 `mask`，正确支持局部离屏裁剪、缩放与旋转且不产生双重透明度叠加。
 3. **圆角命中测试**：`Clip::contains` 与 `Clip::contains_children` 在 `border_radius` 非零时复用四角圆角 SDF 判定，确保圆角外部不命中子节点。
 
 ---
 
-## 2D 遮挡分层合批器（Topological Layer Batcher）
+## 2D 遮挡分层批处理器（Topological Layer Batcher）
 
 ### `RenderCommand` 协议扩展
 
-`crates/core/src/core/render_command.rs` 定义以下跨线程渲染契约：
+`crates/core/src/core/render_command.rs` 定义以下跨线程渲染规范：
 
-- `next_batch_resource_id() -> u64`：为合批管线和 bind group 分配进程级唯一非零 ID（`0` 保留给缺省 bind group）。
+- `next_batch_resource_id() -> u64`：为批处理管线和 bind group 分配全局唯一非零 ID（`0` 保留给缺省 bind group）。
 - `InstanceData`：`Inline { buf: [u8; 192], len: u8 }`（覆盖 `RectInstance` 192B、`SpriteInstance` 128B、`ShadowInstance` 96B，单实例零堆分配）或 `Heap(Vec<u8>)`。
 - `RenderCommand::Draw`：`bind_group` 为 `Option<BindGroup>`（无纹理管线无需占位 bind group），并携带 `bounds: Option<Bound>`。
 - `RenderCommand::DrawInstanced(InstancedDrawCommand)`：
@@ -313,15 +313,15 @@ pub struct InstancedDrawCommand {
   - 与 `P` 重叠且 `key` 相同：`layer(D) >= layer(P)`（同层内保持入队顺序）；
   - 与 `P` 重叠且 `key` 不同：`layer(D) >= layer(P) + 1`（严格位于 `P` 上方）。
 
-**正确性**：任意一对重叠图元 `(P, D)`（`P` 先入队）在按 `layer` 升序、同层按 `key` 分桶、桶内保序发射时，其相对绘制先后与原始深度优先画家顺序严格等价；任意不重叠图元之间混合互不影响，可安全重排合并。
+**正确性**：任意一对重叠图元 `(P, D)`（`P` 先入队）在按 `layer` 升序、同层按 `key` 分桶、桶内保序提交时，其相对绘制先后与原始深度优先画家顺序严格等价；任意不重叠图元之间混合互不影响，可安全重排合并。
 
-### 加速结构与帧级共享缓冲
+### 加速结构与每帧共享缓冲
 
 - **8×8 粗网格 `u64` 位掩码**：将舞台逻辑区域划分为 8×8 共 64 格。每个图元与每个 `PlannerLayer` 维护 `u64` 覆盖掩码。`LayerPlanner` 从顶层向下扫描，位与为 `0` 时整层跳过；命中时再检查精确 AABB 重叠。
 - **`uniform_key` $O(1)$ 快路径**：每个 `PlannerLayer` 跟踪 `uniform_key: Option<LayerKey>`。当整层仅包含同一种 `LayerKey` 时，第 0 层无需逐项扫描即可直接复用返回，避免高重叠同键精灵场景退化为 $O(N^2)$。
-- **`InstanceBufferArena` 帧级共享实例缓冲**：维护 16B 对齐的动态增长 GPU 顶点缓冲（`VERTEX | COPY_DST`），在 `BeginFrame` / `Barrier` / `EndFrame` 重置游标。`flush` 时通过 `StagingBelt` 将合并批次的实例数据写入连续切片，以 `set_vertex_buffer(1, buffer.slice(offset..end))` + `draw_indexed` 发射，消除每节点独立缓冲分配并规避 WebGL2 `first_instance` 限制。
+- **`InstanceBufferArena` 每帧共享实例缓冲**：维护 16B 对齐的动态增长 GPU 顶点缓冲（`VERTEX | COPY_DST`），在 `BeginFrame` / `Barrier` / `EndFrame` 重置游标。`flush` 时通过 `StagingBelt` 将合并批次的实例数据写入连续区间，以 `set_vertex_buffer(1, buffer.slice(offset..end))` + `draw_indexed` 提交，消除每节点独立缓冲分配并规避 WebGL2 `first_instance` 限制。
 
-### 内置渲染器契约与典型分层效果
+### 内置渲染器约定与典型分层效果
 
 所有内置渲染器（`TextRenderer`、`InputRenderer`、`AnimationRenderer`、`ShaderRenderer`、`BackdropRenderer`、`VideoRenderer` 等）在提交 `RenderCommand::Draw` 时上报 `bounds: Some(*node.base().global_content_bounds())`；无 `@group(1)` 的管线（如 `InputRenderer` 的纯色覆盖管线）直接传递 `bind_group: None`。
 
@@ -338,8 +338,8 @@ pub struct InstancedDrawCommand {
 
 ---
 
-## 宿主装配与 `@momoyu-ink/kit` 约定
+## 双端装配与 `@momoyu-ink/kit` 约定
 
-1. **宿主注册**：`crates/app/src/lib.rs`（`register_builtins`）与 `crates/myui/src/assembly.rs`（`register_ui_builtins`）均注册 `"rect"` 节点与 `RectRenderer`，并以当前 `sample_count` 初始化 `ClipRenderer::new`。
+1. **双端注册**：`crates/app/src/lib.rs`（`register_builtins`）与 `crates/myui/src/assembly.rs`（`register_ui_builtins`）均注册 `"rect"` 节点与 `RectRenderer`，并以当前 `sample_count` 初始化 `ClipRenderer::new`。
 2. **TypeScript 类型与 JSX**：`@momoyu-ink/kit` 导出生成的 `RectProps`、`BorderRadius`、`BorderWidth`、`RectGradient`、`GradientStop`、`RectShadow`、`SpriteFit` 等类型，在 `declaration.ts` 声明 `<rect>` JSX intrinsic element，并在 `spring/primitives.ts` 注册 `animated.rect`。
 3. **`<BoxShadow>` 与预设工具**：`<BoxShadow>` 公开 Props 保持不变，内部渲染为 `<rect backgroundColor="transparent" shadows={...} />`（解析 `erf` 高斯模糊、零运行期 WGSL 编译、无额外布局偏移）。同时导出 `resolveBoxShadowPreset(options)`，支持将操作系统原生 elevation 预设（Windows Fluent 2 / macOS）直接传入 `<rect shadows={...} />` 以单节点绘制阴影、填充与描边。
