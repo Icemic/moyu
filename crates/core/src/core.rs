@@ -449,13 +449,15 @@ impl Core {
     /// A caller that shares its device with the engine — Godot bridges its Vulkan device
     /// — must also share its submission order: the engine renders on the caller's thread
     /// inside [`Core::render_frame_inline`], so its queue submissions never overlap the
-    /// caller's own. The frames land in an engine-owned texture, which the caller takes
-    /// with [`Graphics::output_texture`].
+    /// caller's own. The caller supplies the frame output on that same device.
     #[cfg(native)]
     pub fn init_graphics_on_device(&self, context: ExternalGraphicsContext) {
-        let graphics = Graphics::init_on_device(
+        let graphics = Graphics::from_parts(
             self.window_system.clone(),
-            context,
+            context.instance,
+            context.device,
+            context.queue,
+            context.output,
             &self.surface_size(),
             &self.stage_size(),
             self.node_map.clone(),

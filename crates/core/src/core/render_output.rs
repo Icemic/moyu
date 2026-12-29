@@ -40,11 +40,23 @@ pub struct RenderTarget {
 enum Delivery {
     /// The target is a swapchain image; presenting shows the frame on screen.
     Swapchain(SurfaceTexture),
-    /// The target is an engine-owned texture; the frame stays in it for the caller.
+    /// The frame stays in the texture for its consumer.
     Texture,
 }
 
 impl RenderTarget {
+    /// Render into a host-provided 2D texture. The view covers the full frame.
+    pub fn borrowed(view: TextureView) -> Self {
+        let texture = view.texture().clone();
+        Self {
+            size: (texture.width(), texture.height()),
+            format: texture.format(),
+            texture,
+            view,
+            delivery: Delivery::Texture,
+        }
+    }
+
     /// Hand the finished frame back to the output.
     pub fn present(self, queue: &wgpu::Queue) {
         if let Delivery::Swapchain(frame) = self.delivery {
@@ -74,6 +86,16 @@ pub trait FrameOutput: Send + Sync {
     /// Acquire the render target for the next frame, or `None` when the frame has to
     /// be skipped.
     fn acquire(&self, device: &Device) -> Option<RenderTarget>;
+
+    /// State required by the consumer after the last draw or screenshot copy.
+    fn final_texture_usage(&self) -> Option<wgpu::TextureUses> {
+        None
+    }
+
+    /// Outputs that retire old targets themselves can reconfigure without draining the GPU.
+    fn wait_before_refresh(&self) -> bool {
+        true
+    }
 
     /// Re-apply the output configuration. Runs on the render thread.
     fn refresh(&self, device: &Device);
