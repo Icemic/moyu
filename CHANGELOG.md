@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 1. Sync text atlas when a frame is finishing, improve performance.
 2. Fixes wrong function signature in spine crate.
 3. Skip rendering transparent backdrop nodes.
+4. Set default snapshot dimensions to the original size.
 
 ## [0.25.1] - 2026-12-23
 
