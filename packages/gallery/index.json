@@ -5,7 +5,7 @@
   "windowTitle": "Moyu Gallery",
   "entryFilename": "index.js",
   "fontFile": "fonts/SourceHanSansCN-VF.otf",
-  "showFPS": true,
+  "showPerf": true,
   "skipSplash": true,
   "steam": {
     "appId": 480,

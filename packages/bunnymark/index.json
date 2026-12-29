@@ -7,6 +7,6 @@
   "fontFile": "fonts/bunnymark-ui.otf",
   "presentMode": "autonovsync",
   "limitFPS": false,
-  "showFPS": true,
+  "showPerf": true,
   "skipSplash": true
 }
