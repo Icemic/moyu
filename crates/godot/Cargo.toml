@@ -16,14 +16,16 @@ anyhow = {workspace = true}
 log = {workspace = true}
 tokio = {workspace = true, features = ["rt-multi-thread", "macros", "parking_lot"]}
 
-# The Godot bindings, and the raw Vulkan access the bridge needs. wgpu-hal and ash are
-# pinned to the versions wgpu itself is built on, so the types line up.
+# The Vulkan capability queries and device requests are audited against this HAL version.
 godot = {version = "0.5.5", features = ["api-4-7"]}
 wgpu = {workspace = true}
-wgpu-hal = {version = "30.0", features = ["vulkan"]}
+wgpu-hal = {version = "=30.0.2", features = ["vulkan"]}
 ash = "0.38"
 
 moyu_app = {workspace = true}
 moyu_core = {workspace = true, features = ["js_runtime"]}
 moyu_debugger = {workspace = true}
 moyu_pal = {workspace = true}
+
+[target.'cfg(windows)'.dependencies]
+libloading = {workspace = true}

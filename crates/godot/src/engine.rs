@@ -17,15 +17,15 @@ use godot::classes::control::{FocusMode, MouseFilter};
 use godot::classes::display_server::{CursorShape, MouseMode};
 use godot::classes::notify::NodeNotification;
 use godot::classes::{
-    Control, DisplayServer, InputEvent, InputEventKey, InputEventMouseButton, InputEventMouseMotion,
+    Control, DisplayServer, Engine, InputEvent, InputEventKey, InputEventMouseButton, InputEventMouseMotion,
     InputEventScreenDrag, InputEventScreenTouch, Node, Os, ProjectSettings, RenderingServer,
-    SceneTree, Texture2D,
+    SceneTree, Texture2D, XrServer,
 };
 use godot::global::{Key, MouseButton as GodotMouseButton};
 use godot::obj::Singleton;
 use godot::prelude::*;
 
-use moyu_core::base::MoyuCursor;
+use moyu_core::base::{MoyuCursor, SurfaceSize};
 use moyu_core::core::{
     Core, ExternalGraphicsContext, ImeEvent, KeyInput, KeyboardModifiers, PointerButton, TouchPhase,
     WindowSystem, WindowSystemEvent, set_core,
@@ -93,12 +93,7 @@ pub struct MoyuEngine {
     /// when the engine stops. A window close goes through the engine while it runs.
     quit_takeover: Option<(Gd<SceneTree>, bool)>,
 
-    /// Size the engine currently renders at, in logical pixels, and the device pixel
-    /// ratio it was rendered with.
-    surface_logical: Vector2,
-    surface_dpi: f32,
-    /// Size the engine currently renders at, in physical pixels. Input positions are
-    /// mapped into this space.
+    /// Physical pixels of the active target, not the pending resize request.
     surface_physical: Vector2i,
 
     /// Cursor the engine asked for, re-applied every frame.
@@ -114,24 +109,18 @@ pub struct MoyuEngine {
     cursor_area: Option<Gd<Control>>,
 }
 
-/// Everything a running engine owns, in drop order.
-///
-/// Release the project's script runtime first, then the engine core and its device
-/// resources. Release the bridge last so Godot retains ownership of the Vulkan handles.
+/// Fields drop in declaration order. Stop workers while the VM, globals and the
+/// main thread's GPU references are still alive, even if a session is abandoned.
 struct Session {
-    /// Keeps the engine's globals alive; dropping it releases them.
-    _core_handle: VisibleHand<Arc<Core>>,
-    /// Keeps the script runtime alive.
+    _runtime: tokio::runtime::Runtime,
     _script: moyu_app::ScriptRuntime,
-    /// Keeps the tokio runtime the engine spawns its tasks on alive.
-    runtime: tokio::runtime::Runtime,
-    /// Keeps the async runtime handle installed for `moyu_pal`.
-    _async_handle: VisibleHand<Arc<Handle>>,
-
-    output: Output,
+    _core_handle: VisibleHand<Arc<Core>>,
     core: Arc<Core>,
     window_system: Arc<GodotWindowSystem>,
-    bridge: Bridge,
+    // Release the borrowed images after Core, while the bridge is still alive.
+    output: Output,
+    _bridge: Bridge,
+    _async_handle: VisibleHand<Arc<Handle>>,
 
     frames: u64,
 }
@@ -168,13 +157,10 @@ impl MoyuEngine {
             .map(|session| session.output.texture())
     }
 
-    /// The texture to use as a 3D material albedo, registered as sRGB. `null` until the
-    /// engine has started.
+    /// Godot selects the sRGB view of the same RD texture for material albedo.
     #[func]
     fn get_texture_srgb(&self) -> Option<Gd<Texture2D>> {
-        self.session
-            .as_ref()
-            .map(|session| session.output.texture_srgb())
+        self.get_texture()
     }
 
     /// Frames the engine has rendered since it started, for liveness checks.
@@ -208,8 +194,6 @@ impl INode for MoyuEngine {
             output_ready_pending: false,
             quit_requested_pending: false,
             quit_takeover: None,
-            surface_logical: Vector2::ZERO,
-            surface_dpi: 1.0,
             surface_physical: Vector2i::ZERO,
             cursor_shape: None,
             cursor_hidden: false,
@@ -298,38 +282,14 @@ impl INode for MoyuEngine {
             tree.set_auto_accept_quit(previous);
         }
 
-        let Some(session) = self.session.take() else {
+        if let Some(mut session) = self.session.take() {
+            ENGINE_STATE.store(STATE_STOPPED, Ordering::SeqCst);
+
+            self.base_mut().emit_signal("output_released", &[]);
+            session.output.unbind();
+        } else {
             return;
-        };
-
-        ENGINE_STATE.store(STATE_STOPPED, Ordering::SeqCst);
-
-        // Consumers let go of the texture before its registrations disappear.
-        self.base_mut().emit_signal("output_released", &[]);
-
-        // Shutdown order: the frame texture's registrations, then the script runtime, the
-        // engine globals and the core (which owns every device resource), and only then
-        // the bridge, whose hal wrappers never destroy what Godot owns.
-        let Session {
-            output,
-            runtime,
-            core,
-            window_system,
-            bridge,
-            _script,
-            _core_handle,
-            _async_handle,
-            ..
-        } = session;
-
-        output.teardown();
-        drop(_script);
-        drop(_core_handle);
-        drop(core);
-        drop(window_system);
-        drop(bridge);
-        runtime.shutdown_timeout(std::time::Duration::from_millis(500));
-        drop(_async_handle);
+        }
 
         log::info!("moyu engine stopped");
     }
@@ -385,11 +345,15 @@ impl MoyuEngine {
 
     /// One frame: apply what the engine asked for, render, and follow the frame texture.
     fn step(&mut self, session: &mut Session) {
-        self.apply_pending_resize(session);
+        session.output.poll();
         self.apply_window_commands(session);
         self.report_focus(session);
 
         if !self.paused {
+            self.apply_pending_resize(session);
+            if !session.output.has_target() {
+                return;
+            }
             session.core.handle_window_system_event(WindowSystemEvent::Idle);
             session
                 .core
@@ -401,20 +365,11 @@ impl MoyuEngine {
                 return;
             }
 
-            session.frames += 1;
-
-            let texture = session
-                .core
-                .graphics()
-                .and_then(|graphics| graphics.output_texture());
-            if let Some(texture) = texture
-                && let Err(error) = session.output.sync(texture)
-            {
-                godot_error!("re-registering the frame texture failed: {error}");
-                self.paused = true;
-                return;
+            let frames = session.core.graphics().unwrap().frame();
+            if frames != session.frames {
+                session.frames = frames;
+                session.output.publish();
             }
-            session.output.poll();
         }
 
         // The frames only become visible once Godot's bindings reference the texture.
@@ -492,18 +447,20 @@ impl MoyuEngine {
 
         let rd = RenderingServer::singleton()
             .get_rendering_device()
-            .ok_or("Godot has no rendering device; the Forward+ or Mobile renderer is required")?;
+            .ok_or("Godot has no Vulkan rendering device")?;
+        let raw = handles::query(&rd)?;
 
-        // The engine's async work runs on this runtime; the handle is what `moyu_pal`
-        // spawns onto, and it has to be installed from inside the runtime.
-        let runtime = tokio::runtime::Builder::new_multi_thread()
+        // Locals drop in reverse declaration order on startup failure. Keep the
+        // installed handle alive until the runtime has stopped, even on config errors.
+        let async_handle;
+        let startup_runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .thread_name("moyu-async")
             .build()
             .map_err(|error| format!("could not start the async runtime: {error}"))?;
 
-        let async_handle = {
-            let _guard = runtime.enter();
+        async_handle = {
+            let _guard = startup_runtime.enter();
             moyu_pal::platform::setup()
         };
         moyu_core::setup();
@@ -521,28 +478,23 @@ impl MoyuEngine {
         // The engine reads its configuration before anything else exists, and a caller that
         // already knows where the project lives loads it directly.
         let entry = resolve_entry(&project_path.to_string());
-        runtime.block_on(moyu_pal::config::setup_with_entry(&entry, None))?;
+        startup_runtime.block_on(moyu_pal::config::setup_with_entry(&entry, None))?;
 
-        let raw = handles::query(&rd);
-        if raw.instance == 0 || raw.physical_device == 0 || raw.device == 0 || raw.queue == 0 {
-            return Err(
-                "Godot did not expose its Vulkan objects; Forward+ on Vulkan is required".to_string(),
-            );
-        }
         let bridge = Bridge::open(&raw).map_err(|error| format!("bridging the device: {error}"))?;
 
-        let (logical, dpi) = self.desired_surface();
-        let physical = (
-            (logical.x * dpi).round().max(1.0) as u32,
-            (logical.y * dpi).round().max(1.0) as u32,
-        );
-        self.surface_logical = logical;
-        self.surface_dpi = dpi;
+        let surface = self.desired_surface();
+        let physical = surface.physical_size();
         self.surface_physical = Vector2i::new(physical.0 as i32, physical.1 as i32);
+        let output = Output::create(rd, &bridge.device, surface)?;
 
-        let window_system = Arc::new(GodotWindowSystem::new(physical, dpi as f64, system_theme()));
+        let window_system = Arc::new(GodotWindowSystem::new(physical, surface.scale_factor(), system_theme()));
         let core = Arc::new(Core::new(window_system.clone()));
         let core_handle = set_core(core.clone());
+
+        // From here on workers can borrow the core and device. Move the runtime
+        // last so rollback stops them before releasing the script and core.
+        let script;
+        let runtime = startup_runtime;
 
         // The debug bridge answers requests about the core, so it starts once the core exists.
         moyu_debugger::start();
@@ -551,6 +503,7 @@ impl MoyuEngine {
             instance: bridge.instance(),
             device: bridge.device.clone(),
             queue: bridge.queue.clone(),
+            output: output.target(),
         });
         moyu_app::register_builtins(&core);
 
@@ -558,15 +511,8 @@ impl MoyuEngine {
 
         // The project script runs here, so the scene it builds exists before the first
         // frame is drawn.
-        let script = moyu_app::load_user_script(&core, || {})
+        script = moyu_app::load_user_script(&core, || {})
             .map_err(|error| format!("loading the project script: {error}"))?;
-
-        let frame_texture = core
-            .graphics()
-            .and_then(|graphics| graphics.output_texture())
-            .ok_or("the engine is not rendering into a texture")?;
-        let output = Output::create(rd, frame_texture, physical)
-            .map_err(|error| format!("registering the frame texture: {error}"))?;
 
         // The cursor area is a plain control that passes input through: it exists so Godot
         // has a control to take the cursor shape from while it dispatches input.
@@ -580,73 +526,87 @@ impl MoyuEngine {
         moyu_app::announce_ready(core.clone(), true);
 
         Ok(Session {
-            _core_handle: core_handle,
+            _runtime: runtime,
             _script: script,
-            runtime,
-            _async_handle: async_handle,
-            output,
+            _core_handle: core_handle,
             core,
             window_system,
-            bridge,
+            output,
+            _bridge: bridge,
+            _async_handle: async_handle,
             frames: 0,
         })
     }
 
     /// Refuse setups this extension cannot work with, with a message that names the fix.
     fn check_rendering_setup(&self) -> Result<(), String> {
-        let settings = ProjectSettings::singleton();
-        let key = GString::from("rendering/driver/threads/thread_model");
-        let thread_model = if settings.has_setting(&key) {
-            settings.get_setting(&key).to::<i64>()
-        } else {
-            0
-        };
+        // The bridge relies on this build's device creation policy, not just its ABI.
+        let version = Engine::singleton().get_version_info();
+        let field = |key: &str| version.get(key).and_then(|v| v.try_to::<GString>().ok());
+        if !cfg!(all(windows, target_arch = "x86_64"))
+            || version.get("hex").and_then(|v| v.try_to::<i64>().ok()) != Some(0x040702)
+            || field("status") != Some("stable".into())
+            || field("build") != Some("official".into())
+            || field("hash") != Some("ed1daf0bf001b61586d9930840f2f1394092c079".into())
+        {
+            return Err("the Vulkan bridge requires official Godot 4.7.2 stable for Windows x86_64".into());
+        }
 
-        if thread_model == 2 {
-            return Err(
-                "multi-threaded rendering (thread_model=2) is not supported: the engine's frames \
-                 must be submitted from the thread that submits Godot's, and Godot refuses \
-                 rendering-device calls from the main thread in that mode"
-                    .to_string(),
-            );
+        // Command-line overrides can leave the project thread setting unchanged.
+        let os = Os::singleton();
+        let server = RenderingServer::singleton();
+        if os.get_thread_caller_id() != os.get_main_thread_id() || !server.is_on_render_thread() {
+            return Err("Moyu requires Godot to render on the main thread".into());
+        }
+        let driver = server.get_current_rendering_driver_name();
+        let method = server.get_current_rendering_method();
+        if driver != "vulkan" || method != "forward_plus" {
+            return Err(format!("Forward+ on Vulkan is required, got {method} on {driver}"));
+        }
+
+        // OpenXR can replace Vulkan instance and device creation via VulkanHooks.
+        // Godot consumes --xr-mode before exposing OS.get_cmdline_args().
+        let mut args = std::env::args_os().take_while(|arg| arg != "--" && arg != "++");
+        while let Some(arg) = args.next() {
+            if arg == "--xr-mode" && !args.next().is_some_and(|mode| mode == "off") {
+                return Err("the Vulkan bridge does not support XR mode overrides".into());
+            }
+        }
+        let xr = XrServer::singleton();
+        if ProjectSettings::singleton()
+            .get_setting_with_override("xr/openxr/enabled")
+            .try_to::<bool>().ok() != Some(false)
+            || (0..xr.get_interface_count()).any(|i| xr.get_interface(i).is_some_and(|x| x.is_initialized()))
+        {
+            return Err("the Vulkan bridge requires a non-XR project".into());
         }
 
         Ok(())
     }
 
-    /// Apply the size the engine should render at, following the viewport unless the
-    /// scene pinned `output_size`. Cheap to call every frame: nothing happens while the
-    /// size holds.
+    /// Activate the last prepared image and pipeline the newest request behind it.
     fn apply_pending_resize(&mut self, session: &mut Session) {
-        let (logical, dpi) = self.desired_surface();
-        if logical == self.surface_logical && dpi == self.surface_dpi {
-            return;
+        if let Some(surface) = session.output.activate()
+            && surface != session.core.surface_size()
+        {
+            let (width, height) = surface.physical_size();
+            let scale_factor = surface.scale_factor();
+            self.surface_physical = Vector2i::new(width as i32, height as i32);
+            session.window_system.set_size((width, height), scale_factor);
+            session.core.handle_window_system_event(WindowSystemEvent::Resized {
+                physical_width: width,
+                physical_height: height,
+                scale_factor,
+            });
+            log::info!("engine surface: {width}x{height} px at {scale_factor:.2}x");
         }
 
-        let physical = (
-            (logical.x * dpi).round().max(1.0) as u32,
-            (logical.y * dpi).round().max(1.0) as u32,
-        );
-
-        self.surface_logical = logical;
-        self.surface_dpi = dpi;
-        self.surface_physical = Vector2i::new(physical.0 as i32, physical.1 as i32);
-
-        session.window_system.set_size(physical, dpi as f64);
-        session.core.handle_window_system_event(WindowSystemEvent::Resized {
-            physical_width: physical.0,
-            physical_height: physical.1,
-            scale_factor: dpi as f64,
-        });
-
-        log::info!(
-            "engine surface: {}x{} at {:.2}x -> {}x{} px",
-            logical.x as u32,
-            logical.y as u32,
-            dpi,
-            physical.0,
-            physical.1
-        );
+        let wanted = self.desired_surface();
+        if wanted != session.core.surface_size()
+            && let Err(error) = session.output.prepare(wanted)
+        {
+            log::warn!("keeping the current Godot output: {error}");
+        }
     }
 
     /// The surface the engine should render at, in pixels, or the pinned `output_size`.
@@ -654,16 +614,15 @@ impl MoyuEngine {
     /// Rendering at the size the picture actually occupies on screen is what keeps it
     /// sharp. The viewport's rect is the design size, which Godot scales up to the
     /// window, so the window's own pixel count is what the surface follows.
-    fn desired_surface(&self) -> (Vector2, f32) {
-        if self.output_size.x > 0 && self.output_size.y > 0 {
-            return (
-                Vector2::new(self.output_size.x as f32, self.output_size.y as f32),
-                1.0,
-            );
-        }
-
-        let size = self.picture_size() * self.design_to_pixel_scale();
-        (size, 1.0)
+    fn desired_surface(&self) -> SurfaceSize {
+        let pixels = if self.output_size.x > 0 && self.output_size.y > 0 {
+            self.output_size
+        } else {
+            let size = self.picture_size() * self.design_to_pixel_scale();
+            Vector2i::new(size.x.round() as i32, size.y.round() as i32)
+        };
+        // The viewport scale is already included in the physical dimensions.
+        SurfaceSize::from_physical_size(pixels.x.max(1) as u32, pixels.y.max(1) as u32, 1.0)
     }
 
     /// Apply what the engine asked the window to do. Godot's window API only runs on the
