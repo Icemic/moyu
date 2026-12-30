@@ -5,7 +5,7 @@
 /demo/.godot/
 /demo/addons/moyu/bin/
 /demo/addons/moyu/LICENSE.txt
-/demo/moyu-project/assets/fonts/SourceHanSansSC-Regular.otf
+/demo/moyu-project/assets/fonts/
 
 # Demo screenshots, their Godot import settings, and launcher logs.
 /demo/selfcheck-*.png

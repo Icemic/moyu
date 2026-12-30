@@ -24,11 +24,10 @@ try {
     New-Item -ItemType Directory -Force -Path "$addon/bin", "$demo/.godot" | Out-Null
     Copy-Item "target/$build/moyu_godot.dll" "$addon/bin/moyu.windows.x86_64.dll" -Force
     Copy-Item 'LICENSE.txt' $addon -Force
-    $font = 'assets/fonts/SourceHanSansSC-Regular.otf'
-    if (Test-Path -LiteralPath $font) {
-        New-Item -ItemType Directory -Force -Path "$demo/moyu-project/assets/fonts" | Out-Null
-        Copy-Item $font "$demo/moyu-project/$font" -Force
-    }
+    $fonts = 'packages/gallery/assets/fonts'
+    $demoFonts = "$demo/moyu-project/assets/fonts"
+    New-Item -ItemType Directory -Force -Path $demoFonts | Out-Null
+    Copy-Item "$fonts/SourceHanSansCN-VF.otf", "$fonts/LICENSE-SourceHanSans.txt" $demoFonts -Force
     # Direct scene launches bypass the editor's initial extension scan.
     Set-Content "$demo/.godot/extension_list.cfg" 'res://addons/moyu/moyu.gdextension'
 } finally {

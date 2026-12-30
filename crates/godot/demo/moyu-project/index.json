@@ -6,5 +6,5 @@
   "windowTitle": "Moyu in Godot",
   "entryFilename": "./index.js",
   "skipSplash": true,
-  "fontFile": "fonts/SourceHanSansSC-Regular.otf"
+  "fontFile": "fonts/SourceHanSansCN-VF.otf"
 }
