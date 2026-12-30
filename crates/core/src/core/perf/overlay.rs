@@ -69,11 +69,7 @@ struct VertexOutput {
 
 @vertex
 fn vs_main(in: VertexInput) -> VertexOutput {
-    var out: VertexOutput;
-    out.clip_pos = vec4<f32>(in.pos, 0.0, 1.0);
-    out.uv = in.uv;
-    out.color = in.color;
-    return out;
+    return VertexOutput(vec4<f32>(in.pos, 0.0, 1.0), in.uv, in.color);
 }
 
 @fragment
