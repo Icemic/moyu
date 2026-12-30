@@ -52,6 +52,9 @@ jobs:
             wasm: false
             platform: windows
             arch: amd64
+            godot:
+              library: moyu_godot.dll
+              filename: moyu.windows.x86_64.dll
 
     runs-on: ${{ matrix.os }}
 
@@ -118,7 +121,7 @@ jobs:
 
       - name: Build Binary
         if: matrix.wasm == false && matrix.android != true
-        run: cargo build --release ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+        run: cargo build --release ${{ matrix.godot && '--locked -p moyu -p moyu_godot' || '' }} ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
 
       - name: Build Android
         if: matrix.android == true
@@ -146,6 +149,11 @@ jobs:
             cp "$BUILD_DIR/moyu" artifacts/
             ARTIFACT_FILE="moyu"
           fi
+          # Stage the extension separately from the standalone engine archive.
+          if [[ -n "${{ matrix.godot.library }}" ]]; then
+            mkdir -p godot-bin
+            cp "$BUILD_DIR/${{ matrix.godot.library }}" "godot-bin/${{ matrix.godot.filename }}"
+          fi
           # Create zst archive
           ARCHIVE_NAME="${{ matrix.platform }}-${{ matrix.arch }}-${{ steps.version.outputs.version }}.tar.zst"
           tar -C artifacts -cf - "$ARTIFACT_FILE" | zstd -o "$ARCHIVE_NAME"
@@ -166,6 +174,70 @@ jobs:
           name: ${{ matrix.platform }}-${{ matrix.arch }}-${{ steps.version.outputs.version }}
           path: '*.tar.zst'
           retention-days: 30
+
+      - name: Upload Godot library
+        if: matrix.godot
+        uses: actions/upload-artifact@v7
+        with:
+          name: godot-bin-${{ matrix.platform }}-${{ matrix.arch }}
+          path: godot-bin/
+          if-no-files-found: error
+
+  package-godot:
+    name: Package Godot extension and demo
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          sparse-checkout: |
+            crates/godot/demo
+            packages/gallery/assets/fonts
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: godot-bin-*
+          merge-multiple: true
+          path: crates/godot/demo/addons/moyu/bin
+
+      - name: Assemble and archive the demo project
+        shell: bash
+        working-directory: crates/godot/demo
+        run: |
+          cp addons/moyu/README.md .
+          cp "$GITHUB_WORKSPACE/LICENSE.txt" .
+          cp LICENSE.txt addons/moyu/
+          mkdir -p moyu-project/assets/fonts
+          cp "$GITHUB_WORKSPACE/packages/gallery/assets/fonts/"{SourceHanSansCN-VF.otf,LICENSE-SourceHanSans.txt} moyu-project/assets/fonts/
+
+          # Every platform declared in the extension must be present in the same archive.
+          libraries=$(awk -F '"' '/^\[/ { libs = ($0 == "[libraries]") } libs && /=/ { print $2 }' addons/moyu/moyu.gdextension)
+          test -n "$libraries"
+          while read -r library; do
+            test -s "addons/moyu/$library" || { echo "Missing Godot library: $library"; exit 1; }
+          done <<< "$libraries"
+
+          for file in project.godot scenes/vn_{2d,3d}.{gd,tscn} moyu-project/{.gdignore,index.js,index.json}; do
+            test -f "$file" || { echo "Missing demo file: $file"; exit 1; }
+          done
+          for asset in moyu-project/assets/{fonts/SourceHanSansCN-VF.otf,ui/white.png}; do
+            if [[ ! -s "$asset" ]] || grep -q '^version https://git-lfs.github.com/spec/' "$asset"; then
+              echo "Missing Git LFS asset: $asset"
+              exit 1
+            fi
+          done
+
+          version=dev
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version="${GITHUB_REF_NAME#v}"; fi
+          7z a -t7z -mx=9 "$GITHUB_WORKSPACE/moyu-godot-$version.7z" README.md LICENSE.txt project.godot addons/moyu scenes moyu-project
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: godot-package
+          path: moyu-godot-*.7z
+          compression-level: 0
+          if-no-files-found: error
 
   gallery-pages-build:
     name: Build Gallery for GitHub Pages
@@ -239,7 +311,7 @@ jobs:
 
   release:
     name: Create Release
-    needs: build
+    needs: [build, package-godot]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -284,10 +356,17 @@ jobs:
             echo "r2_tag=dev-$SHORT_SHA" >> $GITHUB_OUTPUT
           fi
 
-      - name: Download all artifacts
+      - name: Download engine artifacts
         uses: actions/download-artifact@v7
         with:
+          pattern: '!godot-*'
           path: artifacts
+
+      - name: Download Godot package
+        uses: actions/download-artifact@v7
+        with:
+          name: godot-package
+          path: godot-package
 
       - name: Generate release metadata
         run: |
@@ -351,6 +430,8 @@ jobs:
             fi
           done
 
+          gh release upload "$TAG_NAME" "godot-package/moyu-godot-${VERSION}.7z" --clobber --repo ${{ github.repository }}
+
           # Upload release.json
           gh release upload "$TAG_NAME" "./metadata/release.json" --clobber --repo ${{ github.repository }}
         env:
@@ -358,7 +439,7 @@ jobs:
 
   deploy-cdn:
     name: Deploy to CDN (R2)
-    needs: build
+    needs: [build, package-godot]
     runs-on: ubuntu-latest
     environment: production
     # Ensure only one deploy-cdn job runs at a time to prevent versions.json race conditions
@@ -398,9 +479,10 @@ jobs:
             echo "r2_tag=dev-$SHORT_SHA" >> $GITHUB_OUTPUT
           fi
 
-      - name: Download all artifacts
+      - name: Download engine artifacts
         uses: actions/download-artifact@v7
         with:
+          pattern: '!godot-*'
           path: artifacts
 
       - name: Download existing versions.json from R2
