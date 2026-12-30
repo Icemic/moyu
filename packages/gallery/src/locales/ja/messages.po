@@ -48,11 +48,11 @@ msgstr "（デフォルト）"
 msgid "[16, 16, 0, 0] 零离屏封面"
 msgstr "[16, 16, 0, 0] オフスクリーン不要カバー"
 
-#: src/pages/backdrops.tsx:280
+#: src/pages/backdrops.tsx:285
 msgid "{blurRadius} px"
 msgstr "{blurRadius} px"
 
-#: src/pages/backdrops.tsx:302
+#: src/pages/backdrops.tsx:307
 msgid "{capturePadding} px"
 msgstr "{capturePadding} px"
 
@@ -116,11 +116,11 @@ msgstr "Achievement と Steamworks API の手動テスト。"
 msgid "Achievement 页面显示的数值进度来自后台绑定的 Stat，写入后需要 StoreStats。"
 msgstr "Achievement ページに表示される数値進捗は、バックエンドで紐付けられた Stat から取得されます。書き込み後は StoreStats が必要です。"
 
-#: src/pages/primitives.tsx:307
+#: src/pages/primitives.tsx:420
 msgid "alphaHitTest 开启"
 msgstr "alphaHitTest オン"
 
-#: src/pages/primitives.tsx:318
+#: src/pages/primitives.tsx:431
 msgid "Animation 帧动画"
 msgstr "Animation フレームアニメーション"
 
@@ -128,7 +128,7 @@ msgstr "Animation フレームアニメーション"
 msgid "API name 来自 App ID 480 的真实后台配置。"
 msgstr "API name は App ID 480 の実際のバックエンド設定を使用しています。"
 
-#: src/pages/primitives.tsx:318
+#: src/pages/primitives.tsx:431
 msgid "APNG 格式帧动画；tint 同样作用于动画帧。"
 msgstr "APNG 形式のフレームアニメーションです。tint はアニメーションフレームにも適用されます。"
 
@@ -136,11 +136,11 @@ msgstr "APNG 形式のフレームアニメーションです。tint はアニ�
 msgid "App 480 没有可确认的 Timeline 与 float stat 配置，因此不伪造成功参数。"
 msgstr "App 480 には確認可能な Timeline と float stat の設定がないため、成功するような偽のパラメーターは使用しません。"
 
-#: src/pages/primitives.tsx:208
+#: src/pages/primitives.tsx:321
 msgid "area 裁剪源图区域；nineslice 保持边角不变形地拉伸。"
 msgstr "area は元画像の領域を切り抜きます。nineslice は角を変形させずに引き伸ばします。"
 
-#: src/pages/primitives.tsx:217
+#: src/pages/primitives.tsx:330
 msgid "area：从中间截取"
 msgstr "area：中央部分を切り抜き"
 
@@ -172,7 +172,7 @@ msgstr "Button、Checkbox、Radio、Select、Slider、ScrollView。"
 msgid "Checkbox 勾选框"
 msgstr "Checkbox チェックボックス"
 
-#: src/pages/primitives.tsx:341
+#: src/pages/primitives.tsx:454
 msgid "Clip 裁剪"
 msgstr "Clip クリッピング"
 
@@ -321,7 +321,7 @@ msgstr "Spine（デスクトップのみ）"
 msgid "Spring 动画"
 msgstr "Spring アニメーション"
 
-#: src/pages/primitives.tsx:301
+#: src/pages/primitives.tsx:414
 msgid "Sprite 像素级命中"
 msgstr "Sprite ピクセル単位のヒットテスト"
 
@@ -329,7 +329,7 @@ msgstr "Sprite ピクセル単位のヒットテスト"
 msgid "Sprite 四角圆角与 Clip 离屏圆角裁剪"
 msgstr "Sprite 4隅角丸と Clip オフスクリーン角丸クリップ"
 
-#: src/pages/primitives.tsx:205
+#: src/pages/primitives.tsx:318
 msgid "Sprite 精灵"
 msgstr "Sprite スプライト"
 
@@ -353,11 +353,15 @@ msgstr "Text テキスト表示"
 msgid "Text 文本样式"
 msgstr "Text テキストスタイル"
 
+#: src/pages/primitives.tsx:222
+msgid "Text 文本省略"
+msgstr "Text 省略表示"
+
 #: src/pages/input.tsx:127
 msgid "TextArea 支持 Enter 换行、软换行、跨行选区与垂直滚动；单行输入框应水平滚动保持光标可见。"
 msgstr "TextArea は Enter 改行・折り返し・複数行選択・縦スクロールに対応。単一行入力欄はキャレット可視性を保って横スクロールします。"
 
-#: src/pages/primitives.tsx:330
+#: src/pages/primitives.tsx:443
 msgid "tint 金色"
 msgstr "tint ゴールド"
 
@@ -402,7 +406,7 @@ msgstr "次の状態：{0}"
 msgid "下拉列表展开时会覆盖下方内容（zIndex）。"
 msgstr "ドロップダウンリストを開くと、下の内容に重なって表示されます（zIndex）。"
 
-#: src/pages/backdrops.tsx:260
+#: src/pages/backdrops.tsx:265
 msgid "不对称圆角"
 msgstr "非対称角丸"
 
@@ -410,11 +414,11 @@ msgstr "非対称角丸"
 msgid "中心"
 msgstr "中心"
 
-#: src/pages/primitives.tsx:222
+#: src/pages/primitives.tsx:335
 msgid "九宫格：圆角与描边不随拉伸变形，线条不模糊"
 msgstr "9 スライス：引き伸ばしても角丸と枠線は変形せず、線もぼやけません"
 
-#: src/pages/primitives.tsx:243
+#: src/pages/primitives.tsx:356
 msgid "九宫格填充模式"
 msgstr "ナインスライスの塗りつぶしモード"
 
@@ -462,7 +466,7 @@ msgstr "表情を停止すると既定の表情に戻り、モーションには
 msgid "全屏"
 msgstr "全画面"
 
-#: src/pages/backdrops.tsx:248
+#: src/pages/backdrops.tsx:253
 msgid "关闭效果"
 msgstr "オフにする"
 
@@ -567,6 +571,10 @@ msgstr "アニメーションとイベント"
 msgid "包围盒"
 msgstr "バウンディングボックス"
 
+#: src/pages/primitives.tsx:230
+msgid "单行超宽省略"
+msgstr "単行省略"
+
 #: src/pages/filters.tsx:37
 msgid "原始对照 Original"
 msgstr "元画像 Original"
@@ -629,7 +637,7 @@ msgstr "変形と計測"
 msgid "变换后的候选窗位置"
 msgstr "変形後の候補ウィンドウ位置"
 
-#: src/pages/primitives.tsx:341
+#: src/pages/primitives.tsx:454
 msgid "只有落在 440×260 视口内的内容会被绘制。"
 msgstr "440×260 のビューポート内にある内容だけが描画されます。"
 
@@ -657,7 +665,7 @@ msgstr "右"
 msgid "右对齐"
 msgstr "右揃え"
 
-#: src/pages/primitives.tsx:246
+#: src/pages/primitives.tsx:359
 msgid "同一张源图，targetWidth 300 / targetHeight 150：repeat 与 mirror 保持图案原始尺寸平铺，blank 不绘制中心。"
 msgstr "同じソース画像を targetWidth 300 / targetHeight 150 で描画：repeat と mirror は模様を元のサイズで並べ、blank は中央を描画しません。"
 
@@ -706,7 +714,7 @@ msgstr "角丸 Clip 内ヒット数：{innerHits}"
 msgid "圆角 SDF 命中次数：{hits}"
 msgstr "角丸 SDF ヒット数：{hits}"
 
-#: src/pages/backdrops.tsx:254
+#: src/pages/backdrops.tsx:259
 msgid "圆角样式"
 msgstr "角丸スタイル"
 
@@ -714,11 +722,11 @@ msgstr "角丸スタイル"
 msgid "圆角毛玻璃、边缘外扩采样与液态玻璃折射效果。"
 msgstr "角丸すりガラス、エッジ拡張サンプリング、リキッドグラスの屈折効果。"
 
-#: src/pages/backdrops.tsx:413
+#: src/pages/backdrops.tsx:440
 msgid "圆角毛玻璃效果"
 msgstr "すりガラス効果"
 
-#: src/pages/backdrops.tsx:420
+#: src/pages/backdrops.tsx:447
 msgid "圆角背景模糊"
 msgstr "角丸ぼかし"
 
@@ -766,7 +774,7 @@ msgstr "外側 VBox"
 msgid "外层容器：crosshair"
 msgstr "外側コンテナ：crosshair"
 
-#: src/pages/backdrops.tsx:425
+#: src/pages/backdrops.tsx:452
 msgid "外扩 {capturePadding} px"
 msgstr "拡張 {capturePadding} px"
 
@@ -786,11 +794,15 @@ msgstr "複数行 TextArea"
 msgid "多行文本与长文本滚动"
 msgstr "複数行・長文スクロール"
 
+#: src/pages/primitives.tsx:247
+msgid "多行限行省略（最多 2 行）"
+msgstr "複数行省略（最大 2 行）"
+
 #: src/pages/primitives.tsx:25
 msgid "完善的排版、富文本渲染，可交互区。"
 msgstr "洗練された組版、リッチテキストの描画、操作可能な領域。"
 
-#: src/pages/primitives.tsx:212
+#: src/pages/primitives.tsx:325
 msgid "完整原图 250x240"
 msgstr "元画像全体 250x240"
 
@@ -834,6 +846,10 @@ msgstr "未呼び出し"
 msgid "就绪"
 msgstr "準備完了"
 
+#: src/pages/primitives.tsx:214
+msgid "展开"
+msgstr "展開"
+
 #: src/pages/primitives.tsx:45
 msgid "展示"
 msgstr "表示"
@@ -862,7 +878,7 @@ msgstr "浮上中（クリックで戻す）"
 msgid "已点击 {pressCount} 次"
 msgstr "{pressCount} 回クリック済み"
 
-#: src/pages/backdrops.tsx:434
+#: src/pages/backdrops.tsx:460
 msgid "已点击玻璃本体 {hitCount} 次（圆角外透明区域不响应点击）"
 msgstr "ガラス本体を {hitCount} 回クリック（角丸外の透明部分は反応しません）"
 
@@ -874,7 +890,7 @@ msgstr "レイアウト"
 msgid "常态按钮"
 msgstr "通常ボタン"
 
-#: src/pages/backdrops.tsx:248
+#: src/pages/backdrops.tsx:253
 msgid "开启效果"
 msgstr "オンにする"
 
@@ -940,11 +956,11 @@ msgstr "手動時間制御"
 msgid "把骨架与图集放到 assets/spine/（如 spineboy.json、spineboy.atlas 与页图），把插件二进制放到引擎可执行文件旁或设置 MOYU_SPINE_PLUGIN。素材与插件都不进仓库。"
 msgstr "スケルトンとアトラスを assets/spine/ に置き（例：spineboy.json、spineboy.atlas とページ画像）、プラグインのバイナリをエンジンの実行ファイルの隣に置くか MOYU_SPINE_PLUGIN を設定してください。サンプルとプラグインはいずれもリポジトリには含まれません。"
 
-#: src/pages/backdrops.tsx:383
+#: src/pages/backdrops.tsx:414
 msgid "折射与光影"
 msgstr "光と屈折"
 
-#: src/pages/backdrops.tsx:320
+#: src/pages/backdrops.tsx:326
 msgid "拖动外扩采样可对比边缘过渡，点击玻璃本体可测试圆角点击区域。"
 msgstr "エッジ拡張を動かして境界を比較し、ガラスをクリックして角丸の判定を確認できます。"
 
@@ -961,7 +977,7 @@ msgstr "ボタンは prepare だけを送信します。perform は onPrepared �
 msgid "接入诊断"
 msgstr "接続診断"
 
-#: src/pages/backdrops.tsx:226
+#: src/pages/backdrops.tsx:231
 #: src/pages/raw-shaders.tsx:122
 #: src/pages/shader-transitions.tsx:73
 msgid "控制台"
@@ -996,11 +1012,19 @@ msgstr "トランジションを再生"
 msgid "支持任意位置光标、选区、拖拽、双击选词、三击选行、剪贴板、撤销/重做、键盘导航和中文输入法候选窗。"
 msgstr "任意位置キャレット、選択、ドラッグ、ダブルクリック単語選択、トリプルクリック行選択、クリップボード、Undo/Redo、キー移動、中国語 IME 候補ウィンドウに対応。"
 
+#: src/pages/primitives.tsx:225
+msgid "支持单行超宽、多行限行与定高省略，并可在行尾预留位置放置交互控件。"
+msgstr "単行の幅超過、行数制限、固定高さによる省略表示に対応し、行末に操作用の余白も確保できます。"
+
+#: src/pages/primitives.tsx:214
+msgid "收起"
+msgstr "折りたたむ"
+
 #: src/pages/spine.tsx:614
 msgid "放置说明"
 msgstr "アセットの配置"
 
-#: src/pages/backdrops.tsx:319
+#: src/pages/backdrops.tsx:325
 msgid "效果预览"
 msgstr "プレビュー"
 
@@ -1070,11 +1094,11 @@ msgstr "未設定状態のフォールバック"
 msgid "末语 Gallery"
 msgstr "Moyu Gallery"
 
-#: src/pages/backdrops.tsx:229
+#: src/pages/backdrops.tsx:234
 msgid "材质样式"
 msgstr "マテリアル"
 
-#: src/pages/backdrops.tsx:235
+#: src/pages/backdrops.tsx:240
 msgid "标准毛玻璃"
 msgstr "すりガラス"
 
@@ -1104,7 +1128,7 @@ msgstr "モデルの配置"
 msgid "模糊 Blur"
 msgstr "ぼかし Blur"
 
-#: src/pages/backdrops.tsx:273
+#: src/pages/backdrops.tsx:278
 msgid "模糊半径"
 msgstr "ぼかし半径"
 
@@ -1120,19 +1144,19 @@ msgstr "正常：プラグインは読み込まれ、モデルの準備もでき
 msgid "每单位像素"
 msgstr "単位あたりのピクセル"
 
-#: src/pages/primitives.tsx:324
+#: src/pages/primitives.tsx:437
 msgid "浅灰"
 msgstr "シルバー"
 
-#: src/gallery.tsx:322
+#: src/gallery.tsx:318
 msgid "浅色"
 msgstr "ライト"
 
-#: src/pages/backdrops.tsx:234
+#: src/pages/backdrops.tsx:239
 msgid "液态玻璃"
 msgstr "リキッドグラス"
 
-#: src/pages/backdrops.tsx:413
+#: src/pages/backdrops.tsx:440
 msgid "液态玻璃效果"
 msgstr "リキッドグラス効果"
 
@@ -1152,7 +1176,7 @@ msgstr "フェードアウト FADE OUT"
 msgid "淡出轨道 0"
 msgstr "トラック 0 をフェードアウト"
 
-#: src/gallery.tsx:323
+#: src/gallery.tsx:318
 msgid "深色"
 msgstr "ダーク"
 
@@ -1201,7 +1225,7 @@ msgstr "演出の確認"
 msgid "灰度 Grayscale"
 msgstr "グレースケール Grayscale"
 
-#: src/pages/backdrops.tsx:426
+#: src/pages/backdrops.tsx:453
 msgid "点击 {hitCount} 次"
 msgstr "{hitCount} 回"
 
@@ -1231,7 +1255,7 @@ msgstr "クリックするとそのトラックを置き換えます。キュー
 msgid "点击反馈"
 msgstr "クリック結果"
 
-#: src/pages/primitives.tsx:304
+#: src/pages/primitives.tsx:417
 msgid "点击圆环四角的透明区域：左侧 alphaHitTest 命中底板，右侧默认只按矩形判定，始终命中圆环。"
 msgstr "リング四隅の透明部分をクリック：左側は alphaHitTest が下のプレートにヒットし、右側は矩形判定のみのため常にリングにヒットします。"
 
@@ -1381,11 +1405,11 @@ msgid "精细调校"
 msgstr "詳細調整"
 
 #. placeholder {0}: systemAppearance.accentColor
-#: src/gallery.tsx:365
+#: src/gallery.tsx:357
 msgid "系统强调色 {0}"
 msgstr "システム強調色 {0}"
 
-#: src/gallery.tsx:366
+#: src/gallery.tsx:357
 msgid "系统强调色 未知"
 msgstr "システム強調色 不明"
 
@@ -1397,7 +1421,7 @@ msgstr "システムポインタ"
 msgid "纯色 / 线性渐变 / 径向渐变（最多 4 停靠点）、四角独立圆角与自动包裹子节点尺寸。"
 msgstr "単色 / 線形 / 放射グラデーション（最大 4 ストップ）、4隅個別角丸、子要素サイズへの自動フィット。"
 
-#: src/pages/backdrops.tsx:259
+#: src/pages/backdrops.tsx:264
 msgid "统一圆角"
 msgstr "統一角丸"
 
@@ -1409,11 +1433,11 @@ msgstr "番号は motion3.json のインデックスです。優先度は Normal
 msgid "背景目标 BACKDROP"
 msgstr "背景ターゲット BACKDROP"
 
-#: src/pages/backdrops.tsx:261
+#: src/pages/backdrops.tsx:266
 msgid "胶囊圆角"
 msgstr "カプセル"
 
-#: src/gallery.tsx:320
+#: src/gallery.tsx:318
 msgid "自动"
 msgstr "自動"
 
@@ -1437,7 +1461,7 @@ msgstr "カスタムマウスポインタ"
 msgid "自适应气泡角"
 msgstr "自動サイズ吹き出し角"
 
-#: src/pages/backdrops.tsx:284
+#: src/pages/backdrops.tsx:289
 msgid "色彩饱和度"
 msgstr "彩度"
 
@@ -1449,12 +1473,16 @@ msgstr "色相回転 Hue Rotate"
 msgid "节点的 cursor 属性按状态选用图片，未单独配置的状态使用 default；hotspot 是图片中响应指针的位置，按图片像素指定，箭头为 (1, 1)，手势 (14, 3)，其余均为 (16, 16)。最后一格演示子节点继承父容器的指针。"
 msgstr "ノードの cursor プロパティは状態ごとに画像を選び、個別に設定されていない状態は default を使います。hotspot はポインタに反応する画像内の位置で、画像ピクセル単位です。矢印は (1, 1)、ハンドは (14, 3)、それ以外は (16, 16) です。最後のチップは子ノードがコンテナのポインタを継承する例です。"
 
+#: src/pages/primitives.tsx:265
+msgid "行尾预留空间 · 展开 / 收起"
+msgstr "行末余白 · 展開 / 折りたたむ"
+
 #: src/pages/live2d.tsx:664
 #: src/pages/live2d.tsx:817
 msgid "表情"
 msgstr "表情"
 
-#: src/pages/primitives.tsx:343
+#: src/pages/primitives.tsx:456
 msgid "被裁剪的内容"
 msgstr "クリッピングされる内容"
 
@@ -1486,7 +1514,7 @@ msgstr "内容を入力してください"
 msgid "请输入多行内容"
 msgstr "複数行の内容を入力してください"
 
-#: src/pages/backdrops.tsx:226
+#: src/pages/backdrops.tsx:231
 msgid "调整材质样式、圆角与背景滤镜参数。"
 msgstr "マテリアル、角丸、背景フィルターを調整します。"
 
@@ -1502,15 +1530,15 @@ msgstr "トラック幅はパネルに合わせて縮められます。"
 msgid "转场画面"
 msgstr "トランジション画面"
 
-#: src/pages/backdrops.tsx:295
+#: src/pages/backdrops.tsx:300
 msgid "边缘外扩采样"
 msgstr "エッジ拡張"
 
-#: src/pages/backdrops.tsx:420
+#: src/pages/backdrops.tsx:447
 msgid "边缘折射与高光"
 msgstr "屈折とハイライト"
 
-#: src/pages/backdrops.tsx:306
+#: src/pages/backdrops.tsx:311
 msgid "边缘折射强度"
 msgstr "屈折の強さ"
 
@@ -1530,7 +1558,7 @@ msgstr "キャレットに追従する横スクロールとクリック位置判
 msgid "这段交互文本"
 msgstr "このインタラクティブテキスト"
 
-#: src/pages/primitives.tsx:345
+#: src/pages/primitives.tsx:458
 msgid "这段文字超出了裁剪区域的右边界和下边界，超出的部分不会显示。"
 msgstr "このテキストはクリッピング領域の右端と下端を超えており、はみ出した部分は表示されません。"
 
@@ -1666,7 +1694,7 @@ msgstr "彩度 Saturation"
 msgid "骨架"
 msgstr "スケルトン"
 
-#: src/pages/primitives.tsx:308
+#: src/pages/primitives.tsx:421
 msgid "默认（矩形判定）"
 msgstr "デフォルト（矩形判定）"
 

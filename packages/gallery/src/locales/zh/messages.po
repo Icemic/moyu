@@ -48,11 +48,11 @@ msgstr "（默认）"
 msgid "[16, 16, 0, 0] 零离屏封面"
 msgstr "[16, 16, 0, 0] 零离屏封面"
 
-#: src/pages/backdrops.tsx:280
+#: src/pages/backdrops.tsx:285
 msgid "{blurRadius} px"
 msgstr "{blurRadius} px"
 
-#: src/pages/backdrops.tsx:302
+#: src/pages/backdrops.tsx:307
 msgid "{capturePadding} px"
 msgstr "{capturePadding} px"
 
@@ -116,11 +116,11 @@ msgstr "Achievement 与 Steamworks API 手动测试。"
 msgid "Achievement 页面显示的数值进度来自后台绑定的 Stat，写入后需要 StoreStats。"
 msgstr "Achievement 页面显示的数值进度来自后台绑定的 Stat，写入后需要 StoreStats。"
 
-#: src/pages/primitives.tsx:307
+#: src/pages/primitives.tsx:420
 msgid "alphaHitTest 开启"
 msgstr "alphaHitTest 开启"
 
-#: src/pages/primitives.tsx:318
+#: src/pages/primitives.tsx:431
 msgid "Animation 帧动画"
 msgstr "Animation 帧动画"
 
@@ -128,7 +128,7 @@ msgstr "Animation 帧动画"
 msgid "API name 来自 App ID 480 的真实后台配置。"
 msgstr "API name 来自 App ID 480 的真实后台配置。"
 
-#: src/pages/primitives.tsx:318
+#: src/pages/primitives.tsx:431
 msgid "APNG 格式帧动画；tint 同样作用于动画帧。"
 msgstr "APNG 格式帧动画；tint 同样作用于动画帧。"
 
@@ -136,11 +136,11 @@ msgstr "APNG 格式帧动画；tint 同样作用于动画帧。"
 msgid "App 480 没有可确认的 Timeline 与 float stat 配置，因此不伪造成功参数。"
 msgstr "App 480 没有可确认的 Timeline 与 float stat 配置，因此不伪造成功参数。"
 
-#: src/pages/primitives.tsx:208
+#: src/pages/primitives.tsx:321
 msgid "area 裁剪源图区域；nineslice 保持边角不变形地拉伸。"
 msgstr "area 裁剪源图区域；nineslice 保持边角不变形地拉伸。"
 
-#: src/pages/primitives.tsx:217
+#: src/pages/primitives.tsx:330
 msgid "area：从中间截取"
 msgstr "area：从中间截取"
 
@@ -172,7 +172,7 @@ msgstr "Button、Checkbox、Radio、Select、Slider 与 ScrollView。"
 msgid "Checkbox 勾选框"
 msgstr "Checkbox 勾选框"
 
-#: src/pages/primitives.tsx:341
+#: src/pages/primitives.tsx:454
 msgid "Clip 裁剪"
 msgstr "Clip 裁剪"
 
@@ -321,7 +321,7 @@ msgstr "Spine（仅桌面端）"
 msgid "Spring 动画"
 msgstr "Spring 动画"
 
-#: src/pages/primitives.tsx:301
+#: src/pages/primitives.tsx:414
 msgid "Sprite 像素级命中"
 msgstr "Sprite 像素级命中"
 
@@ -329,7 +329,7 @@ msgstr "Sprite 像素级命中"
 msgid "Sprite 四角圆角与 Clip 离屏圆角裁剪"
 msgstr "Sprite 四角圆角与 Clip 离屏圆角裁剪"
 
-#: src/pages/primitives.tsx:205
+#: src/pages/primitives.tsx:318
 msgid "Sprite 精灵"
 msgstr "Sprite 精灵"
 
@@ -353,11 +353,15 @@ msgstr "Text 文本打印"
 msgid "Text 文本样式"
 msgstr "Text 文本样式"
 
+#: src/pages/primitives.tsx:222
+msgid "Text 文本省略"
+msgstr "Text 文本省略"
+
 #: src/pages/input.tsx:127
 msgid "TextArea 支持 Enter 换行、软换行、跨行选区与垂直滚动；单行输入框应水平滚动保持光标可见。"
 msgstr "TextArea 支持 Enter 换行、软换行、跨行选区与垂直滚动；单行输入框应水平滚动保持光标可见。"
 
-#: src/pages/primitives.tsx:330
+#: src/pages/primitives.tsx:443
 msgid "tint 金色"
 msgstr "tint 金色"
 
@@ -402,7 +406,7 @@ msgstr "下一状态：{0}"
 msgid "下拉列表展开时会覆盖下方内容（zIndex）。"
 msgstr "下拉列表展开时会覆盖下方内容（zIndex）。"
 
-#: src/pages/backdrops.tsx:260
+#: src/pages/backdrops.tsx:265
 msgid "不对称圆角"
 msgstr "不对称圆角"
 
@@ -410,11 +414,11 @@ msgstr "不对称圆角"
 msgid "中心"
 msgstr "中心"
 
-#: src/pages/primitives.tsx:222
+#: src/pages/primitives.tsx:335
 msgid "九宫格：圆角与描边不随拉伸变形，线条不模糊"
 msgstr "九宫格：圆角与描边不随拉伸变形，线条不模糊"
 
-#: src/pages/primitives.tsx:243
+#: src/pages/primitives.tsx:356
 msgid "九宫格填充模式"
 msgstr "九宫格填充模式"
 
@@ -462,7 +466,7 @@ msgstr "停止表情后回到默认表情，动作不受影响。"
 msgid "全屏"
 msgstr "全屏"
 
-#: src/pages/backdrops.tsx:248
+#: src/pages/backdrops.tsx:253
 msgid "关闭效果"
 msgstr "关闭效果"
 
@@ -567,6 +571,10 @@ msgstr "动画与事件"
 msgid "包围盒"
 msgstr "包围盒"
 
+#: src/pages/primitives.tsx:230
+msgid "单行超宽省略"
+msgstr "单行超宽省略"
+
 #: src/pages/filters.tsx:37
 msgid "原始对照 Original"
 msgstr "原始对照 Original"
@@ -629,7 +637,7 @@ msgstr "变换与测量"
 msgid "变换后的候选窗位置"
 msgstr "变换后的候选窗位置"
 
-#: src/pages/primitives.tsx:341
+#: src/pages/primitives.tsx:454
 msgid "只有落在 440×260 视口内的内容会被绘制。"
 msgstr "只有落在 440×260 视口内的内容会被绘制。"
 
@@ -657,7 +665,7 @@ msgstr "右"
 msgid "右对齐"
 msgstr "右对齐"
 
-#: src/pages/primitives.tsx:246
+#: src/pages/primitives.tsx:359
 msgid "同一张源图，targetWidth 300 / targetHeight 150：repeat 与 mirror 保持图案原始尺寸平铺，blank 不绘制中心。"
 msgstr "同一张源图，targetWidth 300 / targetHeight 150：repeat 与 mirror 保持图案原始尺寸平铺，blank 不绘制中心。"
 
@@ -706,7 +714,7 @@ msgstr "圆角 Clip 内命中次数：{innerHits}"
 msgid "圆角 SDF 命中次数：{hits}"
 msgstr "圆角 SDF 命中次数：{hits}"
 
-#: src/pages/backdrops.tsx:254
+#: src/pages/backdrops.tsx:259
 msgid "圆角样式"
 msgstr "圆角样式"
 
@@ -714,11 +722,11 @@ msgstr "圆角样式"
 msgid "圆角毛玻璃、边缘外扩采样与液态玻璃折射效果。"
 msgstr "圆角毛玻璃、边缘外扩采样与液态玻璃折射效果。"
 
-#: src/pages/backdrops.tsx:413
+#: src/pages/backdrops.tsx:440
 msgid "圆角毛玻璃效果"
 msgstr "圆角毛玻璃效果"
 
-#: src/pages/backdrops.tsx:420
+#: src/pages/backdrops.tsx:447
 msgid "圆角背景模糊"
 msgstr "圆角背景模糊"
 
@@ -766,7 +774,7 @@ msgstr "外层 VBox"
 msgid "外层容器：crosshair"
 msgstr "外层容器：crosshair"
 
-#: src/pages/backdrops.tsx:425
+#: src/pages/backdrops.tsx:452
 msgid "外扩 {capturePadding} px"
 msgstr "外扩 {capturePadding} px"
 
@@ -786,11 +794,15 @@ msgstr "多行 TextArea"
 msgid "多行文本与长文本滚动"
 msgstr "多行文本与长文本滚动"
 
+#: src/pages/primitives.tsx:247
+msgid "多行限行省略（最多 2 行）"
+msgstr "多行限行省略（最多 2 行）"
+
 #: src/pages/primitives.tsx:25
 msgid "完善的排版、富文本渲染，可交互区。"
 msgstr "完善的排版、富文本渲染，可交互区。"
 
-#: src/pages/primitives.tsx:212
+#: src/pages/primitives.tsx:325
 msgid "完整原图 250x240"
 msgstr "完整原图 250x240"
 
@@ -834,6 +846,10 @@ msgstr "尚未调用"
 msgid "就绪"
 msgstr "就绪"
 
+#: src/pages/primitives.tsx:214
+msgid "展开"
+msgstr "展开"
+
 #: src/pages/primitives.tsx:45
 msgid "展示"
 msgstr "展示"
@@ -862,7 +878,7 @@ msgstr "已抬升（点击复位）"
 msgid "已点击 {pressCount} 次"
 msgstr "已点击 {pressCount} 次"
 
-#: src/pages/backdrops.tsx:434
+#: src/pages/backdrops.tsx:460
 msgid "已点击玻璃本体 {hitCount} 次（圆角外透明区域不响应点击）"
 msgstr "已点击玻璃本体 {hitCount} 次（圆角外透明区域不响应点击）"
 
@@ -874,7 +890,7 @@ msgstr "布局"
 msgid "常态按钮"
 msgstr "常态按钮"
 
-#: src/pages/backdrops.tsx:248
+#: src/pages/backdrops.tsx:253
 msgid "开启效果"
 msgstr "开启效果"
 
@@ -940,11 +956,11 @@ msgstr "手动时间控制"
 msgid "把骨架与图集放到 assets/spine/（如 spineboy.json、spineboy.atlas 与页图），把插件二进制放到引擎可执行文件旁或设置 MOYU_SPINE_PLUGIN。素材与插件都不进仓库。"
 msgstr "把骨架与图集放到 assets/spine/（如 spineboy.json、spineboy.atlas 与页图），把插件二进制放到引擎可执行文件旁或设置 MOYU_SPINE_PLUGIN。素材与插件都不进仓库。"
 
-#: src/pages/backdrops.tsx:383
+#: src/pages/backdrops.tsx:414
 msgid "折射与光影"
 msgstr "折射与光影"
 
-#: src/pages/backdrops.tsx:320
+#: src/pages/backdrops.tsx:326
 msgid "拖动外扩采样可对比边缘过渡，点击玻璃本体可测试圆角点击区域。"
 msgstr "拖动外扩采样可对比边缘过渡，点击玻璃本体可测试圆角点击区域。"
 
@@ -961,7 +977,7 @@ msgstr "按钮只发送 prepare；perform 由 onPrepared 触发，onFinished 解
 msgid "接入诊断"
 msgstr "接入诊断"
 
-#: src/pages/backdrops.tsx:226
+#: src/pages/backdrops.tsx:231
 #: src/pages/raw-shaders.tsx:122
 #: src/pages/shader-transitions.tsx:73
 msgid "控制台"
@@ -996,11 +1012,19 @@ msgstr "播放转场"
 msgid "支持任意位置光标、选区、拖拽、双击选词、三击选行、剪贴板、撤销/重做、键盘导航和中文输入法候选窗。"
 msgstr "支持任意位置光标、选区、拖拽、双击选词、三击选行、剪贴板、撤销/重做、键盘导航和中文输入法候选窗。"
 
+#: src/pages/primitives.tsx:225
+msgid "支持单行超宽、多行限行与定高省略，并可在行尾预留位置放置交互控件。"
+msgstr "支持单行超宽、多行限行与定高省略，并可在行尾预留位置放置交互控件。"
+
+#: src/pages/primitives.tsx:214
+msgid "收起"
+msgstr "收起"
+
 #: src/pages/spine.tsx:614
 msgid "放置说明"
 msgstr "放置说明"
 
-#: src/pages/backdrops.tsx:319
+#: src/pages/backdrops.tsx:325
 msgid "效果预览"
 msgstr "效果预览"
 
@@ -1070,11 +1094,11 @@ msgstr "未配置状态的回退"
 msgid "末语 Gallery"
 msgstr "末语 Gallery"
 
-#: src/pages/backdrops.tsx:229
+#: src/pages/backdrops.tsx:234
 msgid "材质样式"
 msgstr "材质样式"
 
-#: src/pages/backdrops.tsx:235
+#: src/pages/backdrops.tsx:240
 msgid "标准毛玻璃"
 msgstr "标准毛玻璃"
 
@@ -1104,7 +1128,7 @@ msgstr "模型放置"
 msgid "模糊 Blur"
 msgstr "模糊 Blur"
 
-#: src/pages/backdrops.tsx:273
+#: src/pages/backdrops.tsx:278
 msgid "模糊半径"
 msgstr "模糊半径"
 
@@ -1120,19 +1144,19 @@ msgstr "正常：插件已加载，模型已就绪。"
 msgid "每单位像素"
 msgstr "每单位像素"
 
-#: src/pages/primitives.tsx:324
+#: src/pages/primitives.tsx:437
 msgid "浅灰"
 msgstr "浅灰"
 
-#: src/gallery.tsx:322
+#: src/gallery.tsx:318
 msgid "浅色"
 msgstr "浅色"
 
-#: src/pages/backdrops.tsx:234
+#: src/pages/backdrops.tsx:239
 msgid "液态玻璃"
 msgstr "液态玻璃"
 
-#: src/pages/backdrops.tsx:413
+#: src/pages/backdrops.tsx:440
 msgid "液态玻璃效果"
 msgstr "液态玻璃效果"
 
@@ -1152,7 +1176,7 @@ msgstr "淡出 FADE OUT"
 msgid "淡出轨道 0"
 msgstr "淡出轨道 0"
 
-#: src/gallery.tsx:323
+#: src/gallery.tsx:318
 msgid "深色"
 msgstr "深色"
 
@@ -1201,7 +1225,7 @@ msgstr "演出验证"
 msgid "灰度 Grayscale"
 msgstr "灰度 Grayscale"
 
-#: src/pages/backdrops.tsx:426
+#: src/pages/backdrops.tsx:453
 msgid "点击 {hitCount} 次"
 msgstr "点击 {hitCount} 次"
 
@@ -1231,7 +1255,7 @@ msgstr "点击即在本轨替换；需要排队时用下方按钮。"
 msgid "点击反馈"
 msgstr "点击反馈"
 
-#: src/pages/primitives.tsx:304
+#: src/pages/primitives.tsx:417
 msgid "点击圆环四角的透明区域：左侧 alphaHitTest 命中底板，右侧默认只按矩形判定，始终命中圆环。"
 msgstr "点击圆环四角的透明区域：左侧 alphaHitTest 命中底板，右侧默认只按矩形判定，始终命中圆环。"
 
@@ -1381,11 +1405,11 @@ msgid "精细调校"
 msgstr "精细调校"
 
 #. placeholder {0}: systemAppearance.accentColor
-#: src/gallery.tsx:365
+#: src/gallery.tsx:357
 msgid "系统强调色 {0}"
 msgstr "系统强调色 {0}"
 
-#: src/gallery.tsx:366
+#: src/gallery.tsx:357
 msgid "系统强调色 未知"
 msgstr "系统强调色 未知"
 
@@ -1397,7 +1421,7 @@ msgstr "系统指针"
 msgid "纯色 / 线性渐变 / 径向渐变（最多 4 停靠点）、四角独立圆角与自动包裹子节点尺寸。"
 msgstr "纯色 / 线性渐变 / 径向渐变（最多 4 停靠点）、四角独立圆角与自动包裹子节点尺寸。"
 
-#: src/pages/backdrops.tsx:259
+#: src/pages/backdrops.tsx:264
 msgid "统一圆角"
 msgstr "统一圆角"
 
@@ -1409,11 +1433,11 @@ msgstr "编号即 motion3.json 索引；优先级 Normal。"
 msgid "背景目标 BACKDROP"
 msgstr "背景目标 BACKDROP"
 
-#: src/pages/backdrops.tsx:261
+#: src/pages/backdrops.tsx:266
 msgid "胶囊圆角"
 msgstr "胶囊圆角"
 
-#: src/gallery.tsx:320
+#: src/gallery.tsx:318
 msgid "自动"
 msgstr "自动"
 
@@ -1437,7 +1461,7 @@ msgstr "自定义鼠标指针"
 msgid "自适应气泡角"
 msgstr "自适应气泡角"
 
-#: src/pages/backdrops.tsx:284
+#: src/pages/backdrops.tsx:289
 msgid "色彩饱和度"
 msgstr "色彩饱和度"
 
@@ -1449,12 +1473,16 @@ msgstr "色相旋转 Hue Rotate"
 msgid "节点的 cursor 属性按状态选用图片，未单独配置的状态使用 default；hotspot 是图片中响应指针的位置，按图片像素指定，箭头为 (1, 1)，手势 (14, 3)，其余均为 (16, 16)。最后一格演示子节点继承父容器的指针。"
 msgstr "节点的 cursor 属性按状态选用图片，未单独配置的状态使用 default；hotspot 是图片中响应指针的位置，按图片像素指定，箭头为 (1, 1)，手势 (14, 3)，其余均为 (16, 16)。最后一格演示子节点继承父容器的指针。"
 
+#: src/pages/primitives.tsx:265
+msgid "行尾预留空间 · 展开 / 收起"
+msgstr "行尾预留空间 · 展开 / 收起"
+
 #: src/pages/live2d.tsx:664
 #: src/pages/live2d.tsx:817
 msgid "表情"
 msgstr "表情"
 
-#: src/pages/primitives.tsx:343
+#: src/pages/primitives.tsx:456
 msgid "被裁剪的内容"
 msgstr "被裁剪的内容"
 
@@ -1486,7 +1514,7 @@ msgstr "请输入内容"
 msgid "请输入多行内容"
 msgstr "请输入多行内容"
 
-#: src/pages/backdrops.tsx:226
+#: src/pages/backdrops.tsx:231
 msgid "调整材质样式、圆角与背景滤镜参数。"
 msgstr "调整材质样式、圆角与背景滤镜参数。"
 
@@ -1502,15 +1530,15 @@ msgstr "轨道宽度可随面板收窄。"
 msgid "转场画面"
 msgstr "转场画面"
 
-#: src/pages/backdrops.tsx:295
+#: src/pages/backdrops.tsx:300
 msgid "边缘外扩采样"
 msgstr "边缘外扩采样"
 
-#: src/pages/backdrops.tsx:420
+#: src/pages/backdrops.tsx:447
 msgid "边缘折射与高光"
 msgstr "边缘折射与高光"
 
-#: src/pages/backdrops.tsx:306
+#: src/pages/backdrops.tsx:311
 msgid "边缘折射强度"
 msgstr "边缘折射强度"
 
@@ -1530,7 +1558,7 @@ msgstr "这是一段很长很长的单行文本，用于验证水平滚动跟随
 msgid "这段交互文本"
 msgstr "这段交互文本"
 
-#: src/pages/primitives.tsx:345
+#: src/pages/primitives.tsx:458
 msgid "这段文字超出了裁剪区域的右边界和下边界，超出的部分不会显示。"
 msgstr "这段文字超出了裁剪区域的右边界和下边界，超出的部分不会显示。"
 
@@ -1666,7 +1694,7 @@ msgstr "饱和度 Saturation"
 msgid "骨架"
 msgstr "骨架"
 
-#: src/pages/primitives.tsx:308
+#: src/pages/primitives.tsx:421
 msgid "默认（矩形判定）"
 msgstr "默认（矩形判定）"
 

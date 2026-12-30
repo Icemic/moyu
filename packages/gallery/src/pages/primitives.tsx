@@ -197,6 +197,119 @@ function TextPrintingPanel() {
   );
 }
 
+function TextEllipsisPanel() {
+  const { t } = useLingui();
+  const [expanded, setExpanded] = useState(false);
+  const [blockLayout, setBlockLayout] = useState<{
+    height: number;
+    marker?: { right: number; top: number };
+  }>({ height: 0 });
+
+  // This sample copy intentionally stays in original text and is excluded from i18n.
+  const sample =
+    '入夜后，灯塔的光扫过海面。码头上只剩最后一艘渡船，船长正招呼旅客登船。远处的钟声响起，岸上的灯一盏接一盏地熄灭了。海风吹过木质栈桥，缆绳轻轻摩擦着柱子，等待启航的最后一刻。';
+  const boxWidth = 660;
+  const collapsedHeight = 72;
+  const blockOffset = 72;
+  const toggleLabel = expanded ? t`收起` : t`展开`;
+  const marker = blockLayout.marker;
+  const blockProps = expanded
+    ? {}
+    : { boxHeight: collapsedHeight, blockEllipsis: { text: '……', offset: blockOffset } };
+
+  return (
+    <Panel
+      title={t`Text 文本省略`}
+      width={1504}
+      height={368}
+      note={t`支持单行超宽、多行限行与定高省略，并可在行尾预留位置放置交互控件。`}
+    >
+      <hbox gap={40}>
+        <vbox gap={18}>
+          <vbox gap={8}>
+            <text {...TEXT.caption} text={t`单行超宽省略`} />
+            <sprite {...chipSprite(COLOR.panelTint)} targetWidth={700} targetHeight={60}>
+              <text
+                text={sample}
+                x={20}
+                y={14}
+                fontSize={22}
+                lineHeight={1.5}
+                boxWidth={boxWidth}
+                textWrap="no-wrap"
+                inlineEllipsis="……"
+                fillColor={COLOR.text}
+              />
+            </sprite>
+          </vbox>
+
+          <vbox gap={8}>
+            <text {...TEXT.caption} text={t`多行限行省略（最多 2 行）`} />
+            <sprite {...chipSprite(COLOR.panelTint)} targetWidth={700} targetHeight={96}>
+              <text
+                text={sample}
+                x={20}
+                y={14}
+                fontSize={22}
+                lineHeight={1.5}
+                boxWidth={boxWidth}
+                maxLines={2}
+                blockEllipsis="……"
+                fillColor={COLOR.text}
+              />
+            </sprite>
+          </vbox>
+        </vbox>
+
+        <vbox gap={8}>
+          <text {...TEXT.caption} text={t`行尾预留空间 · 展开 / 收起`} />
+          <sprite {...chipSprite(COLOR.panelTint)} targetWidth={700} targetHeight={expanded ? 200 : 100}>
+            <container x={20} y={14}>
+              <text
+                text={sample}
+                fontSize={22}
+                lineHeight={1.5}
+                boxWidth={boxWidth}
+                {...blockProps}
+                fillColor={COLOR.text}
+                onTextLayout={(event) => {
+                  const first = event.ellipses[0];
+                  const nextMarker = first ? { right: first.rect.right, top: first.rect.top } : undefined;
+                  setBlockLayout((prev) => {
+                    const prevMarker = prev.marker;
+                    const sameMarker =
+                      prevMarker?.right === nextMarker?.right && prevMarker?.top === nextMarker?.top;
+                    if (prev.height === event.height && sameMarker) {
+                      return prev;
+                    }
+                    return { height: event.height, marker: nextMarker };
+                  });
+                }}
+              />
+              {expanded || marker ? (
+                <text
+                  text={toggleLabel}
+                  fontSize={22}
+                  lineHeight={1.5}
+                  fillColor={COLOR.accent}
+                  x={expanded ? 0 : marker!.right + 12}
+                  y={expanded ? blockLayout.height + 6 : marker!.top}
+                  interactive
+                  cursor="pointer"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setExpanded((value) => !value);
+                  }}
+                />
+              ) : null}
+            </container>
+          </sprite>
+        </vbox>
+      </hbox>
+    </Panel>
+  );
+}
+
 function SpritePanel() {
   const { t } = useLingui();
 
@@ -362,6 +475,7 @@ export function PrimitivesPage() {
           <TransformPanel />
         </hbox>
         <TextPrintingPanel />
+        <TextEllipsisPanel />
         <hbox gap={32}>
           <SpritePanel />
         </hbox>

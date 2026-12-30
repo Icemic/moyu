@@ -48,11 +48,11 @@ msgstr "(default)"
 msgid "[16, 16, 0, 0] 零离屏封面"
 msgstr "[16, 16, 0, 0] zero-offscreen cover"
 
-#: src/pages/backdrops.tsx:280
+#: src/pages/backdrops.tsx:285
 msgid "{blurRadius} px"
 msgstr "{blurRadius} px"
 
-#: src/pages/backdrops.tsx:302
+#: src/pages/backdrops.tsx:307
 msgid "{capturePadding} px"
 msgstr "{capturePadding} px"
 
@@ -116,11 +116,11 @@ msgstr "Manual tests for Achievements and the Steamworks API."
 msgid "Achievement 页面显示的数值进度来自后台绑定的 Stat，写入后需要 StoreStats。"
 msgstr "Numeric progress shown on the Achievement page comes from a backend-bound Stat; call StoreStats after writing it."
 
-#: src/pages/primitives.tsx:307
+#: src/pages/primitives.tsx:420
 msgid "alphaHitTest 开启"
 msgstr "alphaHitTest on"
 
-#: src/pages/primitives.tsx:318
+#: src/pages/primitives.tsx:431
 msgid "Animation 帧动画"
 msgstr "Animation frames"
 
@@ -128,7 +128,7 @@ msgstr "Animation frames"
 msgid "API name 来自 App ID 480 的真实后台配置。"
 msgstr "API names come from the actual backend configuration for App ID 480."
 
-#: src/pages/primitives.tsx:318
+#: src/pages/primitives.tsx:431
 msgid "APNG 格式帧动画；tint 同样作用于动画帧。"
 msgstr "APNG frame animation; tint also applies to animation frames."
 
@@ -136,11 +136,11 @@ msgstr "APNG frame animation; tint also applies to animation frames."
 msgid "App 480 没有可确认的 Timeline 与 float stat 配置，因此不伪造成功参数。"
 msgstr "App 480 has no confirmed Timeline or float stat configuration, so no fake success parameters are used."
 
-#: src/pages/primitives.tsx:208
+#: src/pages/primitives.tsx:321
 msgid "area 裁剪源图区域；nineslice 保持边角不变形地拉伸。"
 msgstr "area crops the source image; nineslice stretches without distorting corners and edges."
 
-#: src/pages/primitives.tsx:217
+#: src/pages/primitives.tsx:330
 msgid "area：从中间截取"
 msgstr "area: crop from the center"
 
@@ -172,7 +172,7 @@ msgstr "Button, Checkbox, Radio, Select, Slider, and ScrollView."
 msgid "Checkbox 勾选框"
 msgstr "Checkbox"
 
-#: src/pages/primitives.tsx:341
+#: src/pages/primitives.tsx:454
 msgid "Clip 裁剪"
 msgstr "Clip"
 
@@ -321,7 +321,7 @@ msgstr "Spine (desktop only)"
 msgid "Spring 动画"
 msgstr "Spring animation"
 
-#: src/pages/primitives.tsx:301
+#: src/pages/primitives.tsx:414
 msgid "Sprite 像素级命中"
 msgstr "Sprite pixel hit testing"
 
@@ -329,7 +329,7 @@ msgstr "Sprite pixel hit testing"
 msgid "Sprite 四角圆角与 Clip 离屏圆角裁剪"
 msgstr "Sprite 4-corner radius & Clip offscreen rounded mask"
 
-#: src/pages/primitives.tsx:205
+#: src/pages/primitives.tsx:318
 msgid "Sprite 精灵"
 msgstr "Sprite"
 
@@ -353,11 +353,15 @@ msgstr "Text printing"
 msgid "Text 文本样式"
 msgstr "Text styling"
 
+#: src/pages/primitives.tsx:222
+msgid "Text 文本省略"
+msgstr "Text ellipsis"
+
 #: src/pages/input.tsx:127
 msgid "TextArea 支持 Enter 换行、软换行、跨行选区与垂直滚动；单行输入框应水平滚动保持光标可见。"
 msgstr "TextArea supports Enter newlines, soft wrap, multi-line selection, and vertical scrolling; single-line input scrolls horizontally to keep the caret visible."
 
-#: src/pages/primitives.tsx:330
+#: src/pages/primitives.tsx:443
 msgid "tint 金色"
 msgstr "gold tint"
 
@@ -402,7 +406,7 @@ msgstr "Next state: {0}"
 msgid "下拉列表展开时会覆盖下方内容（zIndex）。"
 msgstr "When expanded, the dropdown list overlays content below it (zIndex)."
 
-#: src/pages/backdrops.tsx:260
+#: src/pages/backdrops.tsx:265
 msgid "不对称圆角"
 msgstr "Asymmetric"
 
@@ -410,11 +414,11 @@ msgstr "Asymmetric"
 msgid "中心"
 msgstr "center"
 
-#: src/pages/primitives.tsx:222
+#: src/pages/primitives.tsx:335
 msgid "九宫格：圆角与描边不随拉伸变形，线条不模糊"
 msgstr "Nine-slice: rounded corners and borders do not distort or blur when stretched"
 
-#: src/pages/primitives.tsx:243
+#: src/pages/primitives.tsx:356
 msgid "九宫格填充模式"
 msgstr "Nine-slice fill modes"
 
@@ -462,7 +466,7 @@ msgstr "Stopping an expression returns to the default one and leaves motions alo
 msgid "全屏"
 msgstr "Fullscreen"
 
-#: src/pages/backdrops.tsx:248
+#: src/pages/backdrops.tsx:253
 msgid "关闭效果"
 msgstr "Turn off"
 
@@ -567,6 +571,10 @@ msgstr "Animation and events"
 msgid "包围盒"
 msgstr "Bounding boxes"
 
+#: src/pages/primitives.tsx:230
+msgid "单行超宽省略"
+msgstr "Single-line ellipsis"
+
 #: src/pages/filters.tsx:37
 msgid "原始对照 Original"
 msgstr "Original"
@@ -629,7 +637,7 @@ msgstr "Transforms and measurement"
 msgid "变换后的候选窗位置"
 msgstr "Candidate window position after transforms"
 
-#: src/pages/primitives.tsx:341
+#: src/pages/primitives.tsx:454
 msgid "只有落在 440×260 视口内的内容会被绘制。"
 msgstr "Only content within the 440×260 viewport is drawn."
 
@@ -657,7 +665,7 @@ msgstr "Right"
 msgid "右对齐"
 msgstr "Align right"
 
-#: src/pages/primitives.tsx:246
+#: src/pages/primitives.tsx:359
 msgid "同一张源图，targetWidth 300 / targetHeight 150：repeat 与 mirror 保持图案原始尺寸平铺，blank 不绘制中心。"
 msgstr "One source image at targetWidth 300 / targetHeight 150: repeat and mirror tile the pattern at its natural size, blank leaves the center undrawn."
 
@@ -706,7 +714,7 @@ msgstr "Hits inside rounded Clip: {innerHits}"
 msgid "圆角 SDF 命中次数：{hits}"
 msgstr "Rounded SDF hits: {hits}"
 
-#: src/pages/backdrops.tsx:254
+#: src/pages/backdrops.tsx:259
 msgid "圆角样式"
 msgstr "Corner style"
 
@@ -714,11 +722,11 @@ msgstr "Corner style"
 msgid "圆角毛玻璃、边缘外扩采样与液态玻璃折射效果。"
 msgstr "Rounded frosted glass, edge padding, and Liquid Glass refraction."
 
-#: src/pages/backdrops.tsx:413
+#: src/pages/backdrops.tsx:440
 msgid "圆角毛玻璃效果"
 msgstr "Frosted glass"
 
-#: src/pages/backdrops.tsx:420
+#: src/pages/backdrops.tsx:447
 msgid "圆角背景模糊"
 msgstr "Rounded blur"
 
@@ -766,7 +774,7 @@ msgstr "Outer VBox"
 msgid "外层容器：crosshair"
 msgstr "outer container: crosshair"
 
-#: src/pages/backdrops.tsx:425
+#: src/pages/backdrops.tsx:452
 msgid "外扩 {capturePadding} px"
 msgstr "Padding {capturePadding} px"
 
@@ -786,11 +794,15 @@ msgstr "Multi-line TextArea"
 msgid "多行文本与长文本滚动"
 msgstr "Multi-line & long-text scrolling"
 
+#: src/pages/primitives.tsx:247
+msgid "多行限行省略（最多 2 行）"
+msgstr "Multi-line ellipsis (max 2 lines)"
+
 #: src/pages/primitives.tsx:25
 msgid "完善的排版、富文本渲染，可交互区。"
 msgstr "Refined typography, rich text rendering, and interactive regions."
 
-#: src/pages/primitives.tsx:212
+#: src/pages/primitives.tsx:325
 msgid "完整原图 250x240"
 msgstr "Full source image 250x240"
 
@@ -834,6 +846,10 @@ msgstr "Not called yet"
 msgid "就绪"
 msgstr "Ready"
 
+#: src/pages/primitives.tsx:214
+msgid "展开"
+msgstr "Expand"
+
 #: src/pages/primitives.tsx:45
 msgid "展示"
 msgstr "Display"
@@ -862,7 +878,7 @@ msgstr "Elevated (click to reset)"
 msgid "已点击 {pressCount} 次"
 msgstr "Clicked {pressCount} times"
 
-#: src/pages/backdrops.tsx:434
+#: src/pages/backdrops.tsx:460
 msgid "已点击玻璃本体 {hitCount} 次（圆角外透明区域不响应点击）"
 msgstr "Glass clicked {hitCount} times (transparent corners ignore clicks)"
 
@@ -874,7 +890,7 @@ msgstr "Layout"
 msgid "常态按钮"
 msgstr "Default button"
 
-#: src/pages/backdrops.tsx:248
+#: src/pages/backdrops.tsx:253
 msgid "开启效果"
 msgstr "Turn on"
 
@@ -940,11 +956,11 @@ msgstr "Manual time control"
 msgid "把骨架与图集放到 assets/spine/（如 spineboy.json、spineboy.atlas 与页图），把插件二进制放到引擎可执行文件旁或设置 MOYU_SPINE_PLUGIN。素材与插件都不进仓库。"
 msgstr "Put the skeleton and atlas under assets/spine/ (for example spineboy.json, spineboy.atlas and the page images), then put the plugin binary next to the engine executable or set MOYU_SPINE_PLUGIN. Neither the samples nor the plugin are committed."
 
-#: src/pages/backdrops.tsx:383
+#: src/pages/backdrops.tsx:414
 msgid "折射与光影"
 msgstr "Light & Optics"
 
-#: src/pages/backdrops.tsx:320
+#: src/pages/backdrops.tsx:326
 msgid "拖动外扩采样可对比边缘过渡，点击玻璃本体可测试圆角点击区域。"
 msgstr "Adjust edge padding to compare borders; click the glass to test corner hit areas."
 
@@ -961,7 +977,7 @@ msgstr "The button only sends prepare; onPrepared triggers perform, and onFinish
 msgid "接入诊断"
 msgstr "Diagnostics"
 
-#: src/pages/backdrops.tsx:226
+#: src/pages/backdrops.tsx:231
 #: src/pages/raw-shaders.tsx:122
 #: src/pages/shader-transitions.tsx:73
 msgid "控制台"
@@ -996,11 +1012,19 @@ msgstr "Play transition"
 msgid "支持任意位置光标、选区、拖拽、双击选词、三击选行、剪贴板、撤销/重做、键盘导航和中文输入法候选窗。"
 msgstr "Supports arbitrary caret placement, selection, drag, double-click word / triple-click line selection, clipboard, undo/redo, keyboard navigation, and Chinese IME candidate window."
 
+#: src/pages/primitives.tsx:225
+msgid "支持单行超宽、多行限行与定高省略，并可在行尾预留位置放置交互控件。"
+msgstr "Supports single-line, max-line, and fixed-height ellipsis, with optional trailing space for interactive controls."
+
+#: src/pages/primitives.tsx:214
+msgid "收起"
+msgstr "Collapse"
+
 #: src/pages/spine.tsx:614
 msgid "放置说明"
 msgstr "Asset placement"
 
-#: src/pages/backdrops.tsx:319
+#: src/pages/backdrops.tsx:325
 msgid "效果预览"
 msgstr "Preview"
 
@@ -1070,11 +1094,11 @@ msgstr "fallback for unconfigured states"
 msgid "末语 Gallery"
 msgstr "Moyu Gallery"
 
-#: src/pages/backdrops.tsx:229
+#: src/pages/backdrops.tsx:234
 msgid "材质样式"
 msgstr "Material"
 
-#: src/pages/backdrops.tsx:235
+#: src/pages/backdrops.tsx:240
 msgid "标准毛玻璃"
 msgstr "Frosted glass"
 
@@ -1104,7 +1128,7 @@ msgstr "Model placement"
 msgid "模糊 Blur"
 msgstr "Blur"
 
-#: src/pages/backdrops.tsx:273
+#: src/pages/backdrops.tsx:278
 msgid "模糊半径"
 msgstr "Blur radius"
 
@@ -1120,19 +1144,19 @@ msgstr "OK: the plugin is loaded and the model is ready."
 msgid "每单位像素"
 msgstr "Pixels per unit"
 
-#: src/pages/primitives.tsx:324
+#: src/pages/primitives.tsx:437
 msgid "浅灰"
 msgstr "Silver"
 
-#: src/gallery.tsx:322
+#: src/gallery.tsx:318
 msgid "浅色"
 msgstr "Light"
 
-#: src/pages/backdrops.tsx:234
+#: src/pages/backdrops.tsx:239
 msgid "液态玻璃"
 msgstr "Liquid Glass"
 
-#: src/pages/backdrops.tsx:413
+#: src/pages/backdrops.tsx:440
 msgid "液态玻璃效果"
 msgstr "Liquid Glass"
 
@@ -1152,7 +1176,7 @@ msgstr "FADE OUT"
 msgid "淡出轨道 0"
 msgstr "Fade out track 0"
 
-#: src/gallery.tsx:323
+#: src/gallery.tsx:318
 msgid "深色"
 msgstr "Dark"
 
@@ -1201,7 +1225,7 @@ msgstr "Playback"
 msgid "灰度 Grayscale"
 msgstr "Grayscale"
 
-#: src/pages/backdrops.tsx:426
+#: src/pages/backdrops.tsx:453
 msgid "点击 {hitCount} 次"
 msgstr "{hitCount} clicks"
 
@@ -1231,7 +1255,7 @@ msgstr "A click replaces whatever runs on the track; use the buttons below to qu
 msgid "点击反馈"
 msgstr "Click feedback"
 
-#: src/pages/primitives.tsx:304
+#: src/pages/primitives.tsx:417
 msgid "点击圆环四角的透明区域：左侧 alphaHitTest 命中底板，右侧默认只按矩形判定，始终命中圆环。"
 msgstr "Click the transparent corners of the ring: on the left alphaHitTest hits the plate underneath, while the default rectangle test always hits the ring."
 
@@ -1381,11 +1405,11 @@ msgid "精细调校"
 msgstr "Tuning"
 
 #. placeholder {0}: systemAppearance.accentColor
-#: src/gallery.tsx:365
+#: src/gallery.tsx:357
 msgid "系统强调色 {0}"
 msgstr "System accent {0}"
 
-#: src/gallery.tsx:366
+#: src/gallery.tsx:357
 msgid "系统强调色 未知"
 msgstr "System accent unavailable"
 
@@ -1397,7 +1421,7 @@ msgstr "System pointers"
 msgid "纯色 / 线性渐变 / 径向渐变（最多 4 停靠点）、四角独立圆角与自动包裹子节点尺寸。"
 msgstr "Solid / linear / radial gradients (up to 4 stops), per-corner radii, and auto-wrapping child bounds."
 
-#: src/pages/backdrops.tsx:259
+#: src/pages/backdrops.tsx:264
 msgid "统一圆角"
 msgstr "Uniform"
 
@@ -1409,11 +1433,11 @@ msgstr "The number is the index in motion3.json; priority stays Normal."
 msgid "背景目标 BACKDROP"
 msgstr "BACKDROP target"
 
-#: src/pages/backdrops.tsx:261
+#: src/pages/backdrops.tsx:266
 msgid "胶囊圆角"
 msgstr "Pill"
 
-#: src/gallery.tsx:320
+#: src/gallery.tsx:318
 msgid "自动"
 msgstr "Auto"
 
@@ -1437,7 +1461,7 @@ msgstr "Custom mouse pointers"
 msgid "自适应气泡角"
 msgstr "Auto-sizing speech bubble"
 
-#: src/pages/backdrops.tsx:284
+#: src/pages/backdrops.tsx:289
 msgid "色彩饱和度"
 msgstr "Saturation"
 
@@ -1449,12 +1473,16 @@ msgstr "Hue Rotate"
 msgid "节点的 cursor 属性按状态选用图片，未单独配置的状态使用 default；hotspot 是图片中响应指针的位置，按图片像素指定，箭头为 (1, 1)，手势 (14, 3)，其余均为 (16, 16)。最后一格演示子节点继承父容器的指针。"
 msgstr "The cursor property of a node selects an image per state, and any state without its own image uses default. hotspot is the pixel in the image that responds to the pointer, given in image pixels: (1, 1) for the arrow, (14, 3) for the hand, (16, 16) for the rest. The last chip shows a child inheriting the container cursor."
 
+#: src/pages/primitives.tsx:265
+msgid "行尾预留空间 · 展开 / 收起"
+msgstr "Trailing space · Expand / Collapse"
+
 #: src/pages/live2d.tsx:664
 #: src/pages/live2d.tsx:817
 msgid "表情"
 msgstr "Expressions"
 
-#: src/pages/primitives.tsx:343
+#: src/pages/primitives.tsx:456
 msgid "被裁剪的内容"
 msgstr "Clipped content"
 
@@ -1486,7 +1514,7 @@ msgstr "Enter text"
 msgid "请输入多行内容"
 msgstr "Enter multi-line text"
 
-#: src/pages/backdrops.tsx:226
+#: src/pages/backdrops.tsx:231
 msgid "调整材质样式、圆角与背景滤镜参数。"
 msgstr "Adjust material, corner style, and backdrop settings."
 
@@ -1502,15 +1530,15 @@ msgstr "The track can shrink with the panel."
 msgid "转场画面"
 msgstr "Transition image"
 
-#: src/pages/backdrops.tsx:295
+#: src/pages/backdrops.tsx:300
 msgid "边缘外扩采样"
 msgstr "Edge padding"
 
-#: src/pages/backdrops.tsx:420
+#: src/pages/backdrops.tsx:447
 msgid "边缘折射与高光"
 msgstr "Refraction & sheen"
 
-#: src/pages/backdrops.tsx:306
+#: src/pages/backdrops.tsx:311
 msgid "边缘折射强度"
 msgstr "Refraction"
 
@@ -1530,7 +1558,7 @@ msgstr "This is a very long single-line text used to verify horizontal scroll fo
 msgid "这段交互文本"
 msgstr " this interactive text "
 
-#: src/pages/primitives.tsx:345
+#: src/pages/primitives.tsx:458
 msgid "这段文字超出了裁剪区域的右边界和下边界，超出的部分不会显示。"
 msgstr "This text extends beyond the right and bottom edges of the clipping area; the overflow is not shown."
 
@@ -1666,7 +1694,7 @@ msgstr "Saturation"
 msgid "骨架"
 msgstr "Skeleton"
 
-#: src/pages/primitives.tsx:308
+#: src/pages/primitives.tsx:421
 msgid "默认（矩形判定）"
 msgstr "Default (rectangle test)"
 
