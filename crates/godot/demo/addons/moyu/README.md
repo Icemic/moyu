@@ -17,7 +17,11 @@
 
 当前为实验版本，仅支持官方 **Godot 4.7.2 stable、Windows x86_64、Forward+、主线程 Vulkan、非 XR**。每个游戏进程只能启动一次末语运行时。
 
-### 接入
+### 运行示例
+
+解压 `moyu-godot-*.7z`，在 Godot 项目管理器中导入根目录的 `project.godot`。按 F5 运行 2D 示例，或打开 `scenes/vn_3d.tscn` 后按 F6 运行 3D 示例。点击推进对话，按 P 暂停或恢复，按 Esc 退出。
+
+### 接入已有工程
 
 1. 将 `addons/moyu/` 复制到 Godot 工程并重新打开工程，插件自动加载。
 2. 准备包含 `index.json`、入口脚本和资源的末语运行时工程，在其根目录创建空文件 `.gdignore`。在 **项目设置 → Moyu → General → Project Directory** 填写目录，默认 `res://moyu-project`。被文件面板隐藏时可直接填写路径。
@@ -57,7 +61,11 @@ Moyu for Godot runs Moyu visual novel projects inside Godot through the `MoyuEng
 
 This experimental version supports only official **Godot 4.7.2 stable, Windows x86_64, Forward+, main-thread Vulkan rendering, and non-XR projects**. A game process can start the Moyu runtime only once.
 
-### Setup
+### Run the demo
+
+Extract `moyu-godot-*.7z` and import the top-level `project.godot` in Godot's Project Manager. Press F5 for the 2D demo, or open `scenes/vn_3d.tscn` and press F6 for the 3D demo. Click to advance the dialogue, press P to pause or resume, and Esc to quit.
+
+### Add Moyu to an existing project
 
 1. Copy `addons/moyu/` into your Godot project and reopen it. The extension loads automatically.
 2. Prepare a Moyu runtime project containing `index.json`, the entry script, and assets. Add an empty `.gdignore` file at its root. Set its directory under **Project Settings → Moyu → General → Project Directory**, which defaults to `res://moyu-project`. Enter the path directly if the folder is hidden in the FileSystem dock.
@@ -97,7 +105,11 @@ Moyu for Godot は、`MoyuEngine` ノードを通じて Godot 内で末語のビ
 
 実験版として、公式 **Godot 4.7.2 stable、Windows x86_64、Forward+、メインスレッドでの Vulkan 描画、非 XR プロジェクト**のみをサポートします。末語ランタイムを起動できるのは、ゲームのプロセスごとに一度だけです。
 
-### 導入
+### サンプルの実行
+
+`moyu-godot-*.7z` を展開し、Godot のプロジェクトマネージャーでルートの `project.godot` をインポートします。F5 で 2D サンプルを実行できます。3D サンプルは `scenes/vn_3d.tscn` を開いて F6 で実行します。クリックで会話を進め、P で一時停止・再開、Esc で終了します。
+
+### 既存のプロジェクトへの導入
 
 1. `addons/moyu/` を Godot プロジェクトにコピーし、プロジェクトを開き直します。拡張機能は自動的に読み込まれます。
 2. `index.json`、エントリースクリプト、アセットを含む末語の実行用プロジェクトを用意し、ルートに空の `.gdignore` ファイルを作成します。**プロジェクト設定 → Moyu → General → Project Directory** にディレクトリを指定します。既定値は `res://moyu-project` です。ファイルシステムドックに表示されない場合は、パスを直接入力してください。

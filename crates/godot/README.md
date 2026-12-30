@@ -48,7 +48,7 @@ Godot 持有 Vulkan 实例、设备、队列和输出图像。扩展通过 `wgpu
 
 ## 构建与验证
 
-从仓库根目录执行。示例需要 PowerShell 7、官方 Godot 可执行文件和字体 `assets/fonts/SourceHanSansSC-Regular.otf`。Godot 放在 `crates/godot/tools/godot/`，或通过脚本的 `-GodotExe` 指定。
+从仓库根目录执行。示例需要 PowerShell 7 和官方 Godot 可执行文件。使用 Git LFS 检出示例图片及 `packages/gallery/assets/fonts/SourceHanSansCN-VF.otf`。Godot 放在 `crates/godot/tools/godot/`，或通过脚本的 `-GodotExe` 指定。
 
 ```powershell
 cargo build --locked -p moyu_godot
@@ -59,15 +59,21 @@ pwsh -File crates/godot/scripts/selfcheck.ps1
 pwsh -File crates/godot/scripts/selfcheck.ps1 -GpuValidation
 ```
 
-运行脚本构建并部署 Debug DLL，复制示例字体。自检固定使用内置工程，`-GpuValidation` 需要 Vulkan SDK 验证层。
+运行脚本构建并部署 Debug DLL，复制 Gallery 字体及其许可证。自检固定使用内置工程，`-GpuValidation` 需要 Vulkan SDK 验证层。
 
-准备分发目录时执行以下命令。它会将 Release DLL 与许可证部署到 `demo/addons/moyu/`，该目录可直接打包为插件。
+本地验证 Release 库时，执行以下命令更新示例工程：
 
 ```powershell
 pwsh -File crates/godot/scripts/prepare-demo.ps1 -Release
 ```
 
-编辑器、Debug 导出和 Release 导出共用分发库。开发脚本会替换示例目录中的 DLL，构建前须关闭使用该文件的进程。
+开发脚本会替换示例目录中的 DLL，构建前须关闭使用该文件的进程。
+
+## 插件分发
+
+[Release 工作流](../../.github/workflows/release.yml)在支持的平台上同时编译 `moyu` 和 `moyu_godot`。`package-godot` 汇集各平台的 Release 库，按 `moyu.gdextension` 检查库文件，将示例工程、插件、三语说明、字体和许可证打成一个 7z 包。编辑器、Debug 导出和 Release 导出共用同一份平台库。
+
+`main` 对应 `moyu-godot-dev.7z`，`v*` 标签对应 `moyu-godot-<版本号>.7z`（去掉前缀 `v`）。构建或打包失败会阻止 GitHub Release 和 R2 发布。插件包只上传到 GitHub Release，不写入引擎下载清单。
 
 ## 导出与已知限制
 
