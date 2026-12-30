@@ -12,12 +12,13 @@
 ```powershell
 pwsh -File crates/godot/scripts/run-demo.ps1                          # 2D 场景
 pwsh -File crates/godot/scripts/run-demo.ps1 -Scene vn_3d             # 3D 遮挡场景
-pwsh -File crates/godot/scripts/run-demo.ps1 -Scene vn_2d -SelfCheck  # 自动检查
+pwsh -File crates/godot/scripts/selfcheck.ps1                    # 内部 2D/3D 回归
+pwsh -File crates/godot/scripts/selfcheck.ps1 -GpuValidation      # 开启 Vulkan 验证层
 ```
 
-脚本会构建 cdylib、拷进示例工程、写好 `.godot/extension_list.cfg`（Godot 只读这个文件，不扫描 `*.gdextension`），再以 Forward+ / Vulkan 启动。
+脚本会构建 cdylib、拷进示例工程、写好 `.godot/extension_list.cfg`（Godot 只读这个文件，不扫描 `*.gdextension`），再以 Forward+ / Vulkan 启动。`run-demo.ps1` 是手动运行入口，`selfcheck.ps1` 是仓库内部回归入口，后者只使用内置示例工程，不接受外部项目参数。
 
-自检覆盖：显示（截图并检查画面不是单色）、输入（点击换行）、暂停与恢复（帧数不再增长 / 继续增长）、单实例（第二个节点报错且不启动）、引擎数据落点、退出（剧本要求退出 → 场景退出）。
+2D、3D 场景只展示插件接入，不包含自动化断言。
 
 ## 跑自己的项目
 
@@ -40,8 +41,7 @@ pwsh -File crates/godot/scripts/run-demo.ps1 -Project http://localhost:6023/inde
 
 不加 `-Project` 时跑的是示例仓库自带的 `crates/godot/demo/moyu-project`。
 
-`-Project` 与 `-SelfCheck` 可以叠加，用来对任意项目跑自动检查：
-`run-demo.ps1 -SelfCheck -Project http://localhost:6023/index.json`。
+`-Project` 仅适用于手动运行。内部回归固定使用示例工程，不对任意项目的业务行为作自动判断。
 
 ## 用法
 
@@ -79,16 +79,19 @@ func _ready() -> void:
 ## 渲染与纹理交接
 
 1. **同一线程提交**。引擎的帧必须与 Godot 的帧在同一线程提交，所以引擎在节点的 `_process` 里同步渲染（`Core::render_frame_inline`），不使用自己的渲染线程。
-2. **一图两视图**。同一张图像要注册两次：2D 画布按 UNORM 采样，3D 材质反照率要 sRGB 视图。引擎的输出纹理声明了 `Rgba8UnormSrgb` 视图格式，两个视图才都合法。
-3. **绑定是异步的**。`Texture2DRD` 通过渲染线程解析 RID，`output_ready` 之前显示的是 Godot 的占位纹理。重设尺寸后旧图必须留到重绑确认，注销 RID 之前必须让所有消费者放手。
+2. **一图两视图**。Godot 创建并持有原始 RID，末语通过 `FrameOutput` 借用同一张 Vulkan 图像。两个取纹理方法返回同一个 `Texture2DRD`，2D 画布按 UNORM 采样，3D 材质反照率使用 sRGB 视图。
+3. **首次使用与重设尺寸**。Godot 先清屏，用一个工作组的 Compute Pass 建立采样布局，提交后末语才开始绘制。新尺寸通常晚一个 Godot 帧生效，准备期间沿用旧图。每帧绘制和可选的截图复制结束后，末语把图像转回采样布局。
+4. **发布与回收**。首帧画好且绑定生效后才发 `output_ready`。更换尺寸时，等场景重绑且 wgpu 归还图像后，主线程才释放旧 RID。待回收图像达到 5 张时暂停分配，恢复后按最新请求准备。
 
 ### 光标
+
+末语按鼠标悬停的节点切换光标形状。要使用自定义图片，请在 Godot 工程中调用 `Input.set_custom_mouse_cursor()`，按形状指定图片和热点。例如，末语的 `pointer` 对应 `Input.CURSOR_POINTING_HAND`，`grab` 和 `grabbing` 都对应 `Input.CURSOR_DRAG`。使用相同形状的 Godot 控件和末语节点共用一张图片。
 
 Godot 在**每个输入事件**里都会按指针下的控件重设光标形状（指针下没有控件时设成箭头）。这件事发生在 `_process` 之后、本帧绘制之前，所以节点在 `_process` 里设的形状会被当帧的输入覆盖：鼠标在可点区域上移动时，形状就在箭头与手形之间高频来回切换。
 
 节点为此自带一个盖住引擎画面的 `Control`，把引擎要的形状写进它的 `default_cursor_shape`。Godot 分派事件时从它取形状，自己设的就已经是引擎要的那个，不需要事后纠正。这个控件 `mouse_filter = PASS` 且不拿焦点，只是转发，不吃输入（点击照常到达引擎），大小也就是画面本身。
 
-节点另外会在每帧、以及每个输入事件处理完之后再比对一次，形状不对就补设一次，兜住形状在非输入时机变化（脚本主动改）以及平台行为差异；形状已经正确时不发平台调用。
+节点还会在每帧和每次处理完输入事件后检查光标形状，以处理脚本主动修改光标和平台行为差异。形状不一致时才调用平台接口。
 
 ### 输入与系统外观
 
@@ -98,17 +101,17 @@ Godot 在**每个输入事件**里都会按指针下的控件重设光标形状�
 
 ### 关闭窗口
 
-Godot 在按下窗口关闭按钮时会直接结束游戏，项目来不及反应。节点的处理是：引擎运行期间把场景树的自动退出关掉（`SceneTree.auto_accept_quit`，引擎停止时恢复），窗口关闭先作为 `beforeunload` 事件交给项目——与窗口版运行时一致，所以「确定要退出游戏吗？」这类确认弹窗能正常工作。项目决定了才退：它通过 `system` 插件的 `quit` 把决定送回来，节点发 `quit_requested`，场景再退树。项目不决定就一直开着。
+Godot 在按下窗口关闭按钮时会直接结束游戏，项目来不及反应。节点的处理是：引擎运行期间把场景树的自动退出关掉（`SceneTree.auto_accept_quit`，引擎停止时恢复），窗口关闭先作为 `beforeunload` 事件交给项目。这与窗口版运行时一致，所以「确定要退出游戏吗？」这类确认弹窗能正常工作。项目决定了才退：它通过 `system` 插件的 `quit` 把决定送回来，节点发 `quit_requested`，场景再退树。项目不决定就一直开着。
 
 ### 启动失败
 
-引擎起不来时（入口连不上、配置解析不了、这台机器不支持所要求的渲染器等），节点发 `start_failed(reason)`。有人接管时后续由场景决定；没人接管时节点自己报：把原因弹窗提示（与窗口版运行的失败提示一致）然后结束游戏，而不是留一个空窗口。
+引擎起不来时（入口连不上、配置解析不了、这台机器不支持所要求的渲染器等），节点发 `start_failed(reason)`。有人接管时后续由场景决定；没人接管时节点弹窗显示原因，然后结束游戏。
 
 弹窗用场景树的定时器推迟到下一帧执行，不绑在节点上。原因很具体：弹窗会跑嵌套事件循环，而事件循环会渲染帧，而渲染帧会把节点借出去（`process` 期间）；在借出去的时候弹窗就会 panic（`Gd::bind_mut() failed, already bound`），连绑在节点的延迟方法也一样。定时器回调不属于任何节点，不受这个借用影响。
 
 ## 资源与数据
 
-**引擎工程是旁挂的数据目录**，不作为 Godot 资源导入（`moyu-project/.gdignore` 就是为此）：编辑器里引擎从磁盘读它，导出版里它被拷到可执行文件同级，由节点的默认位置找到。引擎数据（存档、全局变量）写入 Godot 的 `user://moyu/`，节点启动时把引擎的数据目录指过去，所以它们和 Godot 自己的用户数据放在一起，而不是散在引擎默认的按应用名推导的目录里。
+**引擎工程是旁挂的数据目录**，不作为 Godot 资源导入（`moyu-project/.gdignore` 就是为此）：编辑器里引擎从磁盘读它，导出版里它被拷到可执行文件同级，由节点的默认位置找到。节点启动时将引擎数据目录设为 Godot 的 `user://moyu/`，存档、全局变量和 Godot 的用户数据放在一起。
 
 ```text
 <game dir>/
@@ -124,17 +127,17 @@ Godot 在按下窗口关闭按钮时会直接结束游戏，项目来不及反�
 
 ## 限制
 
-- **只支持单线程渲染**：`thread_model=2` 下 Godot 拒绝主线程的 RenderingDevice 调用，节点会直接报错。Godot 把该模式标为 experimental。
-- **只支持 Forward+ / Mobile**：这两个渲染器才有 RenderingDevice；Compatibility（OpenGL）没有，`get_rendering_device()` 返回空。
-- **只支持 Vulkan**：桥接取的是 Godot 的 Vulkan 句柄。D3D12 / Metal 后端未覆盖。
+- **官方 Godot 4.7.2 stable，Windows x86_64**：设备借用依赖该版本（`ed1daf0bf`）的 Vulkan 创建策略。其他版本或自定义构建需重新核对。扩展清单要求至少 4.7.2，节点启动时核对具体构建。
+- **Forward+、Vulkan、主线程渲染、非 XR**：节点检查实际驱动、渲染方法及当前线程。Mobile、Compatibility、独立渲染线程和 XR 项目不在支持范围。项目须关闭 OpenXR，命令行只允许省略 `--xr-mode` 或指定 `--xr-mode off`。
+- **Vulkan 1.2 及以上**：扩展借用 Godot 的主队列，只向 wgpu 暴露双方共用的设备能力。mipmap 由工作线程录制、渲染线程提交。节点退出时先通知场景解除绑定，停止 Tokio 运行时后再释放设备引用。
 - **一个进程一个引擎**：Core、配置、脚本运行时都是「设置一次」的全局状态，第二个节点报错而不启动，卸载后也不能再起。启动中途失败的节点也会占住这个名额：失败前可能已经写好的全局状态回不去，占住名额比让下一个节点在半成品状态上开跑更清楚（失败原因由 `start_failed` 报告）。
 - **引擎工程读文件系统，不读导出归档**：`res://` 里的文件在导出版中位于 PCK 内，只有 Godot 的 `FileAccess` 能读它，引擎读的是文件系统。所以引擎工程必须旁挂为目录（如上），不能放进 PCK。
-- **光标图片**：目前使用 Godot 内置光标形状，尚未接入项目配置的自定义光标图片。
+- **光标图片**：图片由 Godot 工程管理。末语 `index.json` 中的 `cursor` 配置和运行时 `system.setCustomCursors` 不会替换 Godot 的光标图片。
 - **光标承载控件盖住画面**：节点自带的光标承载控件覆盖引擎画面区域。它不吃输入，但如果场景把 Godot 自己的控件放在画面**之下**的绘制顺序里，那些控件不会再收到 GUI 输入（它们本来也被画面遮住）。
 
 ## 后续待办（非阻塞）
 
-- [ ] **P0.6：Windows 退出崩溃。** 在 Godot 4.7.2 / Vulkan 下，2D 和 3D 自检都能运行到 `moyu engine stopped`，随后进程以 `0xC0000005` 退出。新旧 DLL 均可复现，LLDB 捕获到异常线程 `cpal_wasapi_out`。排查 `Core` 与 `SystemPlugin` 的强引用循环，确认 Kira / CPAL 线程在扩展卸载前已结束。让启动脚本传递 Godot 退出码，反复运行两个场景，确认都以 `0` 退出。
+- [x] **P0.6：Windows 退出崩溃。** 正式依赖已锁定 Kira `af26f85`，本机默认构建的 2D、3D 自检、音频播放中退出和节点移除均正常退出。启动脚本的退出码传播另行处理。
 - [ ] **同名音效并发加载。** 首次 `loadAndPlay` 返回的 Promise 完成前再次播放同名音效，可复现 `No sound data available to play`。等待首次加载完成后重放正常。检查 `crates/audio/src/manager.rs` 中已有条目但尚未解码的分支。
 - [ ] **启动时的节点重入。** 历史 2D 日志在加载外部工程时出现过 `Gd<T>::bind_mut() failed, already bound`。本次未复现。再次出现时用 `RUST_BACKTRACE=1` 保留调用栈。
 
@@ -143,8 +146,9 @@ Godot 在按下窗口关闭按钮时会直接结束游戏，项目来不及反�
 | 文件 | 内容 |
 | --- | --- |
 | `src/bridge.rs` | 把 Godot 的 Vulkan 设备包进 wgpu-hal + wgpu-core；两个 drop callback 保证 Godot 始终是设备与实例的所有者 |
-| `src/handles.rs` | 取 Godot 暴露的原生句柄（instance / physical device / device / queue） |
+| `src/bridge/profile.rs` | 限制 HAL 对物理设备的能力查询，检查设备扩展和特性请求 |
+| `src/handles.rs` | 取 Godot 暴露的实例、物理设备、逻辑设备、主队列及队列族索引 |
 | `src/window_system.rs` | 引擎看到的窗口系统：没有 surface（于是引擎渲染到纹理），需要 Godot 的窗口操作排队交给主线程 |
-| `src/output.rs` | 帧纹理的注册与交接：双视图、异步绑定确认、重设尺寸、注销顺序 |
+| `src/output.rs`、`src/prepare_output.comp` | 输出纹理创建、采样布局初始化、借用、重绑与回收 |
 | `src/engine.rs` | 引擎节点：启动、每帧渲染、输入翻译、暂停、退出 |
 | `demo/` | Godot 示例工程：2D 场景、3D 遮挡场景、示例剧本工程 |
