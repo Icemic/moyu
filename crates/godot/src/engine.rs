@@ -107,6 +107,10 @@ pub struct MoyuEngine {
     /// shape the engine asked for makes Godot's own choice the right one, instead of the
     /// engine fighting it after every event.
     cursor_area: Option<Gd<Control>>,
+    /// A preedit was seen; its result may arrive with non-empty keycodes.
+    ime_composing: bool,
+    /// Characters delivered after preedit cleared, until the input batch ends.
+    ime_commit: Option<String>,
 }
 
 /// Fields drop in declaration order. Stop workers while the VM, globals and the
@@ -177,6 +181,18 @@ impl MoyuEngine {
     fn is_running(&self) -> bool {
         self.session.is_some()
     }
+
+    /// Finish the IME result before the next input action or idle maintenance.
+    #[func]
+    fn _flush_ime_commit(&mut self) {
+        if let Some(text) = self.ime_commit.take()
+            && let Some(session) = self.session.as_ref()
+        {
+            session.core.handle_window_system_event(WindowSystemEvent::Ime {
+                event: ImeEvent::Commit(text),
+            });
+        }
+    }
 }
 
 #[godot_api]
@@ -198,6 +214,8 @@ impl INode for MoyuEngine {
             cursor_shape: None,
             cursor_hidden: false,
             cursor_area: None,
+            ime_composing: false,
+            ime_commit: None,
         }
     }
 
@@ -225,6 +243,8 @@ impl INode for MoyuEngine {
             return;
         }
 
+        self._flush_ime_commit();
+
         // The session is taken out for the duration of the frame, so the node's own
         // settings can be read while the session is borrowed mutably.
         let Some(mut session) = self.session.take() else {
@@ -247,6 +267,19 @@ impl INode for MoyuEngine {
     }
 
     fn unhandled_input(&mut self, event: Gd<InputEvent>) {
+        if let Some(commit) = self.ime_commit.as_mut() {
+            // The first result may retain the candidate-selection keycode. Subsequent
+            // characters have no logical key; a regular key starts the next action.
+            if let Ok(key) = event.clone().try_cast::<InputEventKey>()
+                && !key.is_ctrl_pressed() && !key.is_alt_pressed() && !key.is_meta_pressed()
+                && let Some(text) = text_of(&key).filter(|text| !text.chars().any(char::is_control))
+                && (commit.is_empty() || matches!(key.get_keycode(), Key::NONE | Key::UNKNOWN))
+            {
+                commit.push_str(&text);
+                return;
+            }
+            self._flush_ime_commit();
+        }
         let Some(session) = self.session.take() else {
             return;
         };
@@ -302,13 +335,22 @@ impl MoyuEngine {
     /// text itself comes from `DisplayServer`. The committed text arrives separately as key
     /// events, so only the composition state is forwarded here.
     fn forward_ime_composition(&mut self) {
-        let Some(session) = self.session.as_ref() else {
+        if self.session.is_none() {
             return;
-        };
+        }
 
         let display = DisplayServer::singleton();
         let text = display.ime_get_text().to_string();
         let selection = display.ime_get_selection();
+        if !text.is_empty() {
+            self._flush_ime_commit();
+            self.ime_composing = true;
+        } else if std::mem::take(&mut self.ime_composing) {
+            // Godot sends the result as Unicode key events after clearing preedit.
+            // Finish this batch during idle, including cancellation with no result.
+            self.ime_commit = Some(String::new());
+            self.base_mut().call_deferred("_flush_ime_commit", &[]);
+        }
         // Godot reports a character position and length; the editor expects UTF-8 offsets.
         // A selection-only change must reach the editor even when the text is unchanged.
         let cursor = (selection.x >= 0 && selection.y >= 0).then(|| {
@@ -317,8 +359,7 @@ impl MoyuEngine {
             let length: usize = chars.take(selection.y as usize).map(char::len_utf8).sum();
             (start, start + length)
         });
-        session
-            .core
+        self.session.as_ref().unwrap().core
             .handle_window_system_event(WindowSystemEvent::ImePreedit { text, cursor });
     }
 
@@ -664,6 +705,10 @@ impl MoyuEngine {
                     }
                 }
                 WindowCommand::SetImeAllowed(allowed) => {
+                    if !allowed {
+                        self.ime_composing = false;
+                        self.ime_commit = None;
+                    }
                     DisplayServer::singleton().window_set_ime_active(allowed);
                 }
                 WindowCommand::SetImeCursorArea {
@@ -746,7 +791,7 @@ impl MoyuEngine {
     }
 
     /// Keep the engine's notion of input focus in step with the window's.
-    fn report_focus(&self, session: &mut Session) {
+    fn report_focus(&mut self, session: &mut Session) {
         let focused = DisplayServer::singleton().window_is_focused();
         if focused == session.window_system.has_focus() {
             return;
@@ -754,6 +799,9 @@ impl MoyuEngine {
 
         if focused {
             session.window_system.set_theme(system_theme());
+        } else {
+            self.ime_composing = false;
+            self.ime_commit = None;
         }
         session.window_system.set_focused(focused);
         session
