@@ -3872,9 +3872,9 @@ dependencies = [
 
 [[package]]
 name = "libquickjs-ng-sys"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c81e864c33a1d1543f2f651d7622de0e8fb9b8e0c50b808eee606c056dd02e2"
+checksum = "26b75a54c6d6fea37ce5ca66b7f0c26ac7c0c0aed0063ac4c2690500c40b73df"
 dependencies = [
  "bindgen",
  "cc",
@@ -6003,9 +6003,9 @@ dependencies = [
 
 [[package]]
 name = "quickjs-rusty"
-version = "0.15.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f64380e1b5c3e0c25874349b116b7731416c7ddfb28b6395a182c3d1b94654a2"
+checksum = "6fff111704ffcd8cbe95842d84027502912074c909123fb9ea6f9731ff0f6eb2"
 dependencies = [
  "anyhow",
  "chrono",
