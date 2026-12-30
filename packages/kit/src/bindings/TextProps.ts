@@ -21,6 +21,18 @@ export type TextProps = {
    */
   boxHeight?: number;
   /**
+   * maximum number of visual lines for static layout.
+   */
+  maxLines?: number;
+  /**
+   * ellipsis marker for overflowing inline lines; string or `{ text, offset }`.
+   */
+  inlineEllipsis?: string | { text: string; offset?: number };
+  /**
+   * ellipsis marker for the last visible line when height or line count overflows.
+   */
+  blockEllipsis?: string | { text: string; offset?: number };
+  /**
    * alignment of the last line; only effective with a finite `boxWidth`.
    */
   align?: 'start' | 'center' | 'end';
