@@ -6,11 +6,11 @@ extends Control
 @onready var screen: TextureRect = $Screen
 
 func _ready() -> void:
-	# The launcher can override the project configured in the scene.
+	# The launcher can override the entry for editor runs.
 	var args := OS.get_cmdline_user_args()
 	var index := args.find("--project")
 	if index >= 0 and index + 1 < args.size():
-		engine.project_path = args[index + 1]
+		engine.debug_project_path = args[index + 1]
 
 	engine.output_ready.connect(_on_output_ready)
 	engine.output_released.connect(_on_output_released)

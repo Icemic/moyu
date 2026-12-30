@@ -17,7 +17,7 @@ log = {workspace = true}
 tokio = {workspace = true, features = ["rt-multi-thread", "macros", "parking_lot"]}
 
 # The Vulkan capability queries and device requests are audited against this HAL version.
-godot = {version = "0.5.5", features = ["api-4-7"]}
+godot = {version = "0.5.5", features = ["api-4-7", "register-docs"]}
 wgpu = {workspace = true}
 wgpu-hal = {version = "=30.0.2", features = ["vulkan"]}
 ash = "0.38"
