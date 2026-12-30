@@ -23,12 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 12. Expose node bounds query.
 13. Backdrop node supports custom shaders and padding.
 14. Support on-demand rendering.
+15. Upgrade huozi to 0.31 and support text ellipsis.
 
 ### Changed
 
 1. Cache compiled shader pipelines to improve performance.
 2. Upgrade mimalloc to 3.7.3.
 3. Add built-in performance overlay, and retire showing fps on title.
+4. Upgrade quickjs-rusty to 0.16.
 
 ### Fixed
 
