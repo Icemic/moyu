@@ -50,19 +50,19 @@ func _run() -> void:
 	if before.get_data() == after.get_data():
 		return _fail("click did not change the dialogue")
 
+	# A static scene may skip every frame. Resize while paused to queue a visible change.
 	engine.paused = true
 	var frames := engine.frame_count()
-	await create_timer(0.25).timeout
-	if engine.frame_count() != frames:
-		return _fail("frame count advanced while paused")
-	engine.paused = false
-	await create_timer(0.25).timeout
-	if engine.frame_count() <= frames:
-		return _fail("frame count did not advance after resume")
-
 	var original := engine.get_texture().get_size()
 	root.size = Vector2i(900, 520)
+	await create_timer(0.25).timeout
+	if engine.frame_count() != frames or engine.get_texture().get_size() != original:
+		return _fail("output changed while paused")
+
+	engine.paused = false
 	await create_timer(0.5).timeout
+	if engine.frame_count() <= frames:
+		return _fail("pending resize did not redraw after resume")
 	var size := engine.get_texture().get_size()
 	if size == original or size != _picture().size.round():
 		return _fail("unexpected output size after resize: %s" % size)
