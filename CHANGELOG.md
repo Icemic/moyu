@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 13. Backdrop node supports custom shaders and padding.
 14. Support on-demand rendering.
 15. Upgrade huozi to 0.31 and support text ellipsis.
+16. Support embedding to godot as an extension.
 
 ### Changed
 
