@@ -17,9 +17,11 @@
 //!   wgpu has released the image. Godot tracks its own in-flight frames.
 
 mod bridge;
+mod editor;
 mod engine;
 mod handles;
 mod output;
+mod project;
 mod window_system;
 
 use godot::prelude::*;

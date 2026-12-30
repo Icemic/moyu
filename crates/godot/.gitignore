@@ -3,7 +3,9 @@
 
 # Godot editor cache and the staged GDExtension binaries.
 /demo/.godot/
-/demo/bin/
+/demo/addons/moyu/bin/
+/demo/addons/moyu/LICENSE.txt
+/demo/moyu-project/assets/fonts/SourceHanSansSC-Regular.otf
 
 # Demo screenshots, their Godot import settings, and launcher logs.
 /demo/selfcheck-*.png

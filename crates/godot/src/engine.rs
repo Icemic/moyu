@@ -1,6 +1,6 @@
 //! The engine node: one Moyu runtime inside a Godot process.
 //!
-//! Add a `MoyuEngine` node to a scene and it starts the engine on `_ready`, feeds it a
+//! Add a `MoyuEngine` node to a scene and it starts the engine on its first frame, feeds it a
 //! frame every `_process` and takes the finished frames as a texture. The scene decides
 //! where that texture goes: a `TextureRect` for a 2D layout, a `MeshInstance3D` material
 //! for a picture inside a 3D scene.
@@ -52,13 +52,13 @@ static ENGINE_STATE: AtomicU8 = AtomicU8::new(STATE_IDLE);
 pub struct MoyuEngine {
     base: Base<Node>,
 
-    /// The project to run: its `index.json`, or the directory that holds it. Empty uses
-    /// the default location — `res://moyu-project` in the editor, a `moyu-project`
-    /// folder next to the game executable in an exported build. A `res://` path is
-    /// globalized, which only works while the project is on disk (editor and debug
-    /// builds); anything else is taken as a file system path.
+    /// Overrides the startup entry only when running from the Godot editor.
+    /// Accepts a directory, an entry file, or a URL such as `http://localhost:8080/index.json`.
+    /// Leave empty to use Project Settings > Moyu > General > Project Directory.
+    /// Exporting and running an exported game (Debug or Release) always use the project
+    /// selected in Project Settings and ignore this override.
     #[export]
-    project_path: GString,
+    debug_project_path: GString,
 
     /// Resolution the engine renders at, in pixels. Zero means the engine renders at
     /// the size the picture is displayed at, which keeps it sharp when the window is
@@ -200,7 +200,7 @@ impl INode for MoyuEngine {
     fn init(base: Base<Node>) -> Self {
         Self {
             base,
-            project_path: GString::new(),
+            debug_project_path: GString::new(),
             output_size: Vector2i::new(1920, 1080),
             stage_rect: Rect2::new(Vector2::ZERO, Vector2::ZERO),
             paused: false,
@@ -221,7 +221,7 @@ impl INode for MoyuEngine {
 
     fn ready(&mut self) {
         // The start waits for the first frame: children are made ready before their
-        // scene, so `project_path` and the rest of the node's settings only hold what
+        // scene, so `debug_project_path` and the rest of the node's settings only hold what
         // the scene configured once its own `_ready` has run.
         log::info!("moyu engine node ready; starting on the first frame");
     }
@@ -229,8 +229,7 @@ impl INode for MoyuEngine {
     fn process(&mut self, _delta: f64) {
         if !self.started {
             self.started = true;
-            let project_path = self.project_path.clone();
-            match self.start(&project_path) {
+            match self.start() {
                 Ok(session) => {
                     self.session = Some(session);
                     log::info!("moyu engine started");
@@ -457,7 +456,7 @@ impl MoyuEngine {
     }
 
     /// Bring the engine up on Godot's device.
-    fn start(&mut self, project_path: &GString) -> Result<Session, String> {
+    fn start(&mut self) -> Result<Session, String> {
         if ENGINE_STATE
             .compare_exchange(STATE_IDLE, STATE_RUNNING, Ordering::SeqCst, Ordering::SeqCst)
             .is_err()
@@ -469,7 +468,7 @@ impl MoyuEngine {
             });
         }
 
-        match self.start_claimed(project_path) {
+        match self.start_claimed() {
             Ok(session) => Ok(session),
             Err(reason) => {
                 // The engine's process-wide state — the configuration, the core, the data
@@ -483,7 +482,7 @@ impl MoyuEngine {
     }
 
     /// Start the engine, the claim for it already taken.
-    fn start_claimed(&mut self, project_path: &GString) -> Result<Session, String> {
+    fn start_claimed(&mut self) -> Result<Session, String> {
         self.check_rendering_setup()?;
 
         let rd = RenderingServer::singleton()
@@ -518,7 +517,7 @@ impl MoyuEngine {
 
         // The engine reads its configuration before anything else exists, and a caller that
         // already knows where the project lives loads it directly.
-        let entry = resolve_entry(&project_path.to_string());
+        let entry = crate::project::resolve_entry(&self.debug_project_path)?;
         startup_runtime.block_on(moyu_pal::config::setup_with_entry(&entry, None))?;
 
         let bridge = Bridge::open(&raw).map_err(|error| format!("bridging the device: {error}"))?;
@@ -1075,47 +1074,4 @@ fn text_of(key: &Gd<InputEventKey>) -> Option<String> {
     }
 
     char::from_u32(unicode).map(|c| c.to_string())
-}
-
-/// Turn whatever the scene configured into an entry file path.
-fn resolve_entry(project_path: &str) -> String {
-    let path = if project_path.is_empty() {
-        default_project_root()
-    } else if project_path.starts_with("res://") {
-        // Godot's resource paths are not file system paths; only a project that is on
-        // disk (editor and debug builds) can be reached this way.
-        ProjectSettings::singleton()
-            .globalize_path(project_path)
-            .to_string()
-    } else {
-        project_path.to_owned()
-    };
-
-    let path = std::path::PathBuf::from(path);
-    if path.is_dir() {
-        path.join("index.json").to_string_lossy().into_owned()
-    } else {
-        path.to_string_lossy().into_owned()
-    }
-}
-
-/// Where the engine project lives when the scene does not say.
-///
-/// In the editor it sits inside the Godot project, so `res://` finds it. An exported
-/// game carries it next to the executable instead: inside the export archive only
-/// Godot's own `FileAccess` can read, and the engine reads the file system.
-fn default_project_root() -> String {
-    let os = Os::singleton();
-    if os.has_feature("editor") {
-        return ProjectSettings::singleton()
-            .globalize_path("res://moyu-project")
-            .to_string();
-    }
-
-    let executable = os.get_executable_path().to_string();
-    let directory = std::path::Path::new(&executable)
-        .parent()
-        .unwrap_or_else(|| std::path::Path::new("."));
-
-    directory.join("moyu-project").to_string_lossy().into_owned()
 }

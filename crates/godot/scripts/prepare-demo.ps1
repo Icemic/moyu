@@ -1,5 +1,5 @@
 # Shared by the interactive launcher and the regression tests.
-param([string]$GodotExe)
+param([string]$GodotExe, [switch]$Release)
 
 $ErrorActionPreference = 'Stop'
 $godot = Split-Path -Parent $PSScriptRoot
@@ -16,12 +16,21 @@ $GodotExe = (Resolve-Path -LiteralPath $GodotExe).Path
 
 Push-Location "$godot/../.."
 try {
-    cargo build --locked -p moyu_godot
+    $build = if ($Release) { 'release' } else { 'debug' }
+    $profile = if ($Release) { 'release' } else { 'dev' }
+    cargo build --locked -p moyu_godot --profile $profile
     if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
-    New-Item -ItemType Directory -Force -Path "$demo/bin", "$demo/.godot" | Out-Null
-    Copy-Item 'target/debug/moyu_godot.dll' "$demo/bin/" -Force
-    # Godot loads extensions from this list without an editor import pass.
-    Set-Content "$demo/.godot/extension_list.cfg" 'res://moyu_godot.gdextension'
+    $addon = "$demo/addons/moyu"
+    New-Item -ItemType Directory -Force -Path "$addon/bin", "$demo/.godot" | Out-Null
+    Copy-Item "target/$build/moyu_godot.dll" "$addon/bin/moyu.windows.x86_64.dll" -Force
+    Copy-Item 'LICENSE.txt' $addon -Force
+    $font = 'assets/fonts/SourceHanSansSC-Regular.otf'
+    if (Test-Path -LiteralPath $font) {
+        New-Item -ItemType Directory -Force -Path "$demo/moyu-project/assets/fonts" | Out-Null
+        Copy-Item $font "$demo/moyu-project/$font" -Force
+    }
+    # Direct scene launches bypass the editor's initial extension scan.
+    Set-Content "$demo/.godot/extension_list.cfg" 'res://addons/moyu/moyu.gdextension'
 } finally {
     Pop-Location
 }
