@@ -44,7 +44,7 @@ dirs = "7.0"
 fast-glob = "1.0"
 futures-util = "0.3"
 glam = {version = "0.34", features = ["bytemuck"]}
-huozi = "0.30"
+huozi = "0.31"
 libloading = "0.9"
 log = "0.4"
 quickjs-rusty = {version = "0.16", features = ["truncate-float-to-int"]}

@@ -3197,9 +3197,9 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "huozi"
-version = "0.30.1"
+version = "0.31.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10ae50f9323cfa88721a3cbd00bc4f3deae85e8571101451e0878170335f134d"
+checksum = "80ba446f2ea482a7dd80d819969105c33c12b1695eaeee07fc122e493e73721f"
 dependencies = [
  "ab_glyph_rasterizer",
  "anyhow",
@@ -3213,6 +3213,7 @@ dependencies = [
  "nom_locate_usv",
  "serde",
  "skrifa 0.49.0",
+ "smallvec",
  "tiqian",
  "wgpu",
 ]
@@ -7541,9 +7542,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tiqian"
-version = "0.12.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4392e288ee33157c31006eb782be99e18bf6e49b10a693976fe51e50840c2b7e"
+checksum = "478deb0234b0a17b958c513e61142985920229335706af2ba20f68c92f6adfce"
 dependencies = [
  "hashbrown 0.17.2",
  "icu_properties",

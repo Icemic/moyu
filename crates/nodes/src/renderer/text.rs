@@ -5,7 +5,7 @@ use glam::vec3a;
 use huozi::Huozi;
 use huozi::constant::TEXTURE_SIZE;
 use huozi::glyph_vertices::{TextRole, TextVertices, UnitVertices};
-use huozi::layout::Vertex;
+use huozi::layout::{EllipsisDirection, Vertex};
 use log::error;
 use wgpu::Texture;
 use wgpu::{util::DeviceExt, *};
@@ -15,7 +15,9 @@ use moyu_core::core::render_command::RenderCommand;
 use moyu_core::traits::{Node, NodeBaseTrait, RenderCommandSender, RendererUpdatePayload};
 use moyu_core::traits::{NodeEventSource, RedrawStatus, Renderer};
 
-use crate::events::{TextEvent, TextLayoutEvent};
+use crate::events::{
+    TextEllipsisDirection, TextEllipsisPlacement, TextEllipsisRect, TextEvent, TextLayoutEvent,
+};
 use crate::nodes::{Text, TextPrintMode};
 use crate::text_runtime::text_runtime;
 
@@ -389,6 +391,8 @@ impl Renderer for TextRenderer {
             Ok(layout) => {
                 node.total_width = layout.width;
                 node.total_height = layout.height;
+                node.truncated = layout.truncated;
+                node.ellipses = layout.ellipses;
                 node.glyph_vertices = layout.glyphs;
                 node.glyph_ranges = layout.segment_glyph_spans;
                 node.interactions = layout.interactions;
@@ -397,11 +401,31 @@ impl Renderer for TextRenderer {
                 node.base_mut().mark_update_vertices();
 
                 let end_cursor_position = get_cursor_position(node, node.glyph_vertices.len());
+                let ellipses = node
+                    .ellipses
+                    .iter()
+                    .map(|marker| TextEllipsisPlacement {
+                        direction: match marker.direction {
+                            EllipsisDirection::Inline => TextEllipsisDirection::Inline,
+                            EllipsisDirection::Block => TextEllipsisDirection::Block,
+                        },
+                        row: marker.row,
+                        rect: TextEllipsisRect {
+                            left: marker.rect.left,
+                            top: marker.rect.top,
+                            right: marker.rect.right,
+                            bottom: marker.rect.bottom,
+                        },
+                        offset: marker.offset,
+                    })
+                    .collect();
                 node.send_event(TextEvent::Layout(TextLayoutEvent {
                     text: node.text.clone(),
                     width: layout.width,
                     height: layout.height,
                     end_cursor_position,
+                    truncated: node.truncated,
+                    ellipses,
                 }));
             }
             Err(err_msg) => {

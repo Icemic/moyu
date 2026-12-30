@@ -4,8 +4,9 @@ use anyhow::Result;
 use csscolorparser::Color;
 use huozi::glyph_vertices::UnitVertices;
 use huozi::layout::{
-    FirstLineIndent, Interaction, LayoutStyle, MeasureAdaptiveFirstLineIndent, ParagraphAlignment,
-    RubyLineHeightMode, SegmentGlyphSpan, TabSize, TextWrapMode, WhiteSpaceMode, WritingMode,
+    Ellipsis, EllipsisPlacement, FirstLineIndent, Interaction, LayoutStyle,
+    MeasureAdaptiveFirstLineIndent, ParagraphAlignment, RubyLineHeightMode, SegmentGlyphSpan,
+    TabSize, TextWrapMode, WhiteSpaceMode, WritingMode,
 };
 use huozi::parser::{
     FontSynthesis, InlineAttachment, Segment, SegmentId, ShadowStyle, StrokeStyle, TextStyle,
@@ -55,6 +56,10 @@ pub struct Text {
     pub total_width: u32,
     /// acutal height after layout
     pub total_height: u32,
+    /// whether the static layout truncated content or hid lines
+    pub truncated: bool,
+    /// placed ellipsis markers in document order after layout
+    pub ellipses: Vec<EllipsisPlacement>,
 
     pub vertex_buffer: Option<Buffer>,
     pub index_buffer: Option<Buffer>,
@@ -96,6 +101,8 @@ impl Text {
             parse_markup: true,
             total_width: 0,
             total_height: 0,
+            truncated: false,
+            ellipses: vec![],
             segments: vec![],
             glyph_vertices: vec![],
             glyph_ranges: vec![],
@@ -246,6 +253,15 @@ pub struct TextProps {
     /// the height of box.
     #[ts(type = "number", optional)]
     pub box_height: Patch<f64>,
+    /// maximum number of visual lines for static layout.
+    #[ts(type = "number", optional)]
+    pub max_lines: Patch<u32>,
+    /// ellipsis marker for overflowing inline lines; string or `{ text, offset }`.
+    #[ts(type = "string | { text: string; offset?: number }", optional)]
+    pub inline_ellipsis: Patch<Ellipsis>,
+    /// ellipsis marker for the last visible line when height or line count overflows.
+    #[ts(type = "string | { text: string; offset?: number }", optional)]
+    pub block_ellipsis: Patch<Ellipsis>,
 
     /* paragraph styles */
     /// alignment of the last line; only effective with a finite `boxWidth`.
@@ -352,11 +368,12 @@ impl Node for Text {
             TextPrintMode::Typewriter => "typewriter",
             TextPrintMode::Printer => "printer",
         };
-        // Only a limited box can be overflowed; unlimited text always fits.
-        let overflow = self
-            .layout_style
-            .box_height
-            .is_some_and(|height| f64::from(self.total_height) > height);
+        // Only a limited box or truncated layout can overflow; unlimited text always fits.
+        let overflow = self.truncated
+            || self
+                .layout_style
+                .box_height
+                .is_some_and(|height| f64::from(self.total_height) > height);
 
         Some(serde_json::json!({
             "text": moyu_core::utils::debug::summarize_text(&self.text),
@@ -368,6 +385,7 @@ impl Node for Text {
                 "rangeCount": self.glyph_ranges.len(),
             },
             "overflow": overflow,
+            "truncated": self.truncated,
         }))
     }
 
@@ -403,6 +421,9 @@ impl Node for Text {
         apply_patch!(props.parse_markup => self.parse_markup, true);
         apply_patch_optional!(props.box_width => self.layout_style.box_width, None);
         apply_patch_optional!(props.box_height => self.layout_style.box_height, None);
+        apply_patch_optional!(props.max_lines => self.layout_style.max_lines, None);
+        apply_patch_optional!(props.inline_ellipsis => self.layout_style.inline_ellipsis, None);
+        apply_patch_optional!(props.block_ellipsis => self.layout_style.block_ellipsis, None);
 
         apply_patch!(props.font_size => self.text_style.font_size, TextStyle::default().font_size);
         apply_patch!(props.font_families => self.text_style.font_families, TextStyle::default().font_families);
