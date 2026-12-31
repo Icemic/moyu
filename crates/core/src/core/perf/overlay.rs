@@ -77,7 +77,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     if (in.uv.x < 0.0) {
         return in.color;
     }
-    let alpha = textureSample(atlas_tex, atlas_sampler, in.uv).r;
+    // The atlas has one mip level, so sampling after the background return needs no derivatives.
+    let alpha = textureSampleLevel(atlas_tex, atlas_sampler, in.uv, 0.0).r;
     return vec4<f32>(in.color.rgb, in.color.a * alpha);
 }
 "#;
