@@ -321,6 +321,7 @@ yarn generate:bindings
 
 ### WGSL 着色器兼容性
 
+- `fwidth`、`dpdx`、`dpdy` 和隐式求导的 `textureSample` 必须在一致控制流中调用。可以在分支内计算距离，再在分支汇合后、依赖片元输入的提前返回之前求导。
 - 顶点和片元函数直接构造返回值（如 `return VertexOutput(position, uv);`），避免用局部 `var` 逐字段填充结构体。固定顶点的 UV 用索引计算或 `switch` 生成，避免局部 `var` 数组查表。
 - 当前 Naga 可能为这类局部变量生成带 `Offset` 或 `ArrayStride` 的 SPIR-V 类型，导致 Vulkan 验证失败（`VUID-StandaloneSpirv-None-10684`）。
 - 问题追踪 https://github.com/gfx-rs/wgpu/issues/7696

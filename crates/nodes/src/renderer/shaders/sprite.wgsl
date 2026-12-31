@@ -124,15 +124,20 @@ fn fs_main(in: PlainVertexOutput) -> @location(0) vec4<f32> {
     let t = textureSample(texture, samp, in.tex_coords);
     var alpha = in.tint.a;
     let r_in = max(in.border_radii, vec4<f32>(0.0));
-    if (max(max(r_in.x, r_in.y), max(r_in.z, r_in.w)) > 0.0) {
+    let has_radius = max(max(r_in.x, r_in.y), max(r_in.z, r_in.w)) > 0.0;
+    var dist = 0.0;
+    if (has_radius) {
         let half_size = in.box_size * 0.5;
         let p = in.local_pos - half_size;
         let right = select(r_in.w, r_in.z, p.x >= 0.0);
         let top = select(r_in.x, r_in.y, p.x >= 0.0);
         let r = min(select(top, right, p.y >= 0.0), min(half_size.x, half_size.y));
         let q = abs(p) - half_size + vec2<f32>(r, r);
-        let dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - r;
-        let aa = max(fwidth(dist), 0.75);
+        dist = length(max(q, vec2<f32>(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - r;
+    }
+    // Keep the SDF conditional, but evaluate its derivative in uniform control flow.
+    let aa = max(fwidth(dist), 0.75);
+    if (has_radius) {
         alpha = alpha * clamp(0.5 - dist / aa, 0.0, 1.0);
     }
     return vec4(t.rgb * in.tint.rgb * alpha, t.a * alpha);

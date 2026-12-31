@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 3. Skip rendering transparent backdrop nodes.
 4. Set default snapshot dimensions to the original size.
 5. Break the SystemPlugin ownership cycle.
+6. Evaluate shader derivatives in uniform control flow.
 
 ## [0.25.1] - 2026-12-23
 

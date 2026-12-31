@@ -138,7 +138,33 @@ fn fs_rect(in: RectVertexOutput) -> @location(0) vec4<f32> {
     let half_size = max(in.box_size * 0.5, vec2<f32>(0.0, 0.0));
     let p = in.local_pos - half_size;
     let d_outer = sd_rounded_box_4(p, half_size, in.radii);
+    let bw = max(in.border_widths, vec4<f32>(0.0));
+    let has_border = max(max(bw.x, bw.y), max(bw.z, bw.w)) > 0.0 && in.border_color.a > 0.0;
+    var d_inner = 0.0;
+    var has_inner = false;
+    if (has_border) {
+        // border_widths = (top, right, bottom, left)
+        let inner_size = in.box_size - vec2<f32>(bw.w + bw.y, bw.x + bw.z);
+        has_inner = inner_size.x > 0.0 && inner_size.y > 0.0;
+        if (has_inner) {
+            let inner_half = inner_size * 0.5;
+            let inner_center = vec2<f32>(bw.w, bw.x) + inner_half;
+            let inner_r = max(
+                vec4<f32>(
+                    in.radii.x - max(bw.w, bw.x),
+                    in.radii.y - max(bw.y, bw.x),
+                    in.radii.z - max(bw.y, bw.z),
+                    in.radii.w - max(bw.w, bw.z),
+                ),
+                vec4<f32>(0.0),
+            );
+            d_inner = sd_rounded_box_4(in.local_pos - inner_center, inner_half, inner_r);
+        }
+    }
+
+    // Both derivatives must run outside the border branch and before any early return.
     let aa_outer = max(fwidth(d_outer), 0.75);
+    let aa_inner = max(fwidth(d_inner), 0.75);
     let outer_alpha = clamp(0.5 - d_outer / aa_outer, 0.0, 1.0);
     if (outer_alpha <= 0.001) {
         return vec4<f32>(0.0, 0.0, 0.0, 0.0);
@@ -181,28 +207,10 @@ fn fs_rect(in: RectVertexOutput) -> @location(0) vec4<f32> {
     }
 
     let bg_pm = vec4<f32>(fill.rgb * fill.a, fill.a);
-    let bw = max(in.border_widths, vec4<f32>(0.0));
-    let has_border = max(max(bw.x, bw.y), max(bw.z, bw.w)) > 0.0 && in.border_color.a > 0.0;
-
     var out_pm = bg_pm;
     if (has_border) {
-        // border_widths = (top, right, bottom, left)
-        let inner_size = max(in.box_size - vec2<f32>(bw.w + bw.y, bw.x + bw.z), vec2<f32>(0.0));
         var inner_cov = 0.0;
-        if (inner_size.x > 0.0 && inner_size.y > 0.0) {
-            let inner_half = inner_size * 0.5;
-            let inner_center = vec2<f32>(bw.w, bw.x) + inner_half;
-            let inner_r = max(
-                vec4<f32>(
-                    in.radii.x - max(bw.w, bw.x),
-                    in.radii.y - max(bw.y, bw.x),
-                    in.radii.z - max(bw.y, bw.z),
-                    in.radii.w - max(bw.w, bw.z),
-                ),
-                vec4<f32>(0.0),
-            );
-            let d_inner = sd_rounded_box_4(in.local_pos - inner_center, inner_half, inner_r);
-            let aa_inner = max(fwidth(d_inner), 0.75);
+        if (has_inner) {
             inner_cov = clamp(0.5 - d_inner / aa_inner, 0.0, 1.0);
         }
         let border_mask = clamp(1.0 - inner_cov, 0.0, 1.0);
